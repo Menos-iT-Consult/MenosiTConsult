@@ -99,6 +99,20 @@ node server.js    # API only, on PORT (default 3000)
 > `backend/.env` is loaded by the legacy Express server, not by Next.js. The
 > Academy schema and starter data are created automatically on the first
 > Academy request, or can be prepared with `node backend/migrate-academy.js`.
+>
+> The default visible senders are `support@menositconsult.com` for main-site
+> email and `academy@menositconsult.com` for Academy email. Set `SMTP_FROM` and
+> `ACADEMY_SMTP_FROM` to those values in the Next.js environment (including the
+> production deployment environment). The addresses must also be authorized
+> send-as addresses for the configured SMTP account.
+>
+> To improve Gmail delivery, authenticate every sending provider for the
+> domain: merge all outbound providers into the existing single SPF record,
+> publish and enable the provider's DKIM record, and add a DMARC record (start
+> with `p=none` while monitoring reports). Cloudflare Email Routing handles
+> incoming mail and does not authorize outbound SMTP. SPF, DKIM, and DMARC
+> improve authentication but cannot guarantee inbox placement; sender
+> reputation, recipient consent, and message quality also matter.
 > The Academy database starts fresh; existing Academy records in the main
 > database are left untouched and are not copied.
 
@@ -115,6 +129,12 @@ Student, staff, and main-administrator sign-ins lock an account after five
 failed attempts and limit each client IP to 30 attempts in a 15-minute window.
 A successful sign-in clears the account and IP counters. Lockout state is stored
 in the Academy database so limits apply across app instances.
+Academy announcements are published to the student portal and emailed without
+sending SMS. Separate Newsletters and SMS pages in the Academy admin portal
+send campaigns to active students; SMS can target all active students or one
+session. Each send requires confirmation and individual delivery results are
+recorded in the Academy notification log. Newsletter campaigns use Academy
+SMTP, while SMS campaigns use the Academy mNotify configuration.
 Administrators add and publish programs, set each program's tuition per
 semester in GHS, and create fixed-amount or percentage scholarship programs at
 `/academy/admin/programs`. Scholarships are assigned by an administrator on

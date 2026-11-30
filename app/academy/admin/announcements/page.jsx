@@ -72,7 +72,7 @@ export default function AcademyAnnouncementsAdminPage() {
       <header className="ap-page-head ap-admin-heading">
         <div>
           <h1>Academy announcements</h1>
-          <p>Publish updates for all students or a selected session.</p>
+          <p>Publish updates for all students or a selected session. Announcements appear in the portal and are emailed; use SMS for text campaigns.</p>
         </div>
       </header>
 

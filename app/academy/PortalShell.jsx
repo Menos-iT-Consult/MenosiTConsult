@@ -53,6 +53,8 @@ const PORTALS = {
       { href: '/academy/admin/instructors', label: 'Instructors & courses', icon: 'courses' },
       { href: '/academy/admin/timetable', label: 'Timetable', icon: 'timetable' },
       { href: '/academy/admin/announcements', label: 'Announcements', icon: 'announcements' },
+      { href: '/academy/admin/newsletters', label: 'Newsletters', icon: 'newsletter' },
+      { href: '/academy/admin/sms', label: 'SMS', icon: 'sms' },
       { href: '/academy/admin/payments', label: 'Payment review', icon: 'fees' },
       { href: '/academy/admin/support', label: 'Student support', icon: 'support' },
       { href: '/academy/admin/reports', label: 'Reports', icon: 'reports' },
@@ -166,6 +168,18 @@ function NavigationIcon({ name }) {
     announcements: (
       <>
         <path d="M4 13h3l11 5V6L7 11H4zM7 13l2 7h4l-2-5M21 9v6" />
+      </>
+    ),
+    newsletter: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m4 7 8 6 8-6" />
+      </>
+    ),
+    sms: (
+      <>
+        <rect x="6" y="3" width="12" height="18" rx="2" />
+        <path d="M10 17h4M9 7h6" />
       </>
     ),
     support: (

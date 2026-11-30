@@ -100,6 +100,7 @@ export async function POST(request) {
       subject: `MITA Academy announcement: ${title}`,
       emailMessage: `MITA Academy announcement for ${sessionName}:\n\n${title}\n\n${message}\n\nSign in to the portal to view your Academy updates.`,
       smsMessage: `MITA Academy announcement for ${sessionName}: ${title}. Sign in to the portal for details.`,
+      channels: ['email'],
     });
     return NextResponse.json({
       ...announcement,

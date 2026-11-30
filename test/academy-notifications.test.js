@@ -89,6 +89,32 @@ test('can retry one failed channel without resending the successful channel', as
   assert.deepEqual(logged[0].payload, { eventId: 'invoice-1:2026-03-01' });
 });
 
+test('email-only campaigns skip SMS and do not create portal notifications', async () => {
+  const logged = [];
+  let smsAttempted = false;
+  const result = await sendStudentNotification({
+    id: 'student-1',
+    email: 'learner@example.test',
+    phone: '0241234567',
+  }, {
+    type: 'academy_announcement',
+    subject: 'Academy announcement',
+    emailMessage: 'A new announcement is available.',
+    channels: ['email'],
+  }, {
+    emailSender: async () => ({ ok: true }),
+    smsSender: async () => { smsAttempted = true; return { ok: true }; },
+    log: async (entry) => logged.push(entry),
+    portalLog: null,
+  });
+
+  assert.equal(result.email.sent, true);
+  assert.equal(result.sms.skipped, true);
+  assert.equal(smsAttempted, false);
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].channel, 'email');
+});
+
 test('summarizes failed delivery channels explicitly', () => {
   assert.deepEqual(summarizeStudentNotifications([{
     email: { sent: true },
@@ -99,5 +125,19 @@ test('summarizes failed delivery channels explicitly', () => {
     smsSent: 0,
     emailFailed: 0,
     smsFailed: 1,
+    emailSkipped: 0,
+    smsSkipped: 0,
+  });
+  assert.deepEqual(summarizeStudentNotifications([{
+    email: { sent: true, skipped: false },
+    sms: { sent: false, skipped: true },
+  }]), {
+    recipients: 1,
+    emailSent: 1,
+    smsSent: 0,
+    emailFailed: 0,
+    smsFailed: 0,
+    emailSkipped: 0,
+    smsSkipped: 1,
   });
 });
