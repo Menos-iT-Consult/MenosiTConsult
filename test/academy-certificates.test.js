@@ -101,3 +101,31 @@ test('rejects a completed-course list that cannot fit on the certificate', async
     /course list is too long/
   );
 });
+
+test('renders each completed course on its own line', async () => {
+  const template = await loadTemplate();
+  const render = async (completedCourses) => {
+    const pdf = await createCertificatePdf(template, {
+      studentName: 'Ada Student',
+      programName: 'Network Engineering',
+      issueDate: '20 March 2026',
+      completedCourses,
+      verificationUrl: 'https://academy.menositconsult.com/verify/token',
+    });
+    const document = await PDFDocument.load(pdf);
+    const contents = document.context.lookup(document.getPage(0).node.Contents()).asArray();
+    return contents
+      .map((reference) => zlib.inflateSync(document.context.lookup(reference).contents).toString('latin1'))
+      .filter((content) => !content.includes('/x0 Do'))
+      .join('\n')
+      .match(/\sTj\b/g).length;
+  };
+
+  const oneCourseTextOperations = await render(['Network Fundamentals']);
+  const threeCourseTextOperations = await render([
+    'Network Fundamentals',
+    'Routing and Switching',
+    'Cybersecurity Essentials',
+  ]);
+  assert.equal(threeCourseTextOperations, oneCourseTextOperations + 2);
+});
