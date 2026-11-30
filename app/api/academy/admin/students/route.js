@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 const academy = require('../../../../../backend/academy-db');
 const staffAuth = require('../../../../../lib/academy-staff');
+const storage = require('../../../../../backend/academy-r2');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 
 export async function GET(request) {
@@ -19,6 +20,9 @@ export async function GET(request) {
     return NextResponse.json({
       applications: applications.map((student) => ({
         ...student,
+        photo: storage.getPrivatePhotoKey(student.photo) || storage.getAcademyMediaKey(student.photo)
+          ? `/api/academy/admin/students/${encodeURIComponent(student.id)}/photo`
+          : student.photo,
         programName: programNames.get(student.programId) || 'Program unavailable',
       })),
       smsFailures: smsFailures.map((student) => ({

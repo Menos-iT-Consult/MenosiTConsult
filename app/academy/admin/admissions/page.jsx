@@ -14,6 +14,14 @@ function displayDate(value) {
   return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString();
 }
 
+function ApplicantPhoto({ photo, name }) {
+  const [unavailable, setUnavailable] = useState(false);
+  if (!photo || unavailable) {
+    return <p className="ap-muted">Passport photo is unavailable.</p>;
+  }
+  return <img className="ap-admin-student-photo" src={photo} alt={`${name} passport photo`} onError={() => setUnavailable(true)} />;
+}
+
 export default function AcademyAdmissionsAdminPage() {
   const router = useRouter();
   const [applications, setApplications] = useState([]);
@@ -206,6 +214,11 @@ export default function AcademyAdmissionsAdminPage() {
                       <p className="ap-muted">{student.programName} · Submitted {displayDate(student.createdAt)}</p>
                     </div>
                     <span className="ap-chip ap-chip-pending">Pending</span>
+                  </div>
+
+                  <div className="ap-section">
+                    <h4>Passport photo</h4>
+                    <ApplicantPhoto photo={student.photo} name={fullName(student)} />
                   </div>
 
                   <dl className="ap-defs">

@@ -234,16 +234,21 @@ test('Academy R2 requires its own bucket and rejects the main-site bucket', asyn
 
     const { S3Client } = require('@aws-sdk/client-s3');
     const { Readable } = require('node:stream');
+    const privatePhotoKey = 'academy/private/student-photos/2026/0123456789abcdef0123456789abcdef01234567.jpg';
+    let responseBytes = Buffer.from('%PDF-1.7');
     const originalSend = S3Client.prototype.send;
-    S3Client.prototype.send = async () => ({
-      Body: Readable.from([Buffer.from('%PDF-'), Buffer.from('1.7')]),
-    });
+    S3Client.prototype.send = async () => ({ Body: Readable.from([responseBytes]) });
     try {
       assert.deepEqual(
         await academyR2.getPrivatePdfBytes(
           'academy/private/certificates/issued/2026/0123456789abcdef0123456789abcdef01234567.pdf'
         ),
         Buffer.from('%PDF-1.7')
+      );
+      responseBytes = Buffer.from('passport-photo');
+      assert.deepEqual(
+        await academyR2.getPrivatePhoto(privatePhotoKey),
+        { bytes: responseBytes, mime: 'image/jpeg' }
       );
     } finally {
       S3Client.prototype.send = originalSend;
@@ -265,7 +270,6 @@ test('Academy R2 requires its own bucket and rejects the main-site bucket', asyn
       academyR2.isPrivatePhotoKey('academy/private/student-photos/2026/0123456789abcdef0123456789abcdef01234567.jpeg'),
       true
     );
-    const privatePhotoKey = 'academy/private/student-photos/2026/0123456789abcdef0123456789abcdef01234567.jpg';
     assert.equal(academyR2.getPrivatePhotoKey(privatePhotoKey), privatePhotoKey);
     assert.equal(
       academyR2.getPrivatePhotoKey(`https://legacy-storage.example.test/${privatePhotoKey}?download=1`),
