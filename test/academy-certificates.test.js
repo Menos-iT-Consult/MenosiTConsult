@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { PDFDocument, PDFName } = require('pdf-lib');
 const {
   BUNDLED_TEMPLATE_KEY,
@@ -13,7 +14,7 @@ async function loadTemplate() {
   return fs.readFile(path.join(__dirname, '..', ...BUNDLED_TEMPLATE_KEY.split('/')));
 }
 
-test('generates a flattened certificate with a QR image and no form fields', async () => {
+test('generates a flattened certificate with transparent text and an elevated QR image', async () => {
   const template = await loadTemplate();
   const completed = await createCertificatePdf(template, {
     studentName: 'Ada Student',
@@ -26,7 +27,18 @@ test('generates a flattened certificate with a QR image and no form fields', asy
   assert.equal(document.getPageCount(), 1);
   assert.equal(document.getForm().getFields().length, 0);
 
-  const xObjects = document.getPage(0).node.Resources().lookup(PDFName.of('XObject'));
+  const page = document.getPage(0);
+  const contents = document.context.lookup(page.node.Contents()).asArray();
+  const overlayContents = contents
+    .map((reference) => zlib.inflateSync(document.context.lookup(reference).contents).toString('latin1'))
+    .filter((content) => !content.includes('/x0 Do'));
+  assert.doesNotMatch(overlayContents.join('\n'), /1 1 1 (?:rg|scn)/);
+  const qrContent = overlayContents.find((content) => /\/Image-\d+ Do/.test(content));
+  assert.ok(qrContent);
+  const qrPosition = qrContent.match(/1 0 0 1 [\d.]+ ([\d.]+) cm/);
+  assert.ok(Number(qrPosition[1]) >= page.getHeight() * 0.3);
+
+  const xObjects = page.node.Resources().lookup(PDFName.of('XObject'));
   const images = xObjects.dict.entries()
     .map(([, reference]) => document.context.lookup(reference))
     .filter((object) => object.dict.lookup(PDFName.of('Subtype')).toString() === '/Image');
