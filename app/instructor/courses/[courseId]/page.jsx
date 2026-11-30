@@ -618,14 +618,14 @@ export default function InstructorCoursePage() {
             {gradebook.length ? (
               <div className="ap-card ap-table-wrap">
                 <table className="ap-table">
-                  <thead><tr><th>Student</th><th>Session</th><th>CA (30%)</th><th>Exam (70%)</th><th>Total</th><th>Letter</th><th /></tr></thead>
+                  <thead><tr><th>Student</th><th>Session</th><th>CA (out of 30)</th><th>Exam (out of 70)</th><th>Total</th><th>Letter</th><th /></tr></thead>
                   <tbody>
                     {gradebook.map((student) => (
                       <tr key={student.enrollmentId}>
                         <td>{student.studentName}<small>{student.studentNumber}</small></td>
                         <td>{sessions.find((session) => session.id === student.sessionId)?.name || 'Session'}</td>
-                        <td><input className="ap-input ap-grade-input" type="number" min="0" max="100" step="0.5" value={gradeForms[student.enrollmentId]?.ca ?? ''} onChange={(event) => setGradeForms((current) => ({ ...current, [student.enrollmentId]: { ...current[student.enrollmentId], ca: event.target.value } }))} /></td>
-                        <td><input className="ap-input ap-grade-input" type="number" min="0" max="100" step="0.5" value={gradeForms[student.enrollmentId]?.exam ?? ''} onChange={(event) => setGradeForms((current) => ({ ...current, [student.enrollmentId]: { ...current[student.enrollmentId], exam: event.target.value } }))} /></td>
+                        <td><input className="ap-input ap-grade-input" type="number" min="0" max="30" step="0.5" value={gradeForms[student.enrollmentId]?.ca ?? ''} onChange={(event) => setGradeForms((current) => ({ ...current, [student.enrollmentId]: { ...current[student.enrollmentId], ca: event.target.value } }))} /></td>
+                        <td><input className="ap-input ap-grade-input" type="number" min="0" max="70" step="0.5" value={gradeForms[student.enrollmentId]?.exam ?? ''} onChange={(event) => setGradeForms((current) => ({ ...current, [student.enrollmentId]: { ...current[student.enrollmentId], exam: event.target.value } }))} /></td>
                         <td>{student.total == null ? '—' : student.total.toFixed(1)}</td>
                         <td>{student.letter || '—'}</td>
                         <td><button className="ap-button ap-button-primary" onClick={() => saveGrade(student)} disabled={saving === `grade-${student.enrollmentId}`}>{saving === `grade-${student.enrollmentId}` ? 'Saving…' : 'Save'}</button></td>

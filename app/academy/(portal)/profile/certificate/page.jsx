@@ -46,9 +46,9 @@ export default function StudentCertificatePage() {
         <section className="ap-card ap-certificate-card">
           <span className="ap-chip ap-chip-active">Issued</span>
           <h2>Certificate available</h2>
-          <p>Certificate number: <strong>{certificate.certificateNumber}</strong></p>
           <p>Program: {certificate.programName}</p>
           <p>Issue date: {certificate.issueDate}</p>
+          <p>Scan the QR code on your certificate to verify it publicly.</p>
           <a className="ap-button ap-button-primary" href="/api/academy/student/certificate/download">
             Download certificate
           </a>

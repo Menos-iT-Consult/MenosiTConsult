@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 const academy = require('../../../../../../../backend/academy-db');
 const staffAuth = require('../../../../../../../lib/academy-staff');
 const storage = require('../../../../../../../backend/academy-r2');
 const {
-  TEMPLATE_SETTING_KEY,
+  BUNDLED_TEMPLATE_KEY,
   createCertificatePdf,
 } = require('../../../../../../../lib/academy-certificates');
+const { createCertificateVerificationToken } = require('../../../../../../../lib/academy-certificate-verification');
+const { getAcademySiteUrl } = require('../../../../../../../lib/academy-site-url');
 const { sendStudentNotification } = require('../../../../../../../lib/academy-notifications');
 const { noDbErrorResponse } = require('../../../../../../../lib/api-helpers');
 
@@ -38,10 +42,6 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: 'A certificate has already been issued to this student.' }, { status: 409 });
     }
 
-    const template = await academy.getAcademySetting(TEMPLATE_SETTING_KEY);
-    if (!template || typeof template.key !== 'string') {
-      return NextResponse.json({ error: 'Upload the Academy certificate template before issuing certificates.' }, { status: 409 });
-    }
     const program = await academy.getProgram(student.programId);
     if (!program || !program.name) {
       return NextResponse.json({ error: 'The student program is unavailable; the certificate cannot be issued.' }, { status: 409 });
@@ -53,12 +53,14 @@ export async function POST(request, { params }) {
     if (!studentName) {
       return NextResponse.json({ error: 'The student name is incomplete; the certificate cannot be issued.' }, { status: 409 });
     }
-    const templateBytes = await storage.getPrivatePdfBytes(template.key);
+    const verification = createCertificateVerificationToken();
+    const verificationUrl = `${getAcademySiteUrl(request)}/academy/certificate/verify/${verification.token}`;
+    const templateBytes = await fs.readFile(path.join(process.cwd(), ...BUNDLED_TEMPLATE_KEY.split('/')));
     const pdfBytes = await createCertificatePdf(templateBytes, {
-      student_name: studentName,
-      program_name: program.name,
-      issue_date: issueDate,
-      certificate_number: certificateNumber,
+      studentName,
+      programName: program.name,
+      issueDate,
+      verificationUrl,
     });
     const stored = await storage.putPrivatePdf(pdfBytes, 'issued');
     documentKey = stored.key;
@@ -69,8 +71,9 @@ export async function POST(request, { params }) {
       programName: program.name,
       issueDate,
       issuedBy: gate.staff.id,
-      templateKey: template.key,
+      templateKey: BUNDLED_TEMPLATE_KEY,
       documentKey,
+      verificationTokenHash: verification.tokenHash,
     });
     if (!certificate) {
       await removeGeneratedDocument(documentKey);

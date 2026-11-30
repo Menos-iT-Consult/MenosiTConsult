@@ -53,8 +53,8 @@ export default function StudentReportsPage() {
                 <tr>
                   <th scope="col">Course</th>
                   <th scope="col">Session</th>
-                  <th scope="col">CA</th>
-                  <th scope="col">Exam</th>
+                  <th scope="col">CA (out of 30)</th>
+                  <th scope="col">Exam (out of 70)</th>
                   <th scope="col">Total</th>
                   <th scope="col">Grade</th>
                   <th scope="col">Points</th>

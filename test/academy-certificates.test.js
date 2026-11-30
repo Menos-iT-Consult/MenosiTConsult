@@ -1,60 +1,64 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PDFDocument } = require('pdf-lib');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { PDFDocument, PDFName } = require('pdf-lib');
 const {
-  REQUIRED_FIELDS,
+  BUNDLED_TEMPLATE_KEY,
   MAX_TEMPLATE_BYTES,
-  validateCertificateTemplate,
   createCertificatePdf,
 } = require('../lib/academy-certificates');
 
-async function makeTemplate(fields = REQUIRED_FIELDS) {
-  const document = await PDFDocument.create();
-  document.addPage();
-  const form = document.getForm();
-  for (const name of fields) form.createTextField(name);
-  return Buffer.from(await document.save());
+async function loadTemplate() {
+  return fs.readFile(path.join(__dirname, '..', ...BUNDLED_TEMPLATE_KEY.split('/')));
 }
 
-test('validates required fillable certificate text fields', async () => {
-  const template = await makeTemplate();
-  await assert.doesNotReject(() => validateCertificateTemplate(template));
-  await assert.rejects(
-    async () => validateCertificateTemplate(await makeTemplate(REQUIRED_FIELDS.slice(1))),
-    /student_name/
-  );
-  await assert.rejects(
-    () => validateCertificateTemplate(Buffer.from('not a pdf')),
-    /not a valid PDF/
-  );
-  await assert.rejects(
-    () => validateCertificateTemplate(Buffer.alloc(MAX_TEMPLATE_BYTES + 1)),
-    /no larger than 10 MB/
-  );
-});
-
-test('fills and flattens the completed certificate PDF', async () => {
-  const template = await makeTemplate();
+test('generates a flattened certificate with a QR image and no form fields', async () => {
+  const template = await loadTemplate();
   const completed = await createCertificatePdf(template, {
-    student_name: 'Ada Student',
-    program_name: 'Network Engineering',
-    issue_date: '2026-03-20',
-    certificate_number: 'MITA-CERT-2026-ABC123',
+    studentName: 'Ada Student',
+    programName: 'Network Engineering',
+    issueDate: '2026-03-20',
+    verificationUrl: 'https://academy.menositconsult.com/academy/certificate/verify/opaque-token',
   });
   const document = await PDFDocument.load(completed);
   assert.equal(document.getPageCount(), 1);
   assert.equal(document.getForm().getFields().length, 0);
+
+  const xObjects = document.getPage(0).node.Resources().lookup(PDFName.of('XObject'));
+  const images = xObjects.dict.entries()
+    .map(([, reference]) => document.context.lookup(reference))
+    .filter((object) => object.dict.lookup(PDFName.of('Subtype')).toString() === '/Image');
+  assert.ok(images.some((image) => image.dict.lookup(PDFName.of('Width')).asNumber() === 320));
 });
 
-test('rejects empty values when generating a certificate', async () => {
-  const template = await makeTemplate();
+test('rejects missing certificate values and invalid template data', async () => {
+  const template = await loadTemplate();
   await assert.rejects(
     () => createCertificatePdf(template, {
-      student_name: 'Ada Student',
-      program_name: 'Network Engineering',
-      issue_date: '',
-      certificate_number: 'MITA-CERT-2026-ABC123',
+      studentName: 'Ada Student',
+      programName: 'Network Engineering',
+      issueDate: '',
+      verificationUrl: 'https://academy.menositconsult.com/verify/token',
     }),
-    /issue_date/
+    /issueDate/
+  );
+  await assert.rejects(
+    () => createCertificatePdf(Buffer.from('not a PDF'), {
+      studentName: 'Ada Student',
+      programName: 'Network Engineering',
+      issueDate: '2026-03-20',
+      verificationUrl: 'https://academy.menositconsult.com/verify/token',
+    }),
+    /not a valid PDF/
+  );
+  await assert.rejects(
+    () => createCertificatePdf(Buffer.alloc(MAX_TEMPLATE_BYTES + 1), {
+      studentName: 'Ada Student',
+      programName: 'Network Engineering',
+      issueDate: '2026-03-20',
+      verificationUrl: 'https://academy.menositconsult.com/verify/token',
+    }),
+    /no larger than 10 MB/
   );
 });

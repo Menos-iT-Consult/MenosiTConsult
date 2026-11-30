@@ -366,6 +366,22 @@ async function ensureAcademySchema(query) {
     key text PRIMARY KEY,
     value jsonb
   );`);
+  await query(`DO $academy_grade_components_migration$
+  BEGIN
+    PERFORM pg_advisory_xact_lock(0, hashtext('academy-grade-component-marks-v2'));
+    IF NOT EXISTS (
+      SELECT 1 FROM academy_settings WHERE key = 'grade_components_v2_migrated'
+    ) THEN
+      UPDATE academy_grades
+         SET ca = ca * 0.30,
+             exam = exam * 0.70
+       WHERE ca IS NOT NULL OR exam IS NOT NULL;
+      INSERT INTO academy_settings (key, value)
+      VALUES ('grade_components_v2_migrated', '{"migrated":true}'::jsonb)
+      ON CONFLICT (key) DO NOTHING;
+    END IF;
+  END;
+  $academy_grade_components_migration$;`);
   await query(`CREATE TABLE IF NOT EXISTS academy_student_certificates (
     student_id text PRIMARY KEY,
     certificate_number text NOT NULL UNIQUE,
@@ -377,6 +393,11 @@ async function ensureAcademySchema(query) {
     template_key text NOT NULL,
     document_key text NOT NULL
   );`);
+  await query(`ALTER TABLE academy_student_certificates
+    ADD COLUMN IF NOT EXISTS verification_token_hash text;`);
+  await query(`CREATE UNIQUE INDEX IF NOT EXISTS academy_student_certificates_verification_token
+    ON academy_student_certificates (verification_token_hash)
+    WHERE verification_token_hash IS NOT NULL;`);
 }
 
 module.exports = ensureAcademySchema;

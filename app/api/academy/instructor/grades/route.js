@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 const academy = require('../../../../../backend/academy-db');
 const staffAuth = require('../../../../../lib/academy-staff');
+const { isValidGradeComponents } = require('../../../../../lib/academy-grades');
 const { sendStudentNotification } = require('../../../../../lib/academy-notifications');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 
@@ -32,9 +33,8 @@ export async function POST(request) {
     const enrollmentId = String(body.enrollmentId || '');
     const ca = Number(body.ca);
     const exam = Number(body.exam);
-    if (!enrollmentId || !Number.isFinite(ca) || !Number.isFinite(exam) ||
-        ca < 0 || ca > 100 || exam < 0 || exam > 100) {
-      return NextResponse.json({ error: 'Enrollment ID and valid CA/exam scores from 0 to 100 are required.' }, { status: 400 });
+    if (!enrollmentId || !isValidGradeComponents(ca, exam)) {
+      return NextResponse.json({ error: 'Enrollment ID and valid scores are required: CA 0–30 and exam 0–70.' }, { status: 400 });
     }
     const grade = await academy.upsertInstructorGrade(gate.staff.id, { enrollmentId, ca, exam });
     if (!grade) {

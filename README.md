@@ -84,7 +84,7 @@ node server.js    # API only, on PORT (default 3000)
 | `ACADEMY_MNOTIFY_API_KEY` | for Academy SMS | Private API key for the Academy's mNotify SMS integration |
 | `ACADEMY_MNOTIFY_SENDER` | for Academy SMS | mNotify-approved sender ID, up to 11 characters |
 | `SITE_URL` | optional | Main website base URL used in main-site emails; defaults to `https://menositconsult.com` |
-| `ACADEMY_SITE_URL` | optional | Academy base URL used in Academy application, admission, and instructor invitation links; defaults to `https://academy.menositconsult.com` |
+| `ACADEMY_SITE_URL` | optional | Academy base URL used in Academy application, admission, instructor invitation, and certificate verification links; defaults to `https://academy.menositconsult.com` |
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | for main-site media | Main-site Cloudflare R2 credentials and bucket |
 | `ACADEMY_R2_BUCKET` | optional | Separate Academy R2 bucket; must differ from `R2_BUCKET` and does not fall back to it |
 | `ACADEMY_R2_PUBLIC_BASE` | optional | Public base URL for Academy media in its separate bucket |
@@ -163,8 +163,8 @@ incoming replies.
 Main-site image uploads target `R2_BUCKET`; Academy media storage targets
 `ACADEMY_R2_BUCKET`, rejects using the same bucket name, and never falls back
 to the main bucket. The storage adapter shares the R2 account credentials, so
-the R2 token must have access to both media buckets. Academy certificate
-templates, issued PDFs, private course files, and student passport photos use
+the R2 token must have access to both media buckets. Academy issued certificate
+PDFs, private course files, and student passport photos use
 the separate `ACADEMY_CERTIFICATE_R2_BUCKET`; keep it private and grant the
 shared R2 credentials access to it.
 Instructor file uploads use a 10-minute presigned PUT directly to this private
@@ -175,9 +175,11 @@ server verifies each staged file's size, declared type, extension, and signature
 before moving it into permanent private storage. Add a lifecycle rule to expire
 objects under `academy/private/course-content-staging/` so abandoned uploads
 are removed.
-Certificate templates must contain fillable text fields named `student_name`,
-`program_name`, `issue_date`, and `certificate_number`. Replacing a template
-affects future issuances only.
+Academy certificates are generated from the bundled
+`public/assets/academy/certificate.pdf` design. The student's name, program,
+and issue date are added automatically; a QR code opens a public verification
+page. Certificate numbers remain internal and are not printed. Verification
+stores only a hash of the QR token in the Academy database.
 
 ---
 

@@ -17,7 +17,6 @@ export async function GET(request) {
     return NextResponse.json({
       certificate: certificate
         ? {
-            certificateNumber: certificate.certificateNumber,
             studentName: certificate.studentName,
             programName: certificate.programName,
             issueDate: certificate.issueDate,

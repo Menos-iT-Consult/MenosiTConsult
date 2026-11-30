@@ -7,6 +7,7 @@ const { AsyncLocalStorage } = require('async_hooks');
 const ensureAcademySchema = require('./academy-schema');
 const { getAcademyDatabaseConfigError } = require('../lib/academy-db-config');
 const { isInstructorInvitationRedeemable } = require('../lib/academy-invitations');
+const { calculateGradeTotal } = require('../lib/academy-grades');
 const academyBootstrapContext = new AsyncLocalStorage();
 let Pool;
 let lastLoginRateLimitCleanup = 0;
@@ -403,7 +404,7 @@ async function getStudent(id) {
 async function getStudentCertificate(studentId) {
   const { rows } = await q(
     `SELECT student_id, certificate_number, student_name, program_name, issue_date,
-            issued_at, issued_by, template_key, document_key
+            issued_at, issued_by, template_key, document_key, verification_token_hash
        FROM academy_student_certificates
       WHERE student_id = $1`,
     [studentId]
@@ -420,6 +421,23 @@ async function getStudentCertificate(studentId) {
     issuedBy: row.issued_by,
     templateKey: row.template_key,
     documentKey: row.document_key,
+    verificationTokenHash: row.verification_token_hash || '',
+  };
+}
+
+async function getStudentCertificateByVerificationTokenHash(tokenHash) {
+  const { rows } = await q(
+    `SELECT student_name, program_name, issue_date
+       FROM academy_student_certificates
+      WHERE verification_token_hash = $1`,
+    [tokenHash]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    studentName: row.student_name,
+    programName: row.program_name,
+    issueDate: dateOnly(row.issue_date),
   };
 }
 
@@ -427,11 +445,11 @@ async function createStudentCertificate(certificate) {
   const { rows } = await q(
     `INSERT INTO academy_student_certificates
       (student_id, certificate_number, student_name, program_name, issue_date,
-       issued_by, template_key, document_key)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+       issued_by, template_key, document_key, verification_token_hash)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
      ON CONFLICT (student_id) DO NOTHING
      RETURNING student_id, certificate_number, student_name, program_name, issue_date,
-               issued_at, issued_by, template_key, document_key`,
+               issued_at, issued_by, template_key, document_key, verification_token_hash`,
     [
       certificate.studentId,
       certificate.certificateNumber,
@@ -441,6 +459,7 @@ async function createStudentCertificate(certificate) {
       certificate.issuedBy,
       certificate.templateKey,
       certificate.documentKey,
+      certificate.verificationTokenHash,
     ]
   );
   const row = rows[0];
@@ -455,6 +474,7 @@ async function createStudentCertificate(certificate) {
     issuedBy: row.issued_by,
     templateKey: row.template_key,
     documentKey: row.document_key,
+    verificationTokenHash: row.verification_token_hash || '',
   };
 }
 
@@ -1897,7 +1917,7 @@ async function calculateGrade(enrollmentId) {
   );
   if (!rows[0]) return null;
   const { ca, exam } = rows[0];
-  const total = (ca || 0) * 0.3 + (exam || 0) * 0.7;
+  const total = calculateGradeTotal(ca, exam);
   let letter = 'F';
   let point = 0;
   if (total >= 80) { letter = 'A'; point = 5; }
@@ -1914,16 +1934,17 @@ async function upsertGrade(e) {
     [e.enrollmentId]
   );
   if (exists.rows.length > 0) {
+    const total = '(COALESCE($2::numeric, 0) + COALESCE($3::numeric, 0))';
     const { rows } = await q(
       `UPDATE academy_grades
            SET ca = COALESCE($2, ca), exam = COALESCE($3, exam),
-               total = CAST(COALESCE($2, 0) * 0.3 + COALESCE($3, 0) * 0.7 AS numeric),
+               total = ${total},
                letter = CASE
-                 WHEN CAST(COALESCE($2, 0) * 0.3 + COALESCE($3, 0) * 0.7 AS numeric) >= 80 THEN 'A'
-                 WHEN CAST(COALESCE($2, 0) * 0.3 + COALESCE($3, 0) * 0.7 AS numeric) >= 70 THEN 'B'
-                 WHEN CAST(COALESCE($2, 0) * 0.3 + COALESCE($3, 0) * 0.7 AS numeric) >= 60 THEN 'C'
-                 WHEN CAST(COALESCE($2, 0) * 0.3 + COALESCE($3, 0) * 0.7 AS numeric) >= 50 THEN 'D'
-                 WHEN CAST(COALESCE($2, 0) * 0.3 + COALESCE($3, 0) * 0.7 AS numeric) >= 45 THEN 'E'
+                 WHEN ${total} >= 80 THEN 'A'
+                 WHEN ${total} >= 70 THEN 'B'
+                 WHEN ${total} >= 60 THEN 'C'
+                 WHEN ${total} >= 50 THEN 'D'
+                 WHEN ${total} >= 45 THEN 'E'
                  ELSE 'F'
                END,
                updated_at = now()
@@ -1988,25 +2009,25 @@ async function listInstructorGradebook(staffId, courseId) {
 }
 
 async function upsertInstructorGrade(staffId, { enrollmentId, ca, exam }) {
-  const weightedTotal = '((COALESCE($3::numeric, 0) * 0.3) + (COALESCE($4::numeric, 0) * 0.7))';
+  const total = '(COALESCE($3::numeric, 0) + COALESCE($4::numeric, 0))';
   const { rows } = await q(
     `INSERT INTO academy_grades
       (enrollment_id, ca, exam, total, letter, points, updated_by, updated_at)
-     SELECT e.id, $3::numeric, $4::numeric, ${weightedTotal},
+     SELECT e.id, $3::numeric, $4::numeric, ${total},
             CASE
-              WHEN ${weightedTotal} >= 80 THEN 'A'
-              WHEN ${weightedTotal} >= 70 THEN 'B'
-              WHEN ${weightedTotal} >= 60 THEN 'C'
-              WHEN ${weightedTotal} >= 50 THEN 'D'
-              WHEN ${weightedTotal} >= 45 THEN 'E'
+              WHEN ${total} >= 80 THEN 'A'
+              WHEN ${total} >= 70 THEN 'B'
+              WHEN ${total} >= 60 THEN 'C'
+              WHEN ${total} >= 50 THEN 'D'
+              WHEN ${total} >= 45 THEN 'E'
               ELSE 'F'
             END,
             CASE
-              WHEN ${weightedTotal} >= 80 THEN 5
-              WHEN ${weightedTotal} >= 70 THEN 4
-              WHEN ${weightedTotal} >= 60 THEN 3
-              WHEN ${weightedTotal} >= 50 THEN 2
-              WHEN ${weightedTotal} >= 45 THEN 1
+              WHEN ${total} >= 80 THEN 5
+              WHEN ${total} >= 70 THEN 4
+              WHEN ${total} >= 60 THEN 3
+              WHEN ${total} >= 50 THEN 2
+              WHEN ${total} >= 45 THEN 1
               ELSE 0
             END,
             $2, now()
@@ -3757,7 +3778,7 @@ async function setAcademySetting(key, value) {
 
 // ── academy defaults seeding ─────────────────────────────────────────────────
 const DEFAULT_GRADING = {
-  weights: { ca: 30, exam: 70 }, // percentage split of the total score
+  weights: { ca: 30, exam: 70 }, // maximum component marks contributing to a 100-point total
   scale: [
     { letter: 'A', min: 80, point: 5 },
     { letter: 'B', min: 70, point: 4 },
@@ -3772,7 +3793,7 @@ async function seedAcademy(log = () => {}) {
   // grading scale + weights (configurable in Academy Admin → Settings)
   if (!(await getAcademySetting('grading'))) {
     await setAcademySetting('grading', DEFAULT_GRADING);
-    log('[seed] academy grading scale seeded (5.0-point scale, 30/70 CA-exam weights)');
+    log('[seed] academy grading scale seeded (5.0-point scale, CA /30 and exam /70)');
   }
   // Student ID prefix
   if (!(await getAcademySetting('id_prefix'))) {
@@ -4003,6 +4024,6 @@ module.exports = {
   listInvoiceReminderCandidates, listAssignmentReminderCandidates,
   listFailedAdmissionSms, listAnnouncements, createAnnouncement,
   // certificates and settings
-  getStudentCertificate, createStudentCertificate,
+  getStudentCertificate, getStudentCertificateByVerificationTokenHash, createStudentCertificate,
   getAcademySetting, setAcademySetting,
 };

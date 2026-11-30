@@ -22,7 +22,7 @@ export async function GET(request) {
     return new Response(bytes, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${certificate.certificateNumber}.pdf"`,
+        'Content-Disposition': 'attachment; filename="academy-certificate.pdf"',
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
       },
