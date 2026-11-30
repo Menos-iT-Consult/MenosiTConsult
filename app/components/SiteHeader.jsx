@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import ContactText from './ContactText';
 
 const LINKS = [
   { href: '/', label: 'Home', page: 'index' },
@@ -82,9 +83,7 @@ export default function SiteHeader() {
               </Link>
             ))}
           </nav>
-          <a href="tel:+233549128384" className="btn btn-nav">
-            Call Now
-          </a>
+          <ContactText as="a" kind="phone" fallback="Contact Us" className="btn btn-nav" />
           <button
             className={`burger${open ? ' open' : ''}`}
             id="burger"
@@ -105,9 +104,7 @@ export default function SiteHeader() {
             {l.label}
           </Link>
         ))}
-        <a href="tel:+233549128384" className="btn btn-primary">
-          Call Now
-        </a>
+        <ContactText as="a" kind="phone" fallback="Contact Us" className="btn btn-primary" />
       </div>
     </>
   );

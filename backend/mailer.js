@@ -7,9 +7,8 @@
  * If it isn't configured, sendContactEmails() reports ok:false for both and
  * the contact route still succeeds — the enquiry is persisted regardless.
  *
- * Recipient + phone/WhatsApp/location copy come from RECIPIENT_EMAIL and the
- * admin-maintained "contact" setting (Admin → Settings) so emails always
- * reflect what the site shows.
+ * Recipient and contact copy come from RECIPIENT_EMAIL and the
+ * admin-maintained "contact" setting (Admin → Settings).
  */
 const nodemailer = require('nodemailer');
 const db = require('./db');
@@ -399,7 +398,7 @@ function welcomeEmail(sub) {
         </div>
         <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;text-align:center">
           <p style="margin:0;font-size:12px;color:#94a3b8">
-            Menos iT Consult · Agona, Western Region, Ghana · +233 549 128 384
+            Menos iT Consult · Agona, Western Region, Ghana
           </p>
         </div>
       </div>
@@ -412,7 +411,7 @@ function welcomeEmail(sub) {
     "",
     "Browse our blog: " + SITE_URL + "/blog",
     "",
-    "Menos iT Consult | Agona, Ghana | +233 549 128 384",
+    "Menos iT Consult | Agona, Ghana",
   ].join("\n");
   return { subject, html, text };
 }
@@ -449,6 +448,54 @@ function escapeEmailHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+function academyNotificationHtml(subject, message) {
+  const siteUrl = new URL(
+    process.env.ACADEMY_SITE_URL || 'https://academy.menositconsult.com'
+  ).origin;
+  const portalUrl = new URL('/student', siteUrl).toString();
+  const logoUrl = new URL('/assets/academy-logo-white.png', siteUrl).toString();
+  const safeSubject = escapeEmailHtml(subject);
+  const safeMessage = escapeEmailHtml(message).replace(/\r?\n/g, '<br>');
+  const safePortalUrl = escapeEmailHtml(portalUrl);
+  const safeLogoUrl = escapeEmailHtml(logoUrl);
+
+  return `<!doctype html>
+  <html>
+    <body style="margin:0;padding:24px 12px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+      <div style="display:none;max-height:0;overflow:hidden;opacity:0">${safeSubject}</div>
+      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse">
+        <tr><td align="center">
+          <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="width:100%;max-width:600px;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#ffffff">
+            <tr>
+              <td align="center" bgcolor="#0077b6" style="padding:24px;background:#0077b6">
+                <img src="${safeLogoUrl}" alt="MITA Academy" width="58" height="58" style="display:block;width:58px;height:58px;object-fit:contain;margin:0 auto 10px">
+                <p style="margin:0;color:#ffffff;font-size:19px;font-weight:700">MITA Academy</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px">
+                <h1 style="margin:0 0 18px;font-size:22px;line-height:1.35;color:#0f172a">${safeSubject}</h1>
+                <p style="margin:0;color:#334155;font-size:15px;line-height:1.8">${safeMessage}</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0">
+                  <tr><td bgcolor="#0077b6" style="border-radius:8px">
+                    <a href="${safePortalUrl}" style="display:inline-block;padding:12px 22px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">Open student portal</a>
+                  </td></tr>
+                </table>
+                <p style="margin:26px 0 0;color:#64748b;font-size:13px;line-height:1.6">If you did not expect this message, please contact the Academy at <a href="mailto:academy@menositconsult.com" style="color:#0077b6">academy@menositconsult.com</a>.</p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:18px 24px;border-top:1px solid #e2e8f0;background:#f8fafc;color:#64748b;font-size:12px">
+                MITA Academy · <a href="${safePortalUrl}" style="color:#64748b">${escapeEmailHtml(new URL(siteUrl).host)}</a>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+    </body>
+  </html>`;
+}
+
 async function sendInstructorInvitationEmail({ to, name, setupUrl }) {
   const transporter = getAcademyTransporter();
   if (!transporter) return { ok: false, error: 'Academy SMTP is not configured.' };
@@ -479,6 +526,7 @@ async function sendAcademyNotificationEmail({ to, subject, message, replyTo, tra
     ...(safeReplyTo ? { replyTo: safeReplyTo } : {}),
     subject: safeSubject,
     text,
+    html: academyNotificationHtml(safeSubject, text),
   });
   return { ok: true };
 }

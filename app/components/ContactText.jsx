@@ -1,6 +1,7 @@
 'use client';
 
 import { useSettings } from '@/lib/use-settings';
+import Link from 'next/link';
 
 /**
  * Text node driven by Admin → Settings contact info, with a static fallback.
@@ -9,7 +10,19 @@ import { useSettings } from '@/lib/use-settings';
 export default function ContactText({ kind, fallback, as = 'span', className = '' }) {
   const settings = useSettings();
   const contact = settings?.contact || {};
-  const value = contact[kind] || fallback;
+  const configuredValue = typeof contact[kind] === 'string' ? contact[kind].trim() : '';
+  const value = configuredValue || fallback;
+
+  if (!configuredValue && (kind === 'phone' || kind === 'whatsapp')) {
+    if (kind === 'phone' && as === 'a') {
+      return (
+        <Link href="/contact" className={className} data-contact={kind}>
+          {fallback || 'Contact Us'}
+        </Link>
+      );
+    }
+    return null;
+  }
 
   if (as === 'a') {
     const href =
@@ -18,7 +31,7 @@ export default function ContactText({ kind, fallback, as = 'span', className = '
         : kind === 'whatsapp'
           ? `https://wa.me/${String(value || '').replace(/[^0-9]/g, '')}`
           : kind === 'phone'
-            ? `tel:${String(value).replace(/\s+/g, '')}`
+            ? `tel:${String(value).replace(/[^\d+]/g, '')}`
             : '#';
     return (
       <a href={href} className={className} data-contact={kind}>

@@ -12,8 +12,8 @@ const DEFAULT_SETTINGS = {
   stats: { clients: 150, years: 12, satisfaction: 98, projects: 150 },
   contact: {
     email: 'minnahmat50@gmail.com',
-    phone: '+233 549 128 384',
-    whatsapp: '233549128384',
+    phone: '',
+    whatsapp: '',
     location: 'Agona, Western Region, Ghana',
   },
   trustedLogos: [

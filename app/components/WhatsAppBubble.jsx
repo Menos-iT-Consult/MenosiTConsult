@@ -5,10 +5,9 @@ import { useSettings } from '@/lib/use-settings';
 /** Floating WhatsApp bubble — href updated from Admin → Settings contact info. */
 export default function WhatsAppBubble() {
   const settings = useSettings();
-  const number = String(settings?.contact?.whatsapp || '233549128384').replace(
-    /[^0-9]/g,
-    ''
-  );
+  const number = String(settings?.contact?.whatsapp || '').replace(/[^0-9]/g, '');
+  if (!number) return null;
+
   return (
     <a
       href={`https://wa.me/${number}`}

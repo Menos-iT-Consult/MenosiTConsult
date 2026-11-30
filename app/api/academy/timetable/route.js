@@ -18,6 +18,7 @@ async function notifySchedule(students, timetable, course, type, action) {
     smsMessage: action === 'cancelled'
       ? `MITA Academy: The ${course?.title || 'course'} class scheduled for ${day} at ${time} has been cancelled.`
       : `MITA Academy schedule ${action}: ${course?.title || 'course'}, ${day} ${time}${timetable.venue ? ` at ${timetable.venue}` : ''}.`,
+    channels: ['email'],
   }));
 }
 

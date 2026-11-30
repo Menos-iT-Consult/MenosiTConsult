@@ -19,7 +19,8 @@ async function sendReminder(candidate, type, subject, emailMessage, smsMessage) 
     type,
     candidate.eventId
   );
-  const channels = ['email', 'sms'].filter((channel) =>
+  const allowedChannels = type.startsWith('assignment_') ? ['email'] : ['email', 'sms'];
+  const channels = allowedChannels.filter((channel) =>
     !previous.some((entry) => entry.channel === channel && entry.status === 'sent')
   );
   if (!channels.length) return null;

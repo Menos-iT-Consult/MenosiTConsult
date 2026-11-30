@@ -301,7 +301,7 @@ export default function AcademyInstructorAdminPage() {
               className="ap-input"
               type="tel"
               autoComplete="tel"
-              placeholder="024 123 4567 or +1 415 555 2671"
+              placeholder="Enter a mobile number with country code"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               required
@@ -475,7 +475,7 @@ export default function AcademyInstructorAdminPage() {
                           className="ap-input"
                           type="tel"
                           autoComplete="tel"
-                          placeholder="024 123 4567 or +1 415 555 2671"
+                          placeholder="Enter a mobile number with country code"
                           value={phoneDrafts[member.id] || ''}
                           onChange={(event) => setPhoneDrafts((current) => ({
                             ...current,

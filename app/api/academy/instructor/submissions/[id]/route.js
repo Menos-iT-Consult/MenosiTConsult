@@ -37,6 +37,7 @@ export async function PUT(request, { params }) {
           type: 'assignment_result_published',
           subject: `Assignment graded: ${assignment?.title || 'your assignment'}`,
           message: `Your assignment "${assignment?.title || 'assignment'}" in ${course?.title || 'your course'} has been graded. Sign in to the MITA Academy portal to view your score and feedback.`,
+          channels: ['email'],
         })
       : null;
     return NextResponse.json({ ...submission, notifications });

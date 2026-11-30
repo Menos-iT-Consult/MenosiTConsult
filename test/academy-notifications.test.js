@@ -49,7 +49,7 @@ test('sends Academy notifications through the Academy SMTP transport', async () 
   const result = await sendAcademyNotificationEmail({
     to: 'learner@example.test',
     subject: 'Academy update',
-    message: 'Your class schedule changed.',
+    message: 'Your class <schedule> & grade changed.',
     transporter: {
       sendMail: async (outgoing) => { message = outgoing; },
     },
@@ -58,7 +58,11 @@ test('sends Academy notifications through the Academy SMTP transport', async () 
   assert.deepEqual(result, { ok: true });
   assert.equal(message.to, 'learner@example.test');
   assert.equal(message.subject, 'Academy update');
-  assert.equal(message.text, 'Your class schedule changed.');
+  assert.equal(message.text, 'Your class <schedule> & grade changed.');
+  assert.match(message.html, /MITA Academy/);
+  assert.match(message.html, /academy-logo-white\.png/);
+  assert.match(message.html, /Open student portal/);
+  assert.match(message.html, /Your class &lt;schedule&gt; &amp; grade changed\./);
 });
 
 test('can retry one failed channel without resending the successful channel', async () => {

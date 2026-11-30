@@ -13,6 +13,17 @@ test('Academy site settings fill missing values from defaults', () => {
   });
 });
 
+test('Academy site settings preserve admin-configured phone and WhatsApp contacts', () => {
+  const settings = normalizeAcademySiteSettings({
+    ...DEFAULT_ACADEMY_SITE_SETTINGS,
+    phone: 'admin configured phone',
+    whatsapp: 'admin configured WhatsApp',
+  });
+
+  assert.equal(settings.phone, 'admin configured phone');
+  assert.equal(settings.whatsapp, 'admin configured WhatsApp');
+});
+
 test('Academy site settings require a valid email and HTTPS social URLs', () => {
   assert.match(validateAcademySiteSettings({ email: 'not-an-email' }).error, /valid Academy contact email/);
   assert.match(

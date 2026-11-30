@@ -33,6 +33,7 @@ export async function PUT(request, { params }) {
       subject: `Assignment updated: ${assignment.title}`,
       emailMessage: `The assignment "${assignment.title}" in ${course?.title || 'your course'} has been updated.\nDue: ${due}\n\nSign in to the MITA Academy portal to review the current instructions.`,
       smsMessage: `MITA Academy assignment update: ${assignment.title} in ${course?.title || 'your course'}. Due: ${due}.`,
+      channels: ['email'],
     }));
     return NextResponse.json({ ...assignment, notifications });
   } catch (err) {

@@ -8,7 +8,7 @@ const { DEFAULT_ACADEMY_SITE_SETTINGS, normalizeAcademySiteSettings } = academyS
 const CONTACT_FIELDS = [
   { field: 'email', label: 'Academy contact email', type: 'email', required: true, maxLength: 254 },
   { field: 'phone', label: 'Phone number', type: 'tel', maxLength: 40 },
-  { field: 'whatsapp', label: 'WhatsApp number with country code', type: 'text', placeholder: '233549128384', maxLength: 15 },
+  { field: 'whatsapp', label: 'WhatsApp number with country code', type: 'text', maxLength: 15 },
   { field: 'location', label: 'Location', type: 'text', maxLength: 200 },
   { field: 'officeHours', label: 'Office hours', type: 'text', maxLength: 120 },
 ];

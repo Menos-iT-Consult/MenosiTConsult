@@ -694,8 +694,8 @@ async function seedAll(log = () => {}) {
   if (!(await getSetting('contact'))) {
     await setSetting('contact', {
       email: 'minnahmat50@gmail.com',
-      phone: '+233 549 128 384',
-      whatsapp: '233549128384',
+      phone: '',
+      whatsapp: '',
       location: 'Agona, Western Region, Ghana',
     });
     log('[seed] default contact info seeded');

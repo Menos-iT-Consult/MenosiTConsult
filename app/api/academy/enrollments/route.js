@@ -83,6 +83,7 @@ async function enrollStudent(student, body) {
         type: 'course_enrollment',
         subject: `Course enrollment confirmed: ${course.title}`,
         message: `You have been enrolled in ${course.title} for ${session.name}. Sign in to the MITA Academy portal to start your course.`,
+        channels: ['email'],
       })
     : null;
   return NextResponse.json(
@@ -161,6 +162,7 @@ export async function POST(request) {
           type: 'course_enrollment',
           subject: `Course enrollment confirmed: ${title}`,
           message: `You have been enrolled in ${title} for ${sessionName}. Sign in to the MITA Academy portal to view your course.`,
+          channels: ['email'],
         })
       : null;
     return NextResponse.json({ ...enrollment, notifications }, { status: 201 });

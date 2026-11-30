@@ -50,6 +50,7 @@ export async function POST(request) {
           type: 'grade_published',
           subject: `Grade updated: ${course?.title || 'your course'}`,
           message: `A grade has been published or updated for ${course?.title || 'your course'}. Sign in to the MITA Academy portal to view your results.`,
+          channels: ['email'],
         })
       : null;
     return NextResponse.json({ ...grade, notifications });

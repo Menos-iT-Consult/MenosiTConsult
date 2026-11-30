@@ -55,6 +55,7 @@ export async function POST(request) {
       subject: `MITA Academy exam scheduled: ${body.title}`,
       emailMessage: `An exam has been scheduled for ${course?.title || 'your course'}.\n\n${body.title}\nDate and time: ${dateTime}${body.venue ? `\nVenue: ${body.venue}` : ''}.`,
       smsMessage: `MITA Academy exam: ${body.title} for ${course?.title || 'your course'} is scheduled ${dateTime}${body.venue ? ` at ${body.venue}` : ''}.`,
+      channels: ['email'],
     });
     return NextResponse.json({
       ...exam,

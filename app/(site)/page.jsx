@@ -2,6 +2,7 @@ import Reveal from '@/app/components/Reveal';
 import Link from 'next/link';
 import Stat from '@/app/components/Stat';
 import TrustedLogos from '@/app/components/TrustedLogos';
+import ContactText from '@/app/components/ContactText';
 
 export const metadata = {
   title: {
@@ -34,9 +35,7 @@ export default function HomePage() {
               businesses stay competitive, secure, and ahead of the curve.
             </Reveal>
             <Reveal as="div" className="hero-actions">
-              <a href="tel:+233549128384" className="btn btn-primary">
-                Call Now
-              </a>
+              <ContactText as="a" kind="phone" fallback="Contact Us" className="btn btn-primary" />
               <Link href="/services" className="btn btn-ghost">
                 Our Services
               </Link>

@@ -135,6 +135,11 @@ send campaigns to active students; SMS can target all active students or one
 session. Each send requires confirmation and individual delivery results are
 recorded in the Academy notification log. Newsletter campaigns use Academy
 SMTP, while SMS campaigns use the Academy mNotify configuration.
+Course enrollment, password changes, assignment and grade updates, exam
+schedules, timetable changes, and assignment reminders send email only. Academy
+transactional notification emails use a branded HTML template with a plain-text
+alternative; other student event notifications continue to use their configured
+email/SMS channels.
 Administrators add and publish programs, set each program's tuition per
 semester in GHS, and create fixed-amount or percentage scholarship programs at
 `/academy/admin/programs`. Scholarships are assigned by an administrator on

@@ -76,6 +76,7 @@ export async function POST(request) {
       subject: `New assignment: ${assignment.title}`,
       emailMessage: `A new assignment is available in ${course?.title || 'your course'}.\n\n${assignment.title}\nDue: ${due}\n\nSign in to the MITA Academy portal to read the instructions and submit your work.`,
       smsMessage: `New MITA Academy assignment in ${course?.title || 'your course'}: ${assignment.title}. Due: ${due}.`,
+      channels: ['email'],
     }));
     return NextResponse.json({ ...assignment, notifications }, { status: 201 });
   } catch (err) {

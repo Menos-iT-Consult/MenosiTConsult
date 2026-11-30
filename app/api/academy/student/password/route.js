@@ -42,6 +42,7 @@ export async function PUT(request) {
       type: 'password_changed',
       subject: 'Your MITA Academy password was changed',
       message: `The password for your MITA Academy account was changed. If you did not make this change, contact the Academy immediately.`,
+      channels: ['email'],
     });
     return NextResponse.json({ success: true, notifications });
   } catch (err) {

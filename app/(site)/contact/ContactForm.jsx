@@ -69,7 +69,7 @@ export default function ContactForm() {
       </div>
       <div className="form-group">
         <label htmlFor="cf-phone">Phone Number</label>
-        <input id="cf-phone" name="phone" type="tel" placeholder="+233 xx xxx xxxx" disabled={sending} />
+        <input id="cf-phone" name="phone" type="tel" placeholder="Your phone number (optional)" disabled={sending} />
       </div>
       <div className="form-group">
         <label htmlFor="cf-service">Service Interested In</label>
