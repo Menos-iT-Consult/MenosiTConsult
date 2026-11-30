@@ -46,8 +46,18 @@ export async function POST(request, { params }) {
     if (!program || !program.name) {
       return NextResponse.json({ error: 'The student program is unavailable; the certificate cannot be issued.' }, { status: 409 });
     }
+    const completedCourses = await academy.listStudentCompletedCourses(student.id, student.programId);
+    if (completedCourses.length === 0) {
+      return NextResponse.json({ error: 'The student must pass at least one course before a certificate can be issued.' }, { status: 409 });
+    }
 
     const issueDate = new Date().toISOString().slice(0, 10);
+    const displayIssueDate = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${issueDate}T00:00:00.000Z`));
     const certificateNumber = `MITA-CERT-${new Date().getFullYear()}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
     const studentName = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ');
     if (!studentName) {
@@ -59,7 +69,8 @@ export async function POST(request, { params }) {
     const pdfBytes = await createCertificatePdf(templateBytes, {
       studentName,
       programName: program.name,
-      issueDate,
+      issueDate: displayIssueDate,
+      completedCourses,
       verificationUrl,
     });
     const stored = await storage.putPrivatePdf(pdfBytes, 'issued');

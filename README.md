@@ -176,10 +176,11 @@ before moving it into permanent private storage. Add a lifecycle rule to expire
 objects under `academy/private/course-content-staging/` so abandoned uploads
 are removed.
 Academy certificates are generated from the bundled
-`public/assets/academy/certificate.pdf` design. The student's name, program,
-and issue date are added automatically; a QR code opens a public verification
-page. Certificate numbers remain internal and are not printed. Verification
-stores only a hash of the QR token in the Academy database.
+`public/assets/academy/academy-certificate.pdf` design. The student's name,
+program, issue date, and passed courses are added automatically; a QR code
+opens a public verification page. Certificate numbers remain internal and are
+not printed. Verification stores only a hash of the QR token in the Academy
+database.
 
 ---
 

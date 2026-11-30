@@ -13,7 +13,7 @@ export default function AcademyCertificatesAdminPage() {
         </p>
         <a
           className="ap-link"
-          href="/assets/academy/certificate.pdf"
+          href="/assets/academy/academy-certificate.pdf"
           target="_blank"
           rel="noreferrer"
         >

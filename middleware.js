@@ -27,6 +27,7 @@ const ACADEMY_API_HANDLER_PREFIXES = [
   '/api/academy/instructor/',
   '/api/academy/staff/',
   '/api/academy/student/',
+  '/api/academy/certificates/verify/',
 ];
 const ACADEMY_API_HANDLER_PATHS = new Set([
   '/api/academy/assignments',
@@ -133,6 +134,8 @@ export async function middleware(request) {
     pathname === '/academy/contact' ||
     pathname === '/academy/verify' ||
     pathname.startsWith('/academy/verify/') ||
+    pathname === '/academy/certificate/verify' ||
+    pathname.startsWith('/academy/certificate/verify/') ||
     pathname === '/academy'
   ) {
     return NextResponse.next();

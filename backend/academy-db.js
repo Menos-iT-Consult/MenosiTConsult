@@ -401,6 +401,22 @@ async function getStudent(id) {
   return rows[0] ? mapStudent(rows[0]) : null;
 }
 
+async function listStudentCompletedCourses(studentId, programId) {
+  const { rows } = await q(
+    `SELECT DISTINCT course.title, course.semester_number
+       FROM academy_enrollments enrollment
+       JOIN academy_courses course ON course.id = enrollment.course_id
+       JOIN academy_grades grade ON grade.enrollment_id = enrollment.id
+      WHERE enrollment.student_id = $1
+        AND course.program_id = $2
+        AND enrollment.status IN ('enrolled', 'active', 'completed')
+        AND grade.total >= 45
+      ORDER BY course.semester_number, course.title`,
+    [studentId, programId]
+  );
+  return rows.map((row) => row.title);
+}
+
 async function getStudentCertificate(studentId) {
   const { rows } = await q(
     `SELECT student_id, certificate_number, student_name, program_name, issue_date,
@@ -3960,7 +3976,7 @@ module.exports = {
   clearAcademyLoginAttempts,
   newId,
   // students
-  listStudents, listAdminStudents, getStudent, getStudentByStudentId, getStudentByEmail,
+  listStudents, listAdminStudents, getStudent, listStudentCompletedCourses, getStudentByStudentId, getStudentByEmail,
   getStudentAuthByStudentId, getStudentCredentials, createPendingStudent, updateStudent, setStudentStatus,
   admitStudent, updateStudentPassword, nextSeq, deleteStudent,
   // staff
