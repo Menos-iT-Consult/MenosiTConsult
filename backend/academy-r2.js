@@ -161,6 +161,24 @@ function getCertificateClient() {
   return certificateClient;
 }
 
+async function readObjectBody(result) {
+  const body = result && result.Body;
+  if (!body) {
+    throw new Error('The private Academy storage response did not include an object body.');
+  }
+  if (typeof body.transformToByteArray === 'function') {
+    return Buffer.from(await body.transformToByteArray());
+  }
+  if (typeof body[Symbol.asyncIterator] === 'function') {
+    const chunks = [];
+    for await (const chunk of body) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+  }
+  throw new Error('The private Academy storage object body is not readable.');
+}
+
 function createPrivatePdfKey(category) {
   if (!['templates', 'issued'].includes(category)) {
     throw new Error('Unsupported private Academy PDF category.');
@@ -194,7 +212,7 @@ async function getPrivatePdfBytes(key) {
     Bucket: certificateBucket(),
     Key: key,
   }));
-  return Buffer.from(await result.transformToByteArray());
+  return readObjectBody(result);
 }
 
 async function deletePrivatePdf(key) {
@@ -269,7 +287,7 @@ async function getPrivatePhoto(key) {
   const mime = extension === 'jpeg'
     ? 'image/jpeg'
     : Object.keys(PRIVATE_PHOTO_TYPES).find((type) => PRIVATE_PHOTO_TYPES[type] === extension);
-  return { bytes: Buffer.from(await result.transformToByteArray()), mime };
+  return { bytes: await readObjectBody(result), mime };
 }
 
 async function deletePrivatePhoto(key) {
@@ -353,7 +371,7 @@ async function getPrivateCourseMaterialUpload(key) {
     Bucket: certificateBucket(),
     Key: key,
   }));
-  return Buffer.from(await result.transformToByteArray());
+  return readObjectBody(result);
 }
 
 async function deletePrivateCourseMaterialUpload(key) {
@@ -392,7 +410,7 @@ async function getPrivateCourseMaterial(key) {
     Bucket: certificateBucket(),
     Key: key,
   }));
-  return Buffer.from(await result.transformToByteArray());
+  return readObjectBody(result);
 }
 
 async function deletePrivateCourseMaterial(key) {
@@ -442,7 +460,7 @@ async function getImageBytes(key) {
   const result = await getClient().send(
     new GetObjectCommand({ Bucket: bucket(), Key: key })
   );
-  return Buffer.from(await result.transformToByteArray());
+  return readObjectBody(result);
 }
 
 async function presignPut(mime) {

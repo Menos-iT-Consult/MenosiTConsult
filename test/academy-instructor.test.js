@@ -232,6 +232,23 @@ test('Academy R2 requires its own bucket and rejects the main-site bucket', asyn
     assert.equal(academyR2.certificateStorageEnabled(), false);
     process.env.ACADEMY_CERTIFICATE_R2_BUCKET = 'academy-private-certificates';
 
+    const { S3Client } = require('@aws-sdk/client-s3');
+    const { Readable } = require('node:stream');
+    const originalSend = S3Client.prototype.send;
+    S3Client.prototype.send = async () => ({
+      Body: Readable.from([Buffer.from('%PDF-'), Buffer.from('1.7')]),
+    });
+    try {
+      assert.deepEqual(
+        await academyR2.getPrivatePdfBytes(
+          'academy/private/certificates/issued/2026/0123456789abcdef0123456789abcdef01234567.pdf'
+        ),
+        Buffer.from('%PDF-1.7')
+      );
+    } finally {
+      S3Client.prototype.send = originalSend;
+    }
+
     await assert.rejects(
       academyR2.getPrivatePdfBytes('../public/certificate.pdf'),
       /Invalid private Academy PDF key/
