@@ -80,14 +80,18 @@ export default function AcademyStudentsAdminPage() {
     setPage(0);
   }
 
-  async function issueCertificate(student) {
+  async function issueCertificate(student, regenerate = false) {
     const name = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ');
-    if (!window.confirm(`Issue a certificate for ${name || 'this student'}? This cannot be undone.`)) return;
+    const confirmation = regenerate
+      ? `Refresh ${name || 'this student'}'s certificate using the latest design? Existing QR verification links will remain valid.`
+      : `Issue a certificate for ${name || 'this student'}? This cannot be undone.`;
+    if (!window.confirm(confirmation)) return;
     setIssuingId(student.id);
     setCertificateMessage('');
     setError('');
     try {
-      const response = await fetch(`/api/academy/admin/students/${encodeURIComponent(student.id)}/certificate`, {
+      const endpoint = regenerate ? 'certificate/regenerate' : 'certificate';
+      const response = await fetch(`/api/academy/admin/students/${encodeURIComponent(student.id)}/${endpoint}`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -100,7 +104,9 @@ export default function AcademyStudentsAdminPage() {
       setStudents((current) => current.map((item) => item.id === student.id
         ? { ...item, certificateNumber: result.certificate.certificateNumber, certificateIssuedAt: result.certificate.issuedAt }
         : item));
-      setCertificateMessage(`Certificate ${result.certificate.certificateNumber} issued to ${name}.`);
+      setCertificateMessage(regenerate
+        ? `Certificate ${result.certificate.certificateNumber} for ${name} was refreshed with the latest design.`
+        : `Certificate ${result.certificate.certificateNumber} issued to ${name}.`);
     } catch (issueError) {
       setError(issueError.message || 'Could not issue the certificate.');
     } finally {
@@ -220,9 +226,19 @@ export default function AcademyStudentsAdminPage() {
                   </dl>
                   {student.smsError && <p className="ap-muted">{student.smsError}</p>}
                   {student.certificateNumber ? (
-                    <p className="ap-muted">
-                      Certificate issued: <strong>{student.certificateNumber}</strong>
-                    </p>
+                    <>
+                      <p className="ap-muted">
+                        Certificate issued: <strong>{student.certificateNumber}</strong>
+                      </p>
+                      <button
+                        className="ap-button ap-certificate-action"
+                        type="button"
+                        onClick={() => issueCertificate(student, true)}
+                        disabled={issuingId === student.id || student.status !== 'active' || !student.studentId || !student.programId}
+                      >
+                        {issuingId === student.id ? 'Refreshing…' : 'Refresh certificate design'}
+                      </button>
+                    </>
                   ) : (
                     <button
                       className="ap-button ap-certificate-action"

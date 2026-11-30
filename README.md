@@ -180,7 +180,9 @@ Academy certificates are generated from the bundled
 program, issue date, and passed courses are added automatically; a QR code
 opens a public verification page. Certificate numbers remain internal and are
 not printed. Verification stores only a hash of the QR token in the Academy
-database.
+database. Previously issued PDFs remain unchanged until an administrator uses
+“Refresh certificate design” in the student directory; this replaces the stored
+PDF while keeping its certificate number and existing QR verification links.
 
 ---
 

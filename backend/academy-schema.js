@@ -394,7 +394,8 @@ async function ensureAcademySchema(query) {
     document_key text NOT NULL
   );`);
   await query(`ALTER TABLE academy_student_certificates
-    ADD COLUMN IF NOT EXISTS verification_token_hash text;`);
+    ADD COLUMN IF NOT EXISTS verification_token_hash text,
+    ADD COLUMN IF NOT EXISTS verification_token_hashes text[] NOT NULL DEFAULT ARRAY[]::text[];`);
   await query(`CREATE UNIQUE INDEX IF NOT EXISTS academy_student_certificates_verification_token
     ON academy_student_certificates (verification_token_hash)
     WHERE verification_token_hash IS NOT NULL;`);

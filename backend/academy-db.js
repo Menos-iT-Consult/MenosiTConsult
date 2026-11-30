@@ -445,7 +445,8 @@ async function getStudentCertificateByVerificationTokenHash(tokenHash) {
   const { rows } = await q(
     `SELECT student_name, program_name, issue_date
        FROM academy_student_certificates
-      WHERE verification_token_hash = $1`,
+      WHERE verification_token_hash = $1
+         OR $1 = ANY(verification_token_hashes)`,
     [tokenHash]
   );
   const row = rows[0];
@@ -477,6 +478,42 @@ async function createStudentCertificate(certificate) {
       certificate.documentKey,
       certificate.verificationTokenHash,
     ]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    studentId: row.student_id,
+    certificateNumber: row.certificate_number,
+    studentName: row.student_name,
+    programName: row.program_name,
+    issueDate: dateOnly(row.issue_date),
+    issuedAt: iso(row.issued_at),
+    issuedBy: row.issued_by,
+    templateKey: row.template_key,
+    documentKey: row.document_key,
+    verificationTokenHash: row.verification_token_hash || '',
+  };
+}
+
+async function updateStudentCertificateDocument({
+  studentId,
+  previousDocumentKey,
+  templateKey,
+  documentKey,
+  verificationTokenHash,
+}) {
+  const { rows } = await q(
+    `UPDATE academy_student_certificates
+        SET template_key = $2,
+            document_key = $3,
+            verification_token_hashes = array_append(
+              COALESCE(verification_token_hashes, ARRAY[]::text[]),
+              $4
+            )
+      WHERE student_id = $1 AND document_key = $5
+      RETURNING student_id, certificate_number, student_name, program_name, issue_date,
+                issued_at, issued_by, template_key, document_key, verification_token_hash`,
+    [studentId, templateKey, documentKey, verificationTokenHash, previousDocumentKey]
   );
   const row = rows[0];
   if (!row) return null;
@@ -4041,5 +4078,6 @@ module.exports = {
   listFailedAdmissionSms, listAnnouncements, createAnnouncement,
   // certificates and settings
   getStudentCertificate, getStudentCertificateByVerificationTokenHash, createStudentCertificate,
+  updateStudentCertificateDocument,
   getAcademySetting, setAcademySetting,
 };

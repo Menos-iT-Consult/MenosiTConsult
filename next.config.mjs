@@ -6,6 +6,9 @@ const nextConfig = {
     '/api/academy/admin/students/[id]/certificate': [
       './public/assets/academy/academy-certificate.pdf',
     ],
+    '/api/academy/admin/students/[id]/certificate/regenerate': [
+      './public/assets/academy/academy-certificate.pdf',
+    ],
   },
 };
 
