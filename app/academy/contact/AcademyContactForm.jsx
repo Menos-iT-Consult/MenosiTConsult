@@ -95,10 +95,10 @@ export default function AcademyContactForm() {
           {error && <p className="academy-contact-error" role="alert">{error}</p>}
           {success && <p className="academy-contact-success" role="status">{success}</p>}
           <div className="academy-contact-honeypot" aria-hidden="true">
-            <label htmlFor="academy-company">Company</label>
+            <label htmlFor="academy-fax">Fax</label>
             <input
-              id="academy-company"
-              name="company"
+              id="academy-fax"
+              name="fax"
               autoComplete="off"
               tabIndex="-1"
               value={values.company}
@@ -110,6 +110,7 @@ export default function AcademyContactForm() {
             id="academy-contact-name"
             className="academy-contact-input"
             autoComplete="name"
+            minLength={2}
             maxLength={120}
             required
             value={values.name}

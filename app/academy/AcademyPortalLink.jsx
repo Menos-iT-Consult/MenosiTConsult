@@ -7,6 +7,7 @@ export default function AcademyPortalLink({
   className,
   signedOutLabel = 'Student login',
   signedInLabel = 'Portal',
+  onClick,
 }) {
   const [loggedIn, setLoggedIn] = useState(false);
 
@@ -24,7 +25,7 @@ export default function AcademyPortalLink({
   }, []);
 
   return (
-    <Link className={className} href={loggedIn ? '/academy/dashboard' : '/student'}>
+    <Link className={className} href={loggedIn ? '/academy/dashboard' : '/student'} onClick={onClick}>
       {loggedIn ? signedInLabel : signedOutLabel}
     </Link>
   );

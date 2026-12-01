@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AcademyFooter from '../../AcademyFooter';
-import AcademyPortalLink from '../../AcademyPortalLink';
+import AcademyPublicHeader from '../../AcademyPublicHeader';
 import JsonLd from '@/app/components/JsonLd';
 
 const { ACADEMY_SITE_URL, breadcrumbStructuredData } = require('../../../../lib/seo');
@@ -188,25 +188,16 @@ export default async function AcademySubjectPage({ params }) {
           ACADEMY_SITE_URL
         )}
       />
-      <header className="academy-header">
-        <div className="academy-container academy-header-inner">
-          <Link className="academy-brand" href="/academy" aria-label="MITA Academy home">
-            <img src="/assets/academy-logo-white.png" alt="" />
-          </Link>
-          <nav className="academy-main-nav" aria-label="Main navigation">
-            <Link href="/academy#programs">Programs</Link>
-            <Link href="/academy#subject-guides">Subject guides</Link>
-            <Link href="/academy#admissions">Admissions</Link>
-            <Link href="/academy/contact">Contact</Link>
-          </nav>
-          <div className="academy-header-actions">
-            <AcademyPortalLink className="academy-login-link" />
-            <Link className="academy-button academy-button-small" href="/academy/contact">
-              Ask admissions
-            </Link>
-          </div>
-        </div>
-      </header>
+      <AcademyPublicHeader
+        links={[
+          { href: '/academy#programs', label: 'Programs' },
+          { href: '/academy#subject-guides', label: 'Subject guides' },
+          { href: '/academy#admissions', label: 'Admissions' },
+          { href: '/academy/contact', label: 'Contact' },
+        ]}
+        actionHref="/academy/contact"
+        actionLabel="Ask admissions"
+      />
 
       <section className="academy-contact-hero">
         <div className="academy-container">

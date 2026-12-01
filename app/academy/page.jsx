@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import ProgramCards from './ProgramCards';
+import AcademyPublicHeader from './AcademyPublicHeader';
 import AcademyPortalLink from './AcademyPortalLink';
 import AcademyHeroMedia from './AcademyHeroMedia';
 import AcademyFooter from './AcademyFooter';
@@ -124,23 +125,16 @@ export default async function AcademyWelcomePage() {
 
   return (
     <main className="academy-welcome">
-      <header className="academy-header">
-        <div className="academy-container academy-header-inner">
-          <Link className="academy-brand" href="/academy" aria-label="MITA Academy home">
-            <img src="/assets/academy-logo-white.png" alt="" />
-          </Link>
-          <nav className="academy-main-nav" aria-label="Main navigation">
-            <a href="#programs">Programs</a>
-            <a href="#about">About MITA</a>
-            <a href="#admissions">Admissions</a>
-            <Link href="/academy/contact">Contact</Link>
-          </nav>
-          <div className="academy-header-actions">
-            <AcademyPortalLink className="academy-login-link" />
-            <Link className="academy-button academy-button-small" href="/academy/register">Apply now</Link>
-          </div>
-        </div>
-      </header>
+      <AcademyPublicHeader
+        links={[
+          { href: '#programs', label: 'Programs' },
+          { href: '#about', label: 'About MITA' },
+          { href: '#admissions', label: 'Admissions' },
+          { href: '/academy/contact', label: 'Contact' },
+        ]}
+        actionHref="/academy/register"
+        actionLabel="Apply now"
+      />
 
       <section className="academy-hero">
         <div className="academy-hero-orb academy-hero-orb-one" />
