@@ -1,7 +1,7 @@
 /**
  * Manual migration helper — creates the Postgres schema and seeds it from
  * backend/data/*.json (admin password, blogs, messages, subscribers,
- * testimonials, projects, default settings).
+ * testimonials, projects, team members, and default settings).
  *
  * NOTE: the app now SELF-BOOTSTRAPS. Deploying with POSTGRES_URL set is
  * enough — on the first request the tables are created and seed data is

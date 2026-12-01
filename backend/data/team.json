@@ -1,0 +1,46 @@
+[
+  {
+    "id": "team-matthew-essoun-minnah",
+    "name": "Matthew Essoun Minnah",
+    "role": "Founder & Lead Consultant",
+    "bio": "5+ years in enterprise IT. Matthew founded Menos iT Consult with one goal: to make quality IT accessible to every small business in Ghana. He leads client strategy and ensures every engagement delivers real results.",
+    "initials": "AM",
+    "hue": 210,
+    "tags": ["Strategy", "Consulting", "Leadership"],
+    "sortOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "team-nene-tei-tetteh",
+    "name": "Nene Tei Tetteh",
+    "role": "CTO & Cloud Architect",
+    "bio": "AWS Certified Solutions Architect with deep expertise in cloud migrations and DevOps. Nene has moved over 40 clients to the cloud without a single major incident.",
+    "initials": "KA",
+    "hue": 160,
+    "tags": ["AWS", "Azure", "DevOps"],
+    "sortOrder": 1,
+    "status": "published"
+  },
+  {
+    "id": "team-henry-asante",
+    "name": "Henry Asante",
+    "role": "Head of Cybersecurity",
+    "bio": "CISSP-certified with a background in government and financial sector security. Henry leads all security audits and has helped dozens of businesses achieve compliance they thought was out of reach.",
+    "initials": "EO",
+    "hue": 280,
+    "tags": ["CISSP", "Pen Testing", "Compliance"],
+    "sortOrder": 2,
+    "status": "published"
+  },
+  {
+    "id": "team-nathan-akwetey",
+    "name": "Nathan Akwetey",
+    "role": "Lead Network Engineer",
+    "bio": "Specialises in network design and implementation for high-traffic environments. Nathan has built and maintained networks for hospitals, logistics companies, and government agencies across the Western Region.",
+    "initials": "LA",
+    "hue": 30,
+    "tags": ["Cisco", "Network Design", "VPN"],
+    "sortOrder": 3,
+    "status": "published"
+  }
+]

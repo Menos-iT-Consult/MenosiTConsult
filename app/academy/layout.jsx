@@ -24,6 +24,11 @@ export const metadata = {
     description: 'Explore practical IT training and current programs in Ghana.',
     images: ['/assets/academy-logo-white.png'],
   },
+  icons: {
+    icon: '/assets/academy-logo-white.png',
+    shortcut: '/assets/academy-logo-white.png',
+    apple: '/assets/academy-logo-white.png',
+  },
   ...(academyVerification
     ? { verification: { google: academyVerification } }
     : {}),

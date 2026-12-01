@@ -3,6 +3,7 @@ const nextConfig = {
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
   outputFileTracingIncludes: {
+    '/*': ['./backend/data/**'],
     '/api/academy/admin/students/[id]/certificate': [
       './public/assets/academy/academy-certificate.pdf',
     ],

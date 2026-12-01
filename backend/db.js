@@ -196,6 +196,26 @@ function mapProject(r) {
   };
 }
 // â”€â”€ settings (key â†’ jsonb value) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function mapTeamMember(r) {
+  let tags = r.tags;
+  if (typeof tags === 'string') {
+    try { tags = JSON.parse(tags); } catch { tags = []; }
+  }
+  return {
+    id: r.id,
+    name: r.name,
+    role: r.role || '',
+    bio: r.bio || '',
+    initials: r.initials || '',
+    hue: Number.isInteger(Number(r.hue)) ? Number(r.hue) : 210,
+    tags: Array.isArray(tags) ? tags : [],
+    image: r.image || '',
+    sortOrder: Number(r.sort_order) || 0,
+    status: r.status || 'draft',
+    createdAt: iso(r.created_at),
+    updatedAt: iso(r.updated_at),
+  };
+}
 function mapSetting(r) {
   let v = r.value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { /* keep raw */ } }
@@ -251,6 +271,20 @@ async function initDb() {
     title text, category text, client text, location text,
     description text, outcomes jsonb DEFAULT '[]'::jsonb,
     year text, featured boolean DEFAULT false, status text DEFAULT 'published'
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS team_members (
+    id text PRIMARY KEY,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(),
+    name text NOT NULL,
+    role text NOT NULL DEFAULT '',
+    bio text NOT NULL DEFAULT '',
+    initials text NOT NULL DEFAULT '',
+    hue int NOT NULL DEFAULT 210,
+    tags jsonb NOT NULL DEFAULT '[]'::jsonb,
+    image text NOT NULL DEFAULT '',
+    sort_order int NOT NULL DEFAULT 0,
+    status text NOT NULL DEFAULT 'draft'
   );`);
   // image column migration for databases bootstrapped before images existed
   await q('ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS image text');
@@ -514,6 +548,55 @@ async function setProjectStatus(id, status) {
   return rows[0] ? mapProject(rows[0]) : null;
 }
 
+async function getTeamMembers() {
+  const { rows } = await needPool().query(
+    'SELECT * FROM team_members ORDER BY sort_order ASC, created_at ASC'
+  );
+  return rows.map(mapTeamMember);
+}
+async function getTeamMember(id) {
+  const { rows } = await needPool().query('SELECT * FROM team_members WHERE id = $1', [id]);
+  return rows[0] ? mapTeamMember(rows[0]) : null;
+}
+async function createTeamMember(member) {
+  const { rows } = await needPool().query(
+    `INSERT INTO team_members
+      (id, created_at, updated_at, name, role, bio, initials, hue, tags, image, sort_order, status)
+     VALUES ($1,$2,now(),$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+    [
+      member.id, member.createdAt || new Date().toISOString(), member.name,
+      member.role || '', member.bio || '', member.initials || '', member.hue,
+      JSON.stringify(member.tags || []), member.image || '', member.sortOrder || 0,
+      member.status || 'published',
+    ]
+  );
+  return mapTeamMember(rows[0]);
+}
+async function updateTeamMember(id, member) {
+  const { rows } = await needPool().query(
+    `UPDATE team_members
+        SET updated_at=now(), name=$1, role=$2, bio=$3, initials=$4,
+            hue=$5, tags=$6, image=$7, sort_order=$8, status=$9
+      WHERE id=$10 RETURNING *`,
+    [
+      member.name, member.role || '', member.bio || '', member.initials || '',
+      member.hue, JSON.stringify(member.tags || []), member.image || '',
+      member.sortOrder || 0, member.status || 'draft', id,
+    ]
+  );
+  return rows[0] ? mapTeamMember(rows[0]) : null;
+}
+async function deleteTeamMember(id) {
+  await needPool().query('DELETE FROM team_members WHERE id = $1', [id]);
+}
+async function setTeamMemberStatus(id, status) {
+  const { rows } = await needPool().query(
+    'UPDATE team_members SET status=$1, updated_at=now() WHERE id=$2 RETURNING *',
+    [status, id]
+  );
+  return rows[0] ? mapTeamMember(rows[0]) : null;
+}
+
 // â”€â”€ settings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // â”€â”€ uploaded images (bytes in Postgres; served via GET /api/images/:id) â”€â”€â”€â”€â”€â”€
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
@@ -700,6 +783,27 @@ async function seedAll(log = () => {}) {
   }
   if (n) log(`[seed] projects: ${n}/${projects.length} added`);
 
+  const team = readSeedJson('team.json', []);
+  n = 0;
+  for (const member of team) {
+    if (!member.id || !member.name || (await getTeamMember(member.id))) continue;
+    await createTeamMember({
+      id: member.id,
+      name: member.name,
+      role: member.role || '',
+      bio: member.bio || '',
+      initials: member.initials || '',
+      hue: Number.isInteger(member.hue) ? member.hue : 210,
+      tags: Array.isArray(member.tags) ? member.tags : [],
+      image: member.image || '',
+      sortOrder: Number.isInteger(member.sortOrder) ? member.sortOrder : n,
+      status: member.status || 'published',
+      createdAt: member.createdAt,
+    });
+    n++;
+  }
+  if (n) log(`[seed] team members: ${n}/${team.length} added`);
+
   // settings defaults (only if not already set)
   if (!(await getSetting('stats'))) {
     await setSetting('stats', { clients: 150, years: 12, satisfaction: 98, projects: 150 });
@@ -742,6 +846,7 @@ module.exports = {
   getSubscribers, addSubscriber, deleteSubscriber,
   getTestimonials, getTestimonial, createTestimonial, updateTestimonial, deleteTestimonial, setTestimonialStatus,
   getProjects, getProject, createProject, updateProject, deleteProject, setProjectStatus,
+  getTeamMembers, getTeamMember, createTeamMember, updateTeamMember, deleteTeamMember, setTeamMemberStatus,
   saveImage, saveImageRef, getImage,
   getSettings, getSetting, setSetting, upsertSettings,
   getAdmin, updateAdminPassword,

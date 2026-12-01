@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import TeamSection from './TeamSection';
 
 export const metadata = {
   title: { absolute: 'About Us — Menos iT Consult' },
@@ -235,74 +236,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* TEAM */}
-      <section className="section" style={{ background: '#f8faff' }}>
-        <div className="container">
-          <Reveal as="div" className="section-label">
-            The People
-          </Reveal>
-          <Reveal as="h2" className="section-title">
-            Meet our team
-          </Reveal>
-          <Reveal as="p" className="section-sub">
-            Certified professionals who care about your business as much as you do.
-          </Reveal>
-          <div className="team-grid">
-            <Reveal as="div" className="team-card">
-              <div className="team-av" style={{ '--h': 210 }}>
-                AM
-              </div>
-              <h3>Matthew Essoun Minnah</h3>
-              <p className="team-role">Founder &amp; Lead Consultant</p>
-              <p className="team-bio">5+ years in enterprise IT. Matthew founded Menos iT Consult with one goal: to make quality IT accessible to every small business in Ghana. He leads client strategy and ensures every engagement delivers real results.</p>
-              <div className="team-tags">
-                <span>Strategy</span>
-                <span>Consulting</span>
-                <span>Leadership</span>
-              </div>
-            </Reveal>
-            <Reveal as="div" className="team-card">
-              <div className="team-av" style={{ '--h': 160 }}>
-                KA
-              </div>
-              <h3>Nene Tei Tetteh</h3>
-              <p className="team-role">CTO &amp; Cloud Architect</p>
-              <p className="team-bio">AWS Certified Solutions Architect with deep expertise in cloud migrations and DevOps. Nene has moved over 40 clients to the cloud without a single major incident.</p>
-              <div className="team-tags">
-                <span>AWS</span>
-                <span>Azure</span>
-                <span>DevOps</span>
-              </div>
-            </Reveal>
-            <Reveal as="div" className="team-card">
-              <div className="team-av" style={{ '--h': 280 }}>
-                EO
-              </div>
-              <h3>Henry Asante</h3>
-              <p className="team-role">Head of Cybersecurity</p>
-              <p className="team-bio">CISSP-certified with a background in government and financial sector security. Henry leads all security audits and has helped dozens of businesses achieve compliance they thought was out of reach.</p>
-              <div className="team-tags">
-                <span>CISSP</span>
-                <span>Pen Testing</span>
-                <span>Compliance</span>
-              </div>
-            </Reveal>
-            <Reveal as="div" className="team-card">
-              <div className="team-av" style={{ '--h': 30 }}>
-                LA
-              </div>
-              <h3>Lawrence Agyemang</h3>
-              <p className="team-role">Lead Network Engineer</p>
-              <p className="team-bio">Specialises in network design and implementation for high-traffic environments. Lawrence has built and maintained networks for hospitals, logistics companies, and government agencies across the Western Region.</p>
-              <div className="team-tags">
-                <span>Cisco</span>
-                <span>Network Design</span>
-                <span>VPN</span>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
+      <TeamSection />
 
       {/* CTA BAND */}
       <section className="cta-band">
