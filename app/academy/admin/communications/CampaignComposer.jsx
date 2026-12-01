@@ -7,7 +7,11 @@ export default function CampaignComposer({ channel }) {
   const router = useRouter();
   const isNewsletter = channel === 'newsletter';
   const [sessions, setSessions] = useState([]);
+  const [activeStudents, setActiveStudents] = useState([]);
+  const [audienceMode, setAudienceMode] = useState('all');
   const [sessionId, setSessionId] = useState('');
+  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const [studentSearch, setStudentSearch] = useState('');
   const [recipientCount, setRecipientCount] = useState(0);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -21,8 +25,8 @@ export default function CampaignComposer({ channel }) {
     setLoading(true);
     setError('');
     try {
-      const query = new URLSearchParams({ channel });
-      if (sessionId) query.set('sessionId', sessionId);
+      const query = new URLSearchParams({ channel, audienceMode });
+      if (audienceMode === 'session' && sessionId) query.set('sessionId', sessionId);
       const response = await fetch(`/api/academy/admin/campaigns?${query}`, {
         credentials: 'include',
         cache: 'no-store',
@@ -35,24 +39,48 @@ export default function CampaignComposer({ channel }) {
       if (!response.ok) throw new Error(result.error || 'Could not load campaign recipients.');
       setRecipientCount(result.recipients);
       setSessions(result.sessions || []);
+      setActiveStudents(result.students || []);
     } catch (loadError) {
       setError(loadError.message || 'Could not load campaign recipients.');
     } finally {
       setLoading(false);
     }
-  }, [channel, router, sessionId]);
+  }, [audienceMode, channel, router, sessionId]);
 
   useEffect(() => {
     loadAudience();
   }, [loadAudience]);
 
+  const visibleStudents = activeStudents.filter((student) => {
+    const query = studentSearch.trim().toLowerCase();
+    return !query || `${student.name} ${student.studentId}`.toLowerCase().includes(query);
+  });
+  const currentRecipientCount = audienceMode === 'selected'
+    ? selectedStudentIds.length
+    : recipientCount;
+  const audienceLabel = audienceMode === 'selected'
+    ? 'the selected students'
+    : audienceMode === 'session'
+      ? sessions.find((session) => session.id === sessionId)?.name || 'the selected session'
+      : 'all active students';
+
+  function setVisibleSelection(checked) {
+    setSelectedStudentIds((current) => {
+      const selection = new Set(current);
+      for (const student of visibleStudents) {
+        if (checked) selection.add(student.id);
+        else selection.delete(student.id);
+      }
+      return Array.from(selection);
+    });
+    setNotice('');
+    setDeliveryFailures([]);
+  }
+
   async function sendCampaign(event) {
     event.preventDefault();
     const label = isNewsletter ? 'newsletter email' : 'SMS';
-    const audience = sessionId
-      ? sessions.find((session) => session.id === sessionId)?.name || 'the selected session'
-      : 'all active students';
-    if (!window.confirm(`Send this ${label} to ${recipientCount} ${recipientCount === 1 ? 'student' : 'students'} in ${audience}?`)) {
+    if (!window.confirm(`Send this ${label} to ${currentRecipientCount} ${currentRecipientCount === 1 ? 'student' : 'students'} in ${audienceLabel}?`)) {
       return;
     }
 
@@ -65,7 +93,15 @@ export default function CampaignComposer({ channel }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ channel, sessionId, subject, message, confirmed: true }),
+        body: JSON.stringify({
+          channel,
+          audienceMode,
+          sessionId: audienceMode === 'session' ? sessionId : '',
+          selectedStudentIds: audienceMode === 'selected' ? selectedStudentIds : [],
+          subject,
+          message,
+          confirmed: true,
+        }),
       });
       const result = await response.json();
       if (response.status === 401) {
@@ -91,8 +127,8 @@ export default function CampaignComposer({ channel }) {
           <h1>Academy {isNewsletter ? 'newsletters' : 'SMS'}</h1>
           <p>
             {isNewsletter
-              ? 'Send a newsletter email to active Academy students. Public-site subscribers are not included.'
-              : 'Send a text message to all active Academy students or one selected session.'}
+              ? 'Send a newsletter email to all active Academy students or only selected students. Public-site subscribers are not included.'
+              : 'Send a text message to all active Academy students, selected students, or one selected session.'}
           </p>
         </div>
       </header>
@@ -113,9 +149,24 @@ export default function CampaignComposer({ channel }) {
       <section className="ap-card ap-section">
         <h2>Compose {isNewsletter ? 'newsletter' : 'SMS campaign'}</h2>
         <form onSubmit={sendCampaign} className="ap-announcement-form">
-          {!isNewsletter && (
+          <label htmlFor="campaign-audience">Audience</label>
+          <select
+            id="campaign-audience"
+            className="ap-select"
+            value={audienceMode}
+            onChange={(event) => {
+              setAudienceMode(event.target.value);
+              setNotice('');
+              setDeliveryFailures([]);
+            }}
+          >
+            <option value="all">All active students</option>
+            <option value="selected">Selected students</option>
+            {!isNewsletter && <option value="session">Students in a session</option>}
+          </select>
+          {audienceMode === 'session' && !isNewsletter && (
             <>
-              <label htmlFor="campaign-session">Audience</label>
+              <label htmlFor="campaign-session">Session</label>
               <select
                 id="campaign-session"
                 className="ap-select"
@@ -125,13 +176,56 @@ export default function CampaignComposer({ channel }) {
                   setNotice('');
                   setDeliveryFailures([]);
                 }}
+                required
               >
-                <option value="">All active students</option>
+                <option value="">Choose a session</option>
                 {sessions.map((session) => (
                   <option key={session.id} value={session.id}>{session.name}</option>
                 ))}
               </select>
             </>
+          )}
+          {audienceMode === 'selected' && (
+            <div className="ap-campaign-student-picker">
+              <label htmlFor="campaign-student-search">Find students</label>
+              <input
+                id="campaign-student-search"
+                className="ap-input"
+                type="search"
+                value={studentSearch}
+                onChange={(event) => setStudentSearch(event.target.value)}
+                placeholder="Search by name or student ID"
+              />
+              <div className="ap-campaign-student-picker-actions">
+                <button type="button" className="ap-button" onClick={() => setVisibleSelection(true)}>
+                  Select visible
+                </button>
+                <button type="button" className="ap-button" onClick={() => setVisibleSelection(false)}>
+                  Clear visible
+                </button>
+              </div>
+              <div className="ap-campaign-student-list" role="group" aria-label="Select campaign recipients">
+                {visibleStudents.map((student) => (
+                  <label className="ap-campaign-student-option" key={student.id}>
+                    <input
+                      type="checkbox"
+                      checked={selectedStudentIds.includes(student.id)}
+                      onChange={(event) => {
+                        setSelectedStudentIds((current) => event.target.checked
+                          ? [...current, student.id]
+                          : current.filter((id) => id !== student.id));
+                        setNotice('');
+                        setDeliveryFailures([]);
+                      }}
+                    />
+                    <span>{student.name || 'Student'}{student.studentId ? ` · ${student.studentId}` : ''}</span>
+                  </label>
+                ))}
+                {!loading && visibleStudents.length === 0 && (
+                  <p className="ap-muted">No active students match this search.</p>
+                )}
+              </div>
+            </div>
           )}
           {isNewsletter && (
             <>
@@ -158,12 +252,14 @@ export default function CampaignComposer({ channel }) {
           />
           {!isNewsletter && <p className="ap-muted">{message.length}/1,500 characters</p>}
           <p className="ap-muted" aria-live="polite">
-            {loading ? 'Counting recipients…' : `${recipientCount} active ${recipientCount === 1 ? 'student' : 'students'} will receive this message.`}
+            {loading
+              ? 'Loading campaign recipients…'
+              : `${currentRecipientCount} ${currentRecipientCount === 1 ? 'student' : 'students'} will receive this message.`}
           </p>
           <button
             className="ap-button ap-button-primary"
             type="submit"
-            disabled={saving || loading || recipientCount < 1}
+            disabled={saving || loading || currentRecipientCount < 1 || (audienceMode === 'session' && !sessionId)}
           >
             {saving ? 'Sending…' : `Send ${isNewsletter ? 'newsletter' : 'SMS'}`}
           </button>

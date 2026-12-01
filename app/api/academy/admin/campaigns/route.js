@@ -6,23 +6,42 @@ const {
   sendStudentNotifications,
   summarizeStudentNotifications,
 } = require('../../../../../lib/academy-notifications');
+const { selectActiveStudents } = require('../../../../../lib/academy-campaign-audience');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 
 const CHANNELS = new Set(['newsletter', 'sms']);
+const AUDIENCE_MODES = new Set(['all', 'selected', 'session']);
 
-async function getAudience(channel, sessionId) {
-  if (channel === 'newsletter' && sessionId) {
-    return { error: 'Newsletters are sent to all active Academy students.' };
+async function getAudience(channel, audienceMode, sessionId, selectedStudentIds) {
+  if (!AUDIENCE_MODES.has(audienceMode)) {
+    return { error: 'Choose all students, selected students, or a session.' };
+  }
+  if (audienceMode === 'session' && channel !== 'sms') {
+    return { error: 'Newsletter audiences can be all active or selected students.' };
   }
 
   const sessions = channel === 'sms' ? await academy.listSessions() : [];
-  if (sessionId && !sessions.some((session) => session.id === sessionId)) {
-    return { error: 'The selected session was not found.' };
+  if (audienceMode === 'session') {
+    if (!sessionId || !sessions.some((session) => session.id === sessionId)) {
+      return { error: 'The selected session was not found.' };
+    }
+    return {
+      students: await academy.listStudentsForSession(sessionId),
+      sessions,
+    };
   }
-  const students = sessionId
-    ? await academy.listStudentsForSession(sessionId)
-    : await academy.listStudents({ status: 'active' });
-  return { students, sessions };
+
+  const activeStudents = await academy.listStudents({ status: 'active' });
+  if (audienceMode === 'selected') {
+    if (selectedStudentIds == null) {
+      return { students: [], activeStudents, sessions };
+    }
+    const selection = selectActiveStudents(activeStudents, selectedStudentIds);
+    if (selection.error) return selection;
+    return { students: selection.students, activeStudents, sessions };
+  }
+
+  return { students: activeStudents, activeStudents, sessions };
 }
 
 function validChannel(channel) {
@@ -37,17 +56,25 @@ export async function GET(request) {
     const search = new URL(request.url).searchParams;
     const channel = search.get('channel');
     const sessionId = search.get('sessionId') || '';
+    const audienceMode = search.get('audienceMode') || (sessionId ? 'session' : 'all');
     if (!validChannel(channel)) {
       return NextResponse.json({ error: 'Choose a newsletter or SMS campaign.' }, { status: 400 });
     }
 
-    const audience = await getAudience(channel, sessionId);
+    const audience = audienceMode === 'session' && !sessionId
+      ? { students: [], sessions: channel === 'sms' ? await academy.listSessions() : [] }
+      : await getAudience(channel, audienceMode, sessionId);
     if (audience.error) {
       return NextResponse.json({ error: audience.error }, { status: 400 });
     }
     return NextResponse.json({
       recipients: audience.students.length,
       sessions: audience.sessions,
+      students: (audience.activeStudents || []).map((student) => ({
+        id: student.id,
+        studentId: student.studentId || '',
+        name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
+      })),
     });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
@@ -65,6 +92,8 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const channel = String(body.channel || '');
     const sessionId = String(body.sessionId || '').trim();
+    const audienceMode = String(body.audienceMode || (sessionId ? 'session' : 'all'));
+    const selectedStudentIds = body.selectedStudentIds;
     const subject = String(body.subject || '').trim();
     const message = String(body.message || '').trim();
 
@@ -91,7 +120,7 @@ export async function POST(request) {
       );
     }
 
-    const audience = await getAudience(channel, sessionId);
+    const audience = await getAudience(channel, audienceMode, sessionId, selectedStudentIds);
     if (audience.error) {
       return NextResponse.json({ error: audience.error }, { status: 400 });
     }
@@ -100,6 +129,11 @@ export async function POST(request) {
     }
 
     const sessionName = audience.sessions.find((session) => session.id === sessionId)?.name;
+    const audienceName = audienceMode === 'session'
+      ? sessionName
+      : audienceMode === 'selected'
+        ? 'Selected students'
+        : 'All active students';
     const deliveries = await sendStudentNotifications(audience.students, {
       type: channel === 'newsletter' ? 'academy_newsletter' : 'academy_sms_campaign',
       subject: channel === 'newsletter' ? subject : 'MITA Academy SMS campaign',
@@ -108,7 +142,11 @@ export async function POST(request) {
       smsMessage: message,
       channels: [channel === 'newsletter' ? 'email' : 'sms'],
       metadata: {
-        audience: sessionName ? `session:${sessionId}` : 'all_active_students',
+        audience: audienceMode === 'session'
+          ? `session:${sessionId}`
+          : audienceMode === 'selected'
+            ? 'selected_students'
+            : 'all_active_students',
       },
     }, {
       portalLog: null,
@@ -124,7 +162,7 @@ export async function POST(request) {
 
     return NextResponse.json({
       channel,
-      audience: sessionName || 'All active students',
+      audience: audienceName,
       summary: summarizeStudentNotifications(deliveries),
       failures,
     });
