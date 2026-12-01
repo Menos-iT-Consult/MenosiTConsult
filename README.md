@@ -94,6 +94,7 @@ node server.js    # API only, on PORT (default 3000)
 | `RECIPIENT_EMAIL` | for email | Where contact-form enquiries are delivered |
 | `ADMIN_PASSWORD` | for first boot | Seeded into the `admin` table |
 | `ACADEMY_ADMIN_EMAIL` / `ACADEMY_ADMIN_PASSWORD` | before first Academy request | Credentials for the first Academy administrator, seeded only when no Academy staff accounts exist |
+| `ACADEMY_CONTACT_NOTIFICATION_EMAIL` | optional | Email alert recipient for public Academy contact-form messages; defaults to `ACADEMY_ADMIN_EMAIL`, then the public Academy contact email |
 
 > **Gmail App Password:** Google Account → Security → 2-Step Verification → App passwords
 >

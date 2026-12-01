@@ -37,7 +37,7 @@ export default function AcademyFooter() {
           <h2>Contact the Academy</h2>
           <a href={`mailto:${settings.email}`}>{settings.email}</a>
           {settings.phone && <a href={`tel:${settings.phone.replace(/[^\d+]/g, '')}`}>{settings.phone}</a>}
-          <Link href="/contact">Contact page</Link>
+          <Link href="/academy/contact">Contact page</Link>
         </div>
         <nav className="academy-footer-socials" aria-label="Academy social media">
           {SOCIAL_LINKS.map(([field, label]) => {

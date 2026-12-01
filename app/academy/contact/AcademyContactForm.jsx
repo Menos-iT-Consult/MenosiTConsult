@@ -34,7 +34,11 @@ export default function AcademyContactForm() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not send your message.');
-      setSuccess(result.message || 'Your message has been sent to the Academy.');
+      setSuccess(
+        result.notificationWarning
+          ? `${result.message} ${result.notificationWarning} The team can still review it in the admin inbox.`
+          : result.message || 'Your message has been sent to the Academy.'
+      );
       setValues({ name: '', email: '', phone: '', subject: '', message: '', company: '' });
     } catch (submitError) {
       setError(submitError.message || 'Could not reach the Academy. Please email us directly.');

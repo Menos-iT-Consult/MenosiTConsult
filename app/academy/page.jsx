@@ -133,6 +133,7 @@ export default async function AcademyWelcomePage() {
             <a href="#programs">Programs</a>
             <a href="#about">About MITA</a>
             <a href="#admissions">Admissions</a>
+            <Link href="/academy/contact">Contact</Link>
           </nav>
           <div className="academy-header-actions">
             <AcademyPortalLink className="academy-login-link" />

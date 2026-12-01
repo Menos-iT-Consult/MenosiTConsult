@@ -326,6 +326,20 @@ async function ensureAcademySchema(query) {
   );`);
   await query(`CREATE INDEX IF NOT EXISTS academy_support_tickets_updated
     ON academy_support_tickets (status, updated_at DESC);`);
+  await query(`CREATE TABLE IF NOT EXISTS academy_contact_messages (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL,
+    phone text NOT NULL DEFAULT '',
+    subject text NOT NULL,
+    message text NOT NULL,
+    status text NOT NULL DEFAULT 'open'
+      CHECK (status IN ('open', 'in_progress', 'resolved')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await query(`CREATE INDEX IF NOT EXISTS academy_contact_messages_status_created
+    ON academy_contact_messages (status, created_at DESC);`);
   await query(`CREATE TABLE IF NOT EXISTS academy_payment_submissions (
     id text PRIMARY KEY,
     student_id text NOT NULL REFERENCES academy_students(id) ON DELETE CASCADE,

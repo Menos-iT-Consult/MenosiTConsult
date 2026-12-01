@@ -3532,6 +3532,52 @@ function mapSupportMessage(row) {
   };
 }
 
+function mapAcademyContactMessage(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone || '',
+    subject: row.subject,
+    message: row.message,
+    status: row.status,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+  };
+}
+
+async function createAcademyContactMessage(contact) {
+  const { rows } = await q(
+    `INSERT INTO academy_contact_messages (id, name, email, phone, subject, message)
+     VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+    [newId('acontact'), contact.name, contact.email, contact.phone || '', contact.subject, contact.message]
+  );
+  return mapAcademyContactMessage(rows[0]);
+}
+
+async function listAcademyContactMessages(status = '') {
+  const params = status ? [status] : [];
+  const { rows } = await q(
+    `SELECT * FROM academy_contact_messages
+      ${status ? 'WHERE status = $1' : ''}
+      ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,
+               created_at DESC
+      LIMIT 500`,
+    params
+  );
+  return rows.map(mapAcademyContactMessage);
+}
+
+async function updateAcademyContactMessageStatus(id, status) {
+  const { rows } = await q(
+    `UPDATE academy_contact_messages
+        SET status = $2, updated_at = now()
+      WHERE id = $1 RETURNING *`,
+    [id, status]
+  );
+  return rows[0] ? mapAcademyContactMessage(rows[0]) : null;
+}
+
 async function getSupportMessages(ticketIds) {
   const { rows } = await q(
     `SELECT * FROM academy_support_messages
@@ -4072,6 +4118,7 @@ module.exports = {
   // student support
   listStudentSupportTickets, listAdminSupportTickets,
   createStudentSupportTicket, addSupportMessage, updateAdminSupportTicketStatus,
+  createAcademyContactMessage, listAcademyContactMessages, updateAcademyContactMessageStatus,
   // administrator reports
   getAcademyAdminReports,
   listInvoiceReminderCandidates, listAssignmentReminderCandidates,

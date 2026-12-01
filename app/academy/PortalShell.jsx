@@ -56,6 +56,7 @@ const PORTALS = {
       { href: '/academy/admin/newsletters', label: 'Newsletters', icon: 'newsletter' },
       { href: '/academy/admin/sms', label: 'SMS', icon: 'sms' },
       { href: '/academy/admin/payments', label: 'Payment review', icon: 'fees' },
+      { href: '/academy/admin/contact-inbox', label: 'Contact inbox', icon: 'inbox' },
       { href: '/academy/admin/support', label: 'Student support', icon: 'support' },
       { href: '/academy/admin/reports', label: 'Reports', icon: 'reports' },
       { href: '/academy/admin/certificates', label: 'Certificates', icon: 'certificate' },
@@ -174,6 +175,12 @@ function NavigationIcon({ name }) {
       <>
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="m4 7 8 6 8-6" />
+      </>
+    ),
+    inbox: (
+      <>
+        <path d="M3 4h18l2 11v5H1v-5z" />
+        <path d="M1 14h6l2 3h6l2-3h6" />
       </>
     ),
     sms: (

@@ -14,27 +14,39 @@ export async function POST(request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const stored = await academy.getAcademySetting('site_contact');
-    const settings = normalizeAcademySiteSettings(stored);
     const { name, email, phone, subject, message } = validation.message;
-    const delivery = await mailer.sendAcademyNotificationEmail({
-      to: settings.email,
-      replyTo: email,
-      subject: `Academy contact: ${subject}`,
-      message: [
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Phone: ${phone || 'Not provided'}`,
-        '',
-        message,
-      ].join('\n'),
-    });
+    await academy.createAcademyContactMessage(validation.message);
 
-    if (!delivery.ok) {
-      return NextResponse.json({ error: delivery.error }, { status: 503 });
+    let notificationWarning = '';
+    try {
+      const stored = await academy.getAcademySetting('site_contact');
+      const settings = normalizeAcademySiteSettings(stored);
+      const delivery = await mailer.sendAcademyNotificationEmail({
+        to:
+          process.env.ACADEMY_CONTACT_NOTIFICATION_EMAIL ||
+          process.env.ACADEMY_ADMIN_EMAIL ||
+          settings.email,
+        replyTo: email,
+        subject: `Academy contact: ${subject}`,
+        message: [
+          `Name: ${name}`,
+          `Email: ${email}`,
+          `Phone: ${phone || 'Not provided'}`,
+          '',
+          message,
+        ].join('\n'),
+      });
+      if (!delivery.ok) notificationWarning = 'Email notification could not be sent.';
+    } catch (emailError) {
+      console.error('Academy contact notification email failed:', emailError);
+      notificationWarning = 'Email notification could not be sent.';
     }
 
-    return NextResponse.json({ success: true, message: 'Your message has been sent to the Academy.' });
+    return NextResponse.json({
+      success: true,
+      message: 'Your message has been delivered to the Academy inbox.',
+      ...(notificationWarning ? { notificationWarning } : {}),
+    }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

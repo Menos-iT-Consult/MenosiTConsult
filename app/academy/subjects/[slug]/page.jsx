@@ -197,6 +197,7 @@ export default async function AcademySubjectPage({ params }) {
             <Link href="/academy#programs">Programs</Link>
             <Link href="/academy#subject-guides">Subject guides</Link>
             <Link href="/academy#admissions">Admissions</Link>
+            <Link href="/academy/contact">Contact</Link>
           </nav>
           <div className="academy-header-actions">
             <AcademyPortalLink className="academy-login-link" />

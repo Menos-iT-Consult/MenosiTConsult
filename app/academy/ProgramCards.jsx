@@ -62,7 +62,7 @@ export default function ProgramCards({ initialPrograms = [], initialError = '' }
     return (
       <div className="academy-program-state">
         <p>There are no programs open for applications right now.</p>
-        <a href="/contact">Contact the academy</a>
+        <Link href="/academy/contact">Contact the academy</Link>
       </div>
     );
   }

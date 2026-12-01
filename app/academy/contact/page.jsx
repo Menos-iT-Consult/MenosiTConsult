@@ -35,6 +35,7 @@ export default function AcademyContactPage() {
             <Link href="/academy#programs">Programs</Link>
             <Link href="/academy#about">About MITA</Link>
             <Link href="/academy#admissions">Admissions</Link>
+            <Link href="/academy/contact">Contact</Link>
           </nav>
           <div className="academy-header-actions">
             <AcademyPortalLink className="academy-login-link" />
