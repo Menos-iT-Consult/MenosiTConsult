@@ -369,8 +369,9 @@ async function sendTipEmails({ subject, message, testOnly = false }) {
 }
 
 // ── welcome email for new subscribers ────────────────────────────────────────
-function welcomeEmail(sub) {
+function welcomeEmail(sub, ctx = {}) {
   const firstName = esc(sub.firstName || sub.email ? (sub.firstName || '').trim().split(' ')[0] : '');
+  const phone = typeof ctx.phone === 'string' ? ctx.phone.trim() : '';
   const subject = "Welcome! You're on the Menos iT list 🎉";
   const html = `
     <div style="font-family:Inter,system-ui,Segoe UI,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;background:#f1f5f9;padding:24px 12px">
@@ -398,7 +399,7 @@ function welcomeEmail(sub) {
         </div>
         <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;text-align:center">
           <p style="margin:0;font-size:12px;color:#94a3b8">
-            Menos iT Consult · Agona, Western Region, Ghana
+            Menos iT Consult · Agona, Western Region, Ghana${phone ? ` · ${esc(phone)}` : ''}
           </p>
         </div>
       </div>
@@ -411,7 +412,7 @@ function welcomeEmail(sub) {
     "",
     "Browse our blog: " + SITE_URL + "/blog",
     "",
-    "Menos iT Consult | Agona, Ghana",
+    `Menos iT Consult | Agona, Ghana${phone ? ` | ${phone}` : ''}`,
   ].join("\n");
   return { subject, html, text };
 }
@@ -422,7 +423,7 @@ async function sendWelcomeEmail(sub) {
   const result = { sent: false, error: '' };
   const transporter = getTransporter();
   if (!transporter) { result.error = 'SMTP not configured'; return result; }
-  const mail = welcomeEmail(sub);
+  const mail = welcomeEmail(sub, await resolveContactContext());
   try {
     await transporter.sendMail({
       from: `"Menos iT Consult" <${getMainFromAddress()}>`,

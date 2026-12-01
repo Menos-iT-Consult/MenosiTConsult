@@ -1,5 +1,6 @@
 import ContactText from './ContactText';
 import Link from 'next/link';
+import WhatsAppSocialLink from './WhatsAppSocialLink';
 
 export default function SiteFooter() {
   return (
@@ -37,6 +38,7 @@ export default function SiteFooter() {
                   <polygon fill="currentColor" stroke="none" points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" />
                 </svg>
               </a>
+              <WhatsAppSocialLink />
             </div>
           </div>
           <div className="footer-col">
