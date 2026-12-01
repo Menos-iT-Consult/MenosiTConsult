@@ -83,7 +83,7 @@ export default function SiteHeader() {
               </Link>
             ))}
           </nav>
-          <ContactText as="a" kind="phone" fallback="Contact Us" className="btn btn-nav" />
+          <ContactText as="a" kind="phone" fallback="Contact Us" label="Call" className="btn btn-nav" />
           <button
             className={`burger${open ? ' open' : ''}`}
             id="burger"
@@ -104,7 +104,7 @@ export default function SiteHeader() {
             {l.label}
           </Link>
         ))}
-        <ContactText as="a" kind="phone" fallback="Contact Us" className="btn btn-primary" />
+        <ContactText as="a" kind="phone" fallback="Contact Us" label="Call" className="btn btn-primary" />
       </div>
     </>
   );

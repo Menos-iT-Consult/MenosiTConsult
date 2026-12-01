@@ -7,7 +7,7 @@ import Link from 'next/link';
  * Text node driven by Admin → Settings contact info, with a static fallback.
  * kind: 'location' | 'phone' | 'email' | 'whatsapp'
  */
-export default function ContactText({ kind, fallback, as = 'span', className = '' }) {
+export default function ContactText({ kind, fallback, label, as = 'span', className = '' }) {
   const settings = useSettings();
   const contact = settings?.contact || {};
   const configuredValue = typeof contact[kind] === 'string' ? contact[kind].trim() : '';
@@ -24,6 +24,8 @@ export default function ContactText({ kind, fallback, as = 'span', className = '
     return null;
   }
 
+  const text = label || value;
+
   if (as === 'a') {
     const href =
       kind === 'email'
@@ -35,13 +37,13 @@ export default function ContactText({ kind, fallback, as = 'span', className = '
             : '#';
     return (
       <a href={href} className={className} data-contact={kind}>
-        {value}
+        {text}
       </a>
     );
   }
   return (
     <span className={className} data-contact={kind}>
-      {value}
+      {text}
     </span>
   );
 }
