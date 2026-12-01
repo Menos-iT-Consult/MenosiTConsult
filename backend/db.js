@@ -284,6 +284,20 @@ async function getBlogs() {
   const { rows } = await needPool().query('SELECT * FROM blogs ORDER BY created_at DESC');
   return rows.map(mapBlog);
 }
+async function getPublishedBlogs() {
+  const { rows } = await needPool().query(
+    `SELECT slug, created_at, updated_at
+       FROM blogs
+      WHERE status = 'published'
+      ORDER BY created_at DESC`
+  );
+  return rows.map((row) => ({
+    slug: row.slug,
+    status: 'published',
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+  }));
+}
 async function getBlog(id) {
   const { rows } = await needPool().query('SELECT * FROM blogs WHERE id = $1', [id]);
   return rows[0] ? mapBlog(rows[0]) : null;
@@ -723,7 +737,7 @@ module.exports = {
   initDb,
   seedAll,
   ensureReady,
-  getBlogs, getBlog, getBlogBySlug, createBlog, updateBlog, deleteBlog, setBlogStatus,
+  getBlogs, getPublishedBlogs, getBlog, getBlogBySlug, createBlog, updateBlog, deleteBlog, setBlogStatus,
   getMessages, getMessage, deleteMessage, markMessageRead, saveMessage, saveMessageFile,
   getSubscribers, addSubscriber, deleteSubscriber,
   getTestimonials, getTestimonial, createTestimonial, updateTestimonial, deleteTestimonial, setTestimonialStatus,

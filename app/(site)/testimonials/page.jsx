@@ -9,6 +9,22 @@ export const metadata = {
   },
   description:
     "Read what our clients say about Menos iT Consult's IT services — real feedback from real businesses in Ghana.",
+  alternates: { canonical: '/testimonials' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'Testimonials — Menos iT Consult',
+    description:
+      'Read feedback from businesses in Ghana about working with Menos iT Consult.',
+    url: '/testimonials',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Testimonials — Menos iT Consult',
+    description: 'Feedback about Menos iT Consult services from businesses in Ghana.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function TestimonialsPage() {

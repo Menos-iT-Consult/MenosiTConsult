@@ -4,6 +4,29 @@
    ───────────────────────────────────────────── */
 
 /* ── alternating detail rows ── */
+.srv-service-nav {
+  padding: 20px 0;
+  background: var(--blue-bg);
+}
+.srv-service-nav p {
+  margin: 0 0 10px;
+  color: var(--dark);
+  font-weight: 600;
+}
+.srv-service-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.srv-service-nav a {
+  color: var(--blue-d);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .srv-detail-grid {
   display: grid; grid-template-columns: 1fr 1.2fr;
   gap: clamp(40px, 6vw, 80px); align-items: center; margin-bottom: 100px;

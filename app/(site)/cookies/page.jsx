@@ -6,6 +6,23 @@ export const metadata = {
   title: { absolute: 'Cookie Policy — Menos iT Consult' },
   description:
     'Cookie Policy for Menos iT Consult. Find out what cookies we use and how to control them.',
+  alternates: { canonical: '/cookies' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'Cookie Policy — Menos iT Consult',
+    description:
+      'Find out what browser storage and essential sign-in cookies the Menos iT Consult website uses.',
+    url: '/cookies',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Cookie Policy — Menos iT Consult',
+    description:
+      'Find out what browser storage and essential sign-in cookies the website uses.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function CookiesPage() {
@@ -57,7 +74,7 @@ export default function CookiesPage() {
 
             <div className="legal-callout">
               <span className="lc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg></span>
-              <p>This Cookie Policy explains how <strong>Menos iT Consult</strong> uses cookies and similar technologies on our website. We keep cookie use to a minimum — we do <strong>not</strong> use advertising or cross-site tracking cookies.</p>
+              <p>This Cookie Policy explains how <strong>Menos iT Consult</strong> uses cookies and similar technologies on our website. The site does not currently use an analytics provider or analytics cookies, and we do <strong>not</strong> use advertising or cross-site tracking cookies.</p>
             </div>
 
             <div className="legal-section" id="c1">
@@ -72,14 +89,14 @@ export default function CookiesPage() {
             </div>
 
             <div className="legal-section" id="c2">
-              <h2><span className="ls-num">02</span> Cookies We Use</h2>
-              <p>The table below describes the cookies set directly by the Menos iT Consult website.</p>
+              <h2><span className="ls-num">02</span> Cookies and Browser Storage We Use</h2>
+              <p>The table below describes the first-party browser storage used by the website and its authenticated portals.</p>
 
               <div className="legal-table-wrap">
                 <table className="legal-table">
                   <thead>
                     <tr>
-                      <th>Cookie name</th>
+                      <th>Name</th>
                       <th>Type</th>
                       <th>Duration</th>
                       <th>Purpose</th>
@@ -87,22 +104,28 @@ export default function CookiesPage() {
                   </thead>
                   <tbody>
                     <tr>
-                      <td><code>mit_session</code></td>
-                      <td>Strictly necessary</td>
-                      <td>Session</td>
-                      <td>Maintains basic site functionality and form security during your visit. Deleted when you close your browser.</td>
+                      <td><code>mit_cookie_choice</code></td>
+                      <td>Local storage preference</td>
+                      <td>Until cleared</td>
+                      <td>Remembers whether you accepted or declined the cookie notice. This value is stored in your browser and is not used for analytics.</td>
                     </tr>
                     <tr>
-                      <td><code>mit_prefs</code></td>
-                      <td>Functional</td>
-                      <td>1 year</td>
-                      <td>Remembers any display preferences you set (e.g. reduced motion). Not used for tracking.</td>
+                      <td><code>admin_auth</code></td>
+                      <td>Essential authentication cookie</td>
+                      <td>8 hours</td>
+                      <td>Keeps an authenticated site administrator signed in.</td>
                     </tr>
                     <tr>
-                      <td><code>mit_analytics</code></td>
-                      <td>Analytics</td>
-                      <td>26 months</td>
-                      <td>Anonymised page-view data used to understand which content is most useful. No personally identifiable information is stored.</td>
+                      <td><code>academy_student</code></td>
+                      <td>Essential authentication cookie</td>
+                      <td>7 days</td>
+                      <td>Keeps an authenticated Academy student signed in.</td>
+                    </tr>
+                    <tr>
+                      <td><code>academy_staff</code></td>
+                      <td>Essential authentication cookie</td>
+                      <td>12 hours</td>
+                      <td>Keeps an authenticated Academy staff member signed in.</td>
                     </tr>
                   </tbody>
                 </table>

@@ -30,8 +30,9 @@ export default function CookieBanner() {
         <div className="cookie-text">
           <strong>We use cookies</strong>
           <p>
-            We use cookies to improve your experience. By continuing, you accept
-            our <Link href="/cookies">Cookie Policy</Link>.
+            Essential sign-in cookies and browser storage help the site function.
+            We do not currently use analytics cookies. Read our{' '}
+            <Link href="/cookies">Cookie Policy</Link>.
           </p>
         </div>
         <div className="cookie-actions">

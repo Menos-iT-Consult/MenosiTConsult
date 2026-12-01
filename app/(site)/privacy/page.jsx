@@ -6,6 +6,23 @@ export const metadata = {
   title: { absolute: 'Privacy Policy — Menos iT Consult' },
   description:
     'Privacy Policy for Menos iT Consult. Learn how we collect, use, and protect your personal information.',
+  alternates: { canonical: '/privacy' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'Privacy Policy — Menos iT Consult',
+    description:
+      'Learn how Menos iT Consult collects, uses, and protects personal information.',
+    url: '/privacy',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Privacy Policy — Menos iT Consult',
+    description:
+      'Learn how Menos iT Consult collects, uses, and protects personal information.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function PrivacyPage() {
@@ -118,7 +135,6 @@ export default function PrivacyPage() {
               <ul>
                 <li><strong>Enquiry and project data:</strong> Retained for up to 5 years after the end of a client relationship, to comply with legal and accounting obligations.</li>
                 <li><strong>Newsletter subscribers:</strong> Retained until you unsubscribe.</li>
-                <li><strong>Website analytics data:</strong> Anonymised or deleted after 26 months.</li>
                 <li><strong>Inactive enquiries:</strong> Data from contacts who did not proceed to become clients is deleted within 12 months.</li>
               </ul>
               <p>At the end of any retention period, data is securely deleted or anonymised so it can no longer be linked to you.</p>
@@ -126,11 +142,11 @@ export default function PrivacyPage() {
 
             <div className="legal-section" id="s5">
               <h2><span className="ls-num">05</span> Cookies &amp; Tracking</h2>
-              <p>Our website uses cookies — small text files stored on your device — to make the site function correctly and to help us understand how visitors use it. For full details on the cookies we use, see our <Link href="/cookies">Cookie Policy</Link>.</p>
+              <p>Our website uses browser storage for basic functionality and remembers your cookie-banner choice. The site does not currently use a web analytics provider or set analytics cookies. For details on storage and essential sign-in cookies, see our <Link href="/cookies">Cookie Policy</Link>.</p>
               <p>In summary:</p>
               <ul>
                 <li><strong>Strictly necessary cookies</strong> are always active as they are essential for the website to work.</li>
-                <li><strong>Analytics cookies</strong> help us understand traffic patterns — we use only privacy-respecting, anonymised analytics.</li>
+                <li>We do not currently use analytics cookies or advertising trackers.</li>
                 <li>We do not use advertising or cross-site tracking cookies.</li>
               </ul>
             </div>

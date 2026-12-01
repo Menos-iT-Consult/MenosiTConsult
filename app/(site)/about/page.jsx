@@ -4,7 +4,24 @@ import Reveal from '@/app/components/Reveal';
 export const metadata = {
   title: { absolute: 'About Us — Menos iT Consult' },
   description:
-    'Learn about Menos iT Consult — our mission, our team, and our story of empowering businesses through technology since 2012.',
+    'Learn about Menos iT Consult, our mission, and how we help businesses in Ghana make practical use of technology.',
+  alternates: { canonical: '/about' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'About Us — Menos iT Consult',
+    description:
+      'Learn about Menos iT Consult, our mission, and how we help businesses in Ghana make practical use of technology.',
+    url: '/about',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About Us — Menos iT Consult',
+    description:
+      'Learn about Menos iT Consult and our practical approach to technology for businesses in Ghana.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function AboutPage() {
@@ -18,8 +35,8 @@ export default function AboutPage() {
           </Reveal>
           <Reveal as="h1">About Menos iT Consult</Reveal>
           <Reveal as="p">
-            Three (3) years of helping businesses in Ghana get the most out of their
-            technology — and counting.
+            Helping businesses in Ghana get the most out of their technology through
+            practical IT consulting and support.
           </Reveal>
         </div>
       </section>

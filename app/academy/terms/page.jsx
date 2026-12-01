@@ -3,6 +3,21 @@ import Link from 'next/link';
 export const metadata = {
   title: 'MITA Academy Terms and Conditions',
   description: 'Terms and conditions for applying to and using the MITA IT Academy.',
+  alternates: { canonical: '/academy/terms' },
+  openGraph: {
+    type: 'website',
+    siteName: 'MITA IT Academy',
+    title: 'MITA Academy Terms and Conditions',
+    description: 'Terms and conditions for applying to and using the MITA IT Academy.',
+    url: '/academy/terms',
+    images: ['/assets/academy-logo-white.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MITA Academy Terms and Conditions',
+    description: 'Terms and conditions for applying to and using the MITA IT Academy.',
+    images: ['/assets/academy-logo-white.png'],
+  },
 };
 
 export default function AcademyTermsPage() {

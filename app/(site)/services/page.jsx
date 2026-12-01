@@ -1,15 +1,40 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import JsonLd from '@/app/components/JsonLd';
+const { breadcrumbStructuredData } = require('../../../lib/seo');
 
 export const metadata = {
   title: { absolute: 'Services — Menos iT Consult' },
   description:
     'Explore the full range of IT services from Menos iT Consult — network design, cybersecurity, cloud solutions, consulting, support and data management.',
+  alternates: { canonical: '/services' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'IT Consulting Services in Ghana — Menos iT Consult',
+    description:
+      'Explore network design, cybersecurity, cloud solutions, web and software development, and IT support for businesses in Agona and across Ghana.',
+    url: '/services',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'IT Consulting Services in Ghana — Menos iT Consult',
+    description:
+      'Network design, cybersecurity, cloud solutions, development, and IT support for businesses in Ghana.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function ServicesPage() {
   return (
     <>
+      <JsonLd
+        data={breadcrumbStructuredData([
+          { name: 'Home', path: '/' },
+          { name: 'Services', path: '/services' },
+        ])}
+      />
       <section className="page-hero">
         <div className="container">
           <Reveal as="div" className="breadcrumb">
@@ -17,11 +42,25 @@ export default function ServicesPage() {
           </Reveal>
           <Reveal as="h1">Our Services</Reveal>
           <Reveal as="p">
-            Eight core IT disciplines. All delivered by certified professionals who stay
-            around after the job is done.
+            Explore practical IT consulting and support services for businesses in
+            Agona and across Ghana, from network design and cybersecurity to cloud
+            solutions and software development.
           </Reveal>
         </div>
       </section>
+
+      <nav className="srv-service-nav" aria-label="IT services">
+        <div className="container">
+          <p>Explore our services</p>
+          <ul>
+            <li><a href="#network">Network design</a></li>
+            <li><a href="#security">Cybersecurity</a></li>
+            <li><a href="#cloud">Cloud solutions</a></li>
+            <li><a href="#webdev">Web development</a></li>
+            <li><a href="#softdev">Software development</a></li>
+          </ul>
+        </div>
+      </nav>
 
       {/* SERVICE DETAIL: Network */}
       <section className="section srv-detail" id="network">

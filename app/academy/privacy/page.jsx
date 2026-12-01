@@ -3,6 +3,21 @@ import Link from 'next/link';
 export const metadata = {
   title: 'MITA Academy Privacy Policy',
   description: 'How MITA Academy collects and uses applicant and student information.',
+  alternates: { canonical: '/academy/privacy' },
+  openGraph: {
+    type: 'website',
+    siteName: 'MITA IT Academy',
+    title: 'MITA Academy Privacy Policy',
+    description: 'How MITA Academy collects and uses applicant and student information.',
+    url: '/academy/privacy',
+    images: ['/assets/academy-logo-white.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MITA Academy Privacy Policy',
+    description: 'How MITA Academy collects and uses applicant and student information.',
+    images: ['/assets/academy-logo-white.png'],
+  },
 };
 
 export default function AcademyPrivacyPage() {

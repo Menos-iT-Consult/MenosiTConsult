@@ -3,17 +3,19 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-export default function ProgramCards() {
-  const [programs, setPrograms] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+export default function ProgramCards({ initialPrograms = [], initialError = '' }) {
+  const [programs, setPrograms] = useState(initialPrograms);
+  const [loading, setLoading] = useState(
+    initialPrograms.length === 0 && !initialError
+  );
+  const [error, setError] = useState(initialError);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadPrograms() {
-      setLoading(true);
+      if (!programs.length) setLoading(true);
       setError('');
       try {
         const response = await fetch('/api/academy/programs', {

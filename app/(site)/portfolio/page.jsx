@@ -9,6 +9,22 @@ export const metadata = {
   },
   description:
     'Case studies and real-world projects by Menos iT Consult — network upgrades, cybersecurity rollouts, cloud migrations, web development, software builds and more across Ghana.',
+  alternates: { canonical: '/portfolio' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'Portfolio — Menos iT Consult',
+    description:
+      'Explore selected network, cybersecurity, cloud, web development, and software projects by Menos iT Consult in Ghana.',
+    url: '/portfolio',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Portfolio — Menos iT Consult',
+    description: 'Selected technology projects by Menos iT Consult in Ghana.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function PortfolioPage() {

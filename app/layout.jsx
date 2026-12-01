@@ -1,4 +1,8 @@
 import './globals.css';
+import JsonLd from './components/JsonLd';
+
+const { MAIN_SITE_URL } = require('../lib/seo');
+const mainSiteVerification = process.env.GOOGLE_SITE_VERIFICATION;
 
 export const metadata = {
   title: {
@@ -7,7 +11,7 @@ export const metadata = {
   },
   description:
     'Menos iT Consult provides top-notch IT consulting services to small businesses in Ghana. Network design, cybersecurity, cloud solutions and more.',
-  metadataBase: new URL('https://menositconsult.com'),
+  metadataBase: new URL(MAIN_SITE_URL),
   openGraph: {
     type: 'website',
     siteName: 'Menos iT Consult',
@@ -24,6 +28,9 @@ export const metadata = {
     card: 'summary',
     images: ['/assets/logo-black.png'],
   },
+  ...(mainSiteVerification
+    ? { verification: { google: mainSiteVerification } }
+    : {}),
   icons: {
     icon: [
       { url: '/assets/favicon.png', type: 'image/png' },
@@ -42,6 +49,27 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            name: 'Menos iT Consult',
+            url: MAIN_SITE_URL,
+            logo: new URL('/assets/logo-black.png', MAIN_SITE_URL).href,
+            description:
+              'IT consulting and technology services for businesses in Ghana.',
+            areaServed: [
+              {
+                '@type': 'Place',
+                name: 'Agona, Western Region, Ghana',
+              },
+              {
+                '@type': 'Country',
+                name: 'Ghana',
+              },
+            ],
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

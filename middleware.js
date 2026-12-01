@@ -136,6 +136,8 @@ export async function middleware(request) {
     pathname.startsWith('/academy/verify/') ||
     pathname === '/academy/certificate/verify' ||
     pathname.startsWith('/academy/certificate/verify/') ||
+    pathname === '/academy/subjects' ||
+    pathname.startsWith('/academy/subjects/') ||
     pathname === '/academy'
   ) {
     return NextResponse.next();

@@ -85,6 +85,8 @@ node server.js    # API only, on PORT (default 3000)
 | `ACADEMY_MNOTIFY_SENDER` | for Academy SMS | mNotify-approved sender ID, up to 11 characters |
 | `SITE_URL` | optional | Main website base URL used in main-site emails; defaults to `https://menositconsult.com` |
 | `ACADEMY_SITE_URL` | optional | Academy base URL used in Academy application, admission, instructor invitation, and certificate verification links; defaults to `https://academy.menositconsult.com` |
+| `GOOGLE_SITE_VERIFICATION` | optional | Google Search Console HTML verification token for `menositconsult.com`; omit when using DNS verification |
+| `ACADEMY_GOOGLE_SITE_VERIFICATION` | optional | Google Search Console HTML verification token for `academy.menositconsult.com`; omit when using DNS verification |
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | for main-site media | Main-site Cloudflare R2 credentials and bucket |
 | `ACADEMY_R2_BUCKET` | optional | Separate Academy R2 bucket; must differ from `R2_BUCKET` and does not fall back to it |
 | `ACADEMY_R2_PUBLIC_BASE` | optional | Public base URL for Academy media in its separate bucket |
@@ -115,6 +117,14 @@ node server.js    # API only, on PORT (default 3000)
 > reputation, recipient consent, and message quality also matter.
 > The Academy database starts fresh; existing Academy records in the main
 > database are left untouched and are not copied.
+
+After deploying, verify both site properties in Google Search Console (DNS
+verification is preferred when available) and submit
+`https://menositconsult.com/sitemap.xml` and
+`https://academy.menositconsult.com/sitemap.xml`. The optional verification
+environment variables above support HTML-tag verification. The site currently
+does not install an analytics provider; add one only with the required consent
+and an updated privacy/cookie policy.
 
 ## MITA Academy portals
 

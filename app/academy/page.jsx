@@ -4,11 +4,81 @@ import AcademyPortalLink from './AcademyPortalLink';
 import AcademyHeroMedia from './AcademyHeroMedia';
 import AcademyFooter from './AcademyFooter';
 
+const academy = require('../../backend/academy-db');
+
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'MITA IT Academy | Practical Technology Training',
   description:
     'Start learning technology with MITA, Menos iT Consult Academy. Explore network engineering, cybersecurity, and cloud computing programs.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    siteName: 'MITA IT Academy',
+    title: 'MITA IT Academy | Practical Technology Training',
+    description:
+      'Explore current IT programs and practical technology learning at Menos iT Consult Academy in Ghana.',
+    url: '/',
+    images: ['/assets/academy-logo-white.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MITA IT Academy | Practical Technology Training',
+    description: 'Explore current IT programs and practical technology learning in Ghana.',
+    images: ['/assets/academy-logo-white.png'],
+  },
 };
+
+const subjectGuides = [
+  {
+    slug: 'software-engineering',
+    name: 'Software Engineering',
+    description: 'Understand the process of designing, building, testing, and maintaining software.',
+  },
+  {
+    slug: 'cloud-computing',
+    name: 'Cloud Computing',
+    description: 'Explore how internet-based computing services, infrastructure, and data are managed.',
+  },
+  {
+    slug: 'cybersecurity',
+    name: 'Cybersecurity',
+    description: 'Learn the fundamentals of protecting systems, information, and people from digital risks.',
+  },
+  {
+    slug: 'internet-of-things',
+    name: 'Internet of Things (IoT)',
+    description: 'See how connected devices, sensors, networks, and software work together.',
+  },
+  {
+    slug: 'database-administration',
+    name: 'Database Administration',
+    description: 'Explore the practices used to organize, protect, back up, and maintain data systems.',
+  },
+];
+
+async function loadPublicPrograms() {
+  try {
+    const programs = await academy.listPrograms({ publishedOnly: true });
+    return {
+      programs: programs.map((program) => ({
+        id: program.id,
+        code: program.code,
+        name: program.name,
+        description: program.description,
+        durationSemesters: program.durationSemesters,
+      })),
+      error: '',
+    };
+  } catch (error) {
+    console.error('Failed to server-render public Academy programs:', error);
+    return {
+      programs: [],
+      error: 'Available programs are temporarily unavailable. Please try again or contact the academy.',
+    };
+  }
+}
 
 const benefits = [
   {
@@ -49,7 +119,9 @@ const steps = [
   },
 ];
 
-export default function AcademyWelcomePage() {
+export default async function AcademyWelcomePage() {
+  const { programs, error } = await loadPublicPrograms();
+
   return (
     <main className="academy-welcome">
       <header className="academy-header">
@@ -128,7 +200,40 @@ export default function AcademyWelcomePage() {
               Explore our available programs and find the technology path that interests you.
             </p>
           </div>
-          <ProgramCards />
+          <ProgramCards initialPrograms={programs} initialError={error} />
+        </div>
+      </section>
+
+      <section className="academy-section academy-programs" id="subject-guides">
+        <div className="academy-container">
+          <div className="academy-section-heading">
+            <div>
+              <p className="academy-section-kicker">Explore technology fields</p>
+              <h2>Subject guides for future technologists.</h2>
+            </div>
+            <p>
+              These guides introduce technology fields. They are informational and
+              are not a list of programs currently open for applications.
+            </p>
+          </div>
+          <div className="academy-program-grid">
+            {subjectGuides.map((subject, index) => (
+              <article className="academy-program-card" key={subject.slug}>
+                <div className={`academy-program-icon academy-program-icon-${index % 3}`}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                </div>
+                <p className="academy-program-code">MITA SUBJECT GUIDE</p>
+                <h3>{subject.name}</h3>
+                <p className="academy-program-description">{subject.description}</p>
+                <div className="academy-program-footer">
+                  <span>Explore the field</span>
+                  <Link href={`/academy/subjects/${subject.slug}`} aria-label={`Read the ${subject.name} subject guide`}>
+                    Read guide <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 

@@ -12,6 +12,22 @@ export const metadata = {
   },
   description:
     "Get in touch with Menos iT Consult. We're based in Agona, Ghana and available Monday to Friday, 9am to 5pm.",
+  alternates: { canonical: '/contact' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'Contact — Menos iT Consult',
+    description:
+      'Contact Menos iT Consult in Agona, Ghana, to ask about IT consulting, network services, cybersecurity, cloud, or software development.',
+    url: '/contact',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Contact — Menos iT Consult',
+    description: 'Get in touch with Menos iT Consult in Agona, Ghana.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function ContactPage() {

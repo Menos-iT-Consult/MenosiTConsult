@@ -6,6 +6,21 @@ import AcademyFooter from '../AcademyFooter';
 export const metadata = {
   title: 'Contact MITA IT Academy',
   description: 'Contact the MITA IT Academy admissions and support team.',
+  alternates: { canonical: '/contact' },
+  openGraph: {
+    type: 'website',
+    siteName: 'MITA IT Academy',
+    title: 'Contact MITA IT Academy',
+    description: 'Contact the MITA IT Academy admissions and support team in Ghana.',
+    url: '/contact',
+    images: ['/assets/academy-logo-white.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Contact MITA IT Academy',
+    description: 'Contact the MITA IT Academy admissions and support team in Ghana.',
+    images: ['/assets/academy-logo-white.png'],
+  },
 };
 
 export default function AcademyContactPage() {

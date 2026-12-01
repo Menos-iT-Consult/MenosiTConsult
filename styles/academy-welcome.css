@@ -622,6 +622,15 @@
     radial-gradient(ellipse at 82% 18%, rgba(32, 87, 181, .28), transparent 38%),
     linear-gradient(118deg, #0d1b32, #122747 55%, #10213b);
 }
+.academy-subject-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  color: #c3cfdf;
+  font-size: .82rem;
+}
+.academy-subject-breadcrumb a { color: #fff; text-underline-offset: 3px; }
 .academy-contact-hero h1 { margin: 16px 0 12px; font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -.05em; }
 .academy-contact-hero > .academy-container > p:last-child { max-width: 620px; margin: 0; color: #c3cfdf; line-height: 1.7; }
 .academy-contact-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: 56px; }

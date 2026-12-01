@@ -6,6 +6,23 @@ export const metadata = {
   title: { absolute: 'Terms of Service — Menos iT Consult' },
   description:
     'Terms of Service for Menos iT Consult. Read the terms that govern your use of our website and IT services.',
+  alternates: { canonical: '/terms' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Menos iT Consult',
+    title: 'Terms of Service — Menos iT Consult',
+    description:
+      'Read the terms that govern use of the Menos iT Consult website and IT services.',
+    url: '/terms',
+    images: ['/assets/logo-black.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Terms of Service — Menos iT Consult',
+    description:
+      'Read the terms that govern use of the Menos iT Consult website and IT services.',
+    images: ['/assets/logo-black.png'],
+  },
 };
 
 export default function TermsPage() {
