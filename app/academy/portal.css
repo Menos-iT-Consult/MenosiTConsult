@@ -786,6 +786,10 @@
 .ap-login-form .ap-button { width: 100%; margin-top: 8px; }
 .ap-campaign-student-picker { display: grid; gap: 10px; min-width: 0; }
 .ap-campaign-student-picker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ap-campaign-variables { display: grid; gap: 8px; }
+.ap-campaign-variables > .ap-muted { margin: 0; }
+.ap-campaign-variable-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ap-campaign-variable-list .ap-button { min-height: 34px; padding: 6px 10px; font-size: .82rem; }
 .ap-campaign-student-list {
   display: grid;
   max-height: 280px;

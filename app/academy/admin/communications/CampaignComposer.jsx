@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { CAMPAIGN_VARIABLES } from '../../../../lib/academy-campaign-variables';
 
 export default function CampaignComposer({ channel }) {
   const router = useRouter();
@@ -20,6 +21,9 @@ export default function CampaignComposer({ channel }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [deliveryFailures, setDeliveryFailures] = useState([]);
+  const [focusAfterInsert, setFocusAfterInsert] = useState(null);
+  const subjectRef = useRef(null);
+  const messageRef = useRef(null);
 
   const loadAudience = useCallback(async () => {
     setLoading(true);
@@ -51,6 +55,16 @@ export default function CampaignComposer({ channel }) {
     loadAudience();
   }, [loadAudience]);
 
+  useEffect(() => {
+    if (!focusAfterInsert) return;
+    const field = focusAfterInsert.target === 'subject' ? subjectRef.current : messageRef.current;
+    if (field) {
+      field.focus();
+      field.setSelectionRange(focusAfterInsert.cursor, focusAfterInsert.cursor);
+    }
+    setFocusAfterInsert(null);
+  }, [focusAfterInsert, message, subject]);
+
   const visibleStudents = activeStudents.filter((student) => {
     const query = studentSearch.trim().toLowerCase();
     return !query || `${student.name} ${student.studentId}`.toLowerCase().includes(query);
@@ -75,6 +89,38 @@ export default function CampaignComposer({ channel }) {
     });
     setNotice('');
     setDeliveryFailures([]);
+  }
+
+  function insertVariable(target, token) {
+    const field = target === 'subject' ? subjectRef.current : messageRef.current;
+    const value = target === 'subject' ? subject : message;
+    const start = field ? field.selectionStart : value.length;
+    const end = field ? field.selectionEnd : value.length;
+    const nextValue = `${value.slice(0, start)}${token}${value.slice(end)}`;
+    setFocusAfterInsert({ target, cursor: start + token.length });
+    if (target === 'subject') setSubject(nextValue);
+    else setMessage(nextValue);
+  }
+
+  function renderVariableButtons(target) {
+    return (
+      <div className="ap-campaign-variables">
+        <p className="ap-muted">Insert a variable; it will be personalized for each student.</p>
+        <div className="ap-campaign-variable-list">
+          {CAMPAIGN_VARIABLES.map(({ token, label }) => (
+            <button
+              key={token}
+              type="button"
+              className="ap-button"
+              aria-label={`Insert ${label} variable`}
+              onClick={() => insertVariable(target, token)}
+            >
+              {token}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   async function sendCampaign(event) {
@@ -233,23 +279,27 @@ export default function CampaignComposer({ channel }) {
               <input
                 id="campaign-subject"
                 className="ap-input"
+                ref={subjectRef}
                 maxLength={160}
                 value={subject}
                 onChange={(event) => setSubject(event.target.value)}
                 required
               />
+              {renderVariableButtons('subject')}
             </>
           )}
           <label htmlFor="campaign-message">Message</label>
           <textarea
             id="campaign-message"
             className="ap-input ap-textarea"
+            ref={messageRef}
             maxLength={isNewsletter ? 10000 : 1500}
             rows={7}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             required
           />
+          {renderVariableButtons('message')}
           {!isNewsletter && <p className="ap-muted">{message.length}/1,500 characters</p>}
           <p className="ap-muted" aria-live="polite">
             {loading

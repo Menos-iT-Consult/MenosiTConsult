@@ -7,6 +7,10 @@ const {
   summarizeStudentNotifications,
 } = require('../../../../../lib/academy-notifications');
 const { selectActiveStudents } = require('../../../../../lib/academy-campaign-audience');
+const {
+  findUnknownCampaignVariables,
+  personalizeCampaignText,
+} = require('../../../../../lib/academy-campaign-variables');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 
 const CHANNELS = new Set(['newsletter', 'sms']);
@@ -119,6 +123,15 @@ export async function POST(request) {
         { status: 400 }
       );
     }
+    const unsupportedVariables = [
+      ...findUnknownCampaignVariables(subject),
+      ...findUnknownCampaignVariables(message),
+    ];
+    if (unsupportedVariables.length) {
+      return NextResponse.json({
+        error: `Unsupported campaign variable${unsupportedVariables.length === 1 ? '' : 's'}: ${Array.from(new Set(unsupportedVariables)).join(', ')}.`,
+      }, { status: 400 });
+    }
 
     const audience = await getAudience(channel, audienceMode, sessionId, selectedStudentIds);
     if (audience.error) {
@@ -127,6 +140,21 @@ export async function POST(request) {
     if (!audience.students.length) {
       return NextResponse.json({ error: 'There are no active students in this audience.' }, { status: 400 });
     }
+    const personalizedMessages = audience.students.map((student) => personalizeCampaignText(message, student));
+    const messageLimit = channel === 'sms' ? 1500 : 10000;
+    if (personalizedMessages.some((text) => !text.trim() || text.length > messageLimit)) {
+      return NextResponse.json({
+        error: channel === 'sms'
+          ? 'The personalized SMS must contain 1 to 1,500 characters for every student in the audience.'
+          : 'The personalized newsletter must contain 1 to 10,000 characters for every student in the audience.',
+      }, { status: 400 });
+    }
+    const personalizedSubjects = audience.students.map((student) => personalizeCampaignText(subject, student));
+    if (channel === 'newsletter' && personalizedSubjects.some((text) => !text.trim() || text.length > 160)) {
+      return NextResponse.json({
+        error: 'The personalized newsletter subject must contain 1 to 160 characters for every student in the audience.',
+      }, { status: 400 });
+    }
 
     const sessionName = audience.sessions.find((session) => session.id === sessionId)?.name;
     const audienceName = audienceMode === 'session'
@@ -134,12 +162,14 @@ export async function POST(request) {
       : audienceMode === 'selected'
         ? 'Selected students'
         : 'All active students';
-    const deliveries = await sendStudentNotifications(audience.students, {
+    const deliveries = await sendStudentNotifications(audience.students, (student) => ({
       type: channel === 'newsletter' ? 'academy_newsletter' : 'academy_sms_campaign',
-      subject: channel === 'newsletter' ? subject : 'MITA Academy SMS campaign',
-      message,
-      emailMessage: message,
-      smsMessage: message,
+      subject: channel === 'newsletter'
+        ? personalizeCampaignText(subject, student)
+        : 'MITA Academy SMS campaign',
+      message: personalizeCampaignText(message, student),
+      emailMessage: personalizeCampaignText(message, student),
+      smsMessage: personalizeCampaignText(message, student),
       channels: [channel === 'newsletter' ? 'email' : 'sms'],
       metadata: {
         audience: audienceMode === 'session'
@@ -148,7 +178,7 @@ export async function POST(request) {
             ? 'selected_students'
             : 'all_active_students',
       },
-    }, {
+    }), {
       portalLog: null,
     });
     const deliveryChannel = channel === 'newsletter' ? 'email' : 'sms';

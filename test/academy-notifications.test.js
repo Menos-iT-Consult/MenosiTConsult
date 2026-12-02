@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   sendStudentNotification,
+  sendStudentNotifications,
   summarizeStudentNotifications,
 } = require('../lib/academy-notifications');
 const { sendAcademyNotificationEmail } = require('../backend/mailer');
@@ -117,6 +118,32 @@ test('email-only campaigns skip SMS and do not create portal notifications', asy
   assert.equal(smsAttempted, false);
   assert.equal(logged.length, 1);
   assert.equal(logged[0].channel, 'email');
+});
+
+test('sends per-student campaign content when given a notification factory', async () => {
+  const messages = [];
+  const students = [
+    { id: 'student-1', firstName: 'Ama', email: 'ama@example.test' },
+    { id: 'student-2', firstName: 'Kojo', email: 'kojo@example.test' },
+  ];
+  await sendStudentNotifications(students, (student) => ({
+    type: 'academy_newsletter',
+    subject: `Hello ${student.firstName}`,
+    message: `Hello ${student.firstName}`,
+    channels: ['email'],
+  }), {
+    emailSender: async ({ to, subject, message }) => {
+      messages.push({ to, subject, message });
+      return { ok: true };
+    },
+    log: async () => {},
+    portalLog: null,
+  });
+
+  assert.deepEqual(messages, [
+    { to: 'ama@example.test', subject: 'Hello Ama', message: 'Hello Ama' },
+    { to: 'kojo@example.test', subject: 'Hello Kojo', message: 'Hello Kojo' },
+  ]);
 });
 
 test('summarizes failed delivery channels explicitly', () => {
