@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const {
   normalizeSupportTicketInput,
   normalizeSupportMessage,
-  normalizePaymentSubmissionInput,
   courseLessonProgress,
   getNextClass,
 } = require('../lib/academy-portal');
@@ -16,22 +15,6 @@ test('support ticket input is trimmed and bounded', () => {
   assert.equal(normalizeSupportTicketInput({ subject: 'Help', message: 'Short' }), null);
   assert.equal(normalizeSupportMessage({ message: ' ok ' }), 'ok');
   assert.equal(normalizeSupportMessage({ message: ' ' }), '');
-});
-
-test('payment reference input only accepts supported methods and valid references', () => {
-  assert.deepEqual(
-    normalizePaymentSubmissionInput({
-      invoiceId: ' invoice-1 ',
-      method: 'Mobile Money',
-      reference: ' TXN-1234 ',
-      note: '  Paid this morning ',
-    }),
-    { invoiceId: 'invoice-1', method: 'Mobile Money', reference: 'TXN-1234', note: 'Paid this morning' }
-  );
-  assert.equal(
-    normalizePaymentSubmissionInput({ invoiceId: 'invoice-1', method: 'Card', reference: '1234' }),
-    null
-  );
 });
 
 test('course progress tracks completed lessons and the next incomplete lesson', () => {

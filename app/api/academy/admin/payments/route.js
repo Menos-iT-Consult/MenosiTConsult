@@ -13,37 +13,18 @@ export async function GET(request) {
     if (status && !['pending', 'approved', 'rejected'].includes(status)) {
       return NextResponse.json({ error: 'Invalid payment review status.' }, { status: 400 });
     }
-    const [submissions, paymentInstructions] = await Promise.all([
+    const [submissions, moolreAttempts] = await Promise.all([
       academy.listAdminPaymentSubmissions(status),
-      academy.getAcademySetting('payment_instructions'),
+      academy.listAdminMoolrePaymentAttempts(),
     ]);
-    return NextResponse.json({
-      submissions,
-      paymentInstructions: typeof paymentInstructions === 'string' ? paymentInstructions : '',
+    return NextResponse.json({ submissions, moolreAttempts }, {
+      headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;
     console.error('Academy admin payment submissions error:', error);
     return NextResponse.json({ error: 'Could not load payment submissions.' }, { status: 500 });
-  }
-}
-
-export async function PATCH(request) {
-  try {
-    const gate = await staffAuth.requireAdministrator(request);
-    if (gate.error) return NextResponse.json({ error: gate.error }, { status: gate.status });
-    const body = await request.json().catch(() => null);
-    if (typeof body?.paymentInstructions !== 'string' || body.paymentInstructions.trim().length > 3000) {
-      return NextResponse.json({ error: 'Payment instructions must be 3,000 characters or fewer.' }, { status: 400 });
-    }
-    await academy.setAcademySetting('payment_instructions', body.paymentInstructions.trim());
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    const noDb = noDbErrorResponse(error);
-    if (noDb) return noDb;
-    console.error('Academy payment instructions update error:', error);
-    return NextResponse.json({ error: 'Could not save payment instructions.' }, { status: 500 });
   }
 }
 

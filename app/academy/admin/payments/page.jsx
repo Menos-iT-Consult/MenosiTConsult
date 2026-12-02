@@ -19,8 +19,7 @@ function amount(value) {
 export default function AcademyPaymentReviewPage() {
   const router = useRouter();
   const [submissions, setSubmissions] = useState([]);
-  const [paymentInstructions, setPaymentInstructions] = useState('');
-  const [instructionsDraft, setInstructionsDraft] = useState('');
+  const [moolreAttempts, setMoolreAttempts] = useState([]);
   const [statusFilter, setStatusFilter] = useState('pending');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState('');
@@ -41,8 +40,7 @@ export default function AcademyPaymentReviewPage() {
       }
       if (!response.ok) throw new Error(result.error || 'Could not load payment submissions.');
       setSubmissions(result.submissions || []);
-      setPaymentInstructions(result.paymentInstructions || '');
-      setInstructionsDraft(result.paymentInstructions || '');
+      setMoolreAttempts(result.moolreAttempts || []);
     } catch (loadError) {
       setError(loadError.message || 'Could not load payment submissions.');
     } finally {
@@ -81,35 +79,12 @@ export default function AcademyPaymentReviewPage() {
     }
   }
 
-  async function savePaymentInstructions(event) {
-    event.preventDefault();
-    setSaving('instructions');
-    setError('');
-    setNotice('');
-    try {
-      const response = await fetch('/api/academy/admin/payments', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ paymentInstructions: instructionsDraft }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not save payment instructions.');
-      setPaymentInstructions(instructionsDraft.trim());
-      setNotice('Student payment instructions were saved.');
-    } catch (saveError) {
-      setError(saveError.message || 'Could not save payment instructions.');
-    } finally {
-      setSaving('');
-    }
-  }
-
   return (
     <main className="ap-main">
       <header className="ap-page-head ap-admin-heading">
         <div>
           <h1>Payment review</h1>
-          <p>Verify student-submitted Mobile Money, bank transfer, and other payment references.</p>
+          <p>Review historical student-submitted payment references. New student payments use Moolre Mobile Money prompts.</p>
         </div>
         <label className="ap-filter-field">Show
           <select className="ap-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
@@ -122,24 +97,42 @@ export default function AcademyPaymentReviewPage() {
       </header>
       {error && <div className="ap-error" role="alert">{error}</div>}
       {notice && <div className="ap-success" role="status">{notice}</div>}
-      <section className="ap-card ap-section">
-        <h2>Student payment instructions</h2>
-        <p className="ap-muted">Tell students where to pay and what details to include. These instructions appear in the student Fees page.</p>
-        <form className="ap-support-reply" onSubmit={savePaymentInstructions}>
-          <label htmlFor="payment-instructions">Instructions</label>
-          <textarea
-            id="payment-instructions"
-            className="ap-input ap-textarea"
-            rows={4}
-            maxLength={3000}
-            value={instructionsDraft}
-            onChange={(event) => setInstructionsDraft(event.target.value)}
-          />
-          <button className="ap-button ap-button-primary" type="submit" disabled={saving === 'instructions'}>
-            {saving === 'instructions' ? 'Saving…' : 'Save instructions'}
-          </button>
-        </form>
-        {!paymentInstructions && <p className="ap-muted">No payment instructions have been configured yet.</p>}
+      <section className="ap-section">
+        <div className="ap-card-heading">
+          <div>
+            <h2>Moolre Mobile Money activity</h2>
+            <p className="ap-muted">Recent direct payment requests and confirmed transactions.</p>
+          </div>
+        </div>
+        {loading ? <p>Loading Moolre activity…</p> : moolreAttempts.length ? (
+          <div className="ap-stack">
+            {moolreAttempts.map((attempt) => (
+              <article className="ap-card" key={attempt.id}>
+                <div className="ap-card-heading">
+                  <div>
+                    <h3>{attempt.invoice_title || 'Academy fee'} · {amount(attempt.amount)}</h3>
+                    <p className="ap-muted">
+                      {attempt.first_name} {attempt.last_name} · {attempt.student_number} · {attempt.email}
+                    </p>
+                  </div>
+                  <span className={`ap-chip ${attempt.status === 'succeeded' ? 'ap-chip-active' : attempt.status === 'failed' ? 'ap-chip-pending' : 'ap-chip-neutral'}`}>
+                    {attempt.status === 'otp_required' ? 'Verification needed' : attempt.status}
+                  </span>
+                </div>
+                <dl className="ap-defs">
+                  <div className="ap-def"><dt>Network</dt><dd>{attempt.payer_network || attempt.network}</dd></div>
+                  <div className="ap-def"><dt>MITA reference</dt><dd>{attempt.external_ref}</dd></div>
+                  {attempt.transaction_id && <div className="ap-def"><dt>Moolre transaction</dt><dd>{attempt.transaction_id}</dd></div>}
+                  {attempt.third_party_reference && <div className="ap-def"><dt>Network reference</dt><dd>{attempt.third_party_reference}</dd></div>}
+                  {attempt.payer_name && <div className="ap-def"><dt>Payer name</dt><dd>{attempt.payer_name}</dd></div>}
+                  <div className="ap-def"><dt>Started</dt><dd>{displayDate(attempt.created_at)}</dd></div>
+                  {attempt.completed_at && <div className="ap-def"><dt>Completed</dt><dd>{displayDate(attempt.completed_at)}</dd></div>}
+                  {attempt.failure_reason && <div className="ap-def"><dt>Note</dt><dd>{attempt.failure_reason}</dd></div>}
+                </dl>
+              </article>
+            ))}
+          </div>
+        ) : <div className="ap-card ap-empty"><p>No Moolre payment requests yet.</p></div>}
       </section>
       {loading ? <p>Loading payment submissions…</p> : submissions.length ? (
         <div className="ap-stack">

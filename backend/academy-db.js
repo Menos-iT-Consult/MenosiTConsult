@@ -8,6 +8,11 @@ const ensureAcademySchema = require('./academy-schema');
 const { getAcademyDatabaseConfigError } = require('../lib/academy-db-config');
 const { isInstructorInvitationRedeemable } = require('../lib/academy-invitations');
 const { calculateGradeTotal } = require('../lib/academy-grades');
+const {
+  decimalToMinorUnits,
+  normalizeMoolreNetwork,
+  validateMoolreSuccess,
+} = require('../lib/academy-moolre');
 const academyBootstrapContext = new AsyncLocalStorage();
 let Pool;
 let lastLoginRateLimitCleanup = 0;
@@ -3311,7 +3316,7 @@ async function deleteInvoice(id) {
 }
 
 async function listStudentPayments(studentId) {
-  const [submissions, payments] = await Promise.all([
+  const [submissions, payments, moolreAttempts] = await Promise.all([
     q(
       `SELECT submission.*, invoice.title AS invoice_title,
               invoice.amount AS invoice_amount, invoice.due_date
@@ -3324,6 +3329,8 @@ async function listStudentPayments(studentId) {
     q(
       `SELECT payment.id, payment.invoice_id, payment.amount, payment.method,
               payment.reference, payment.note, payment.paid_at,
+              payment.provider_transaction_id, payment.payer_name,
+              payment.payer_network, payment.third_party_reference,
               invoice.title AS invoice_title
          FROM academy_payments payment
          JOIN academy_invoices invoice ON invoice.id = payment.invoice_id
@@ -3331,24 +3338,251 @@ async function listStudentPayments(studentId) {
         ORDER BY payment.paid_at DESC`,
       [studentId]
     ),
+    q(
+      `SELECT attempt.id, attempt.invoice_id, attempt.external_ref,
+              attempt.amount, attempt.network, attempt.status,
+              attempt.failure_reason, attempt.created_at, attempt.updated_at,
+              attempt.completed_at, invoice.title AS invoice_title
+         FROM academy_moolre_payment_attempts attempt
+         JOIN academy_invoices invoice ON invoice.id = attempt.invoice_id
+        WHERE attempt.student_id = $1
+        ORDER BY attempt.created_at DESC
+        LIMIT 50`,
+      [studentId]
+    ),
   ]);
   return {
     submissions: submissions.rows,
     payments: payments.rows,
+    moolreAttempts: moolreAttempts.rows,
   };
 }
 
-async function createStudentPaymentSubmission(studentId, { invoiceId, method, reference, note }) {
+async function listAdminMoolrePaymentAttempts() {
   const { rows } = await q(
-    `INSERT INTO academy_payment_submissions
-      (id, student_id, invoice_id, method, reference, note)
-     SELECT $1, invoice.student_id, invoice.id, $3, $4, $5
-       FROM academy_invoices invoice
-      WHERE invoice.id = $2 AND invoice.student_id = $6 AND invoice.paid = false
-     RETURNING *`,
-    [newId('acps'), invoiceId, method, reference, note || '', studentId]
+    `SELECT attempt.id, attempt.external_ref, attempt.amount, attempt.network,
+            attempt.status, attempt.transaction_id, attempt.third_party_reference,
+            attempt.payer_name, attempt.payer_network, attempt.failure_reason,
+            attempt.created_at, attempt.completed_at,
+            invoice.title AS invoice_title,
+            student.student_id AS student_number,
+            student.first_name, student.last_name, student.email
+       FROM academy_moolre_payment_attempts attempt
+       JOIN academy_invoices invoice ON invoice.id = attempt.invoice_id
+       JOIN academy_students student ON student.id = attempt.student_id
+      ORDER BY attempt.created_at DESC
+      LIMIT 100`
+  );
+  return rows;
+}
+
+async function getStudentMoolrePaymentAttempt(studentId, attemptId) {
+  const { rows } = await q(
+    `SELECT attempt.*, invoice.title AS invoice_title
+       FROM academy_moolre_payment_attempts attempt
+       JOIN academy_invoices invoice ON invoice.id = attempt.invoice_id
+      WHERE attempt.student_id = $1 AND attempt.id = $2`,
+    [studentId, attemptId]
   );
   return rows[0] || null;
+}
+
+async function createMoolrePaymentAttempt(studentId, invoiceId, { externalRef, amount, payer, network }) {
+  return transaction(async (client) => {
+    const { rows: invoices } = await client.query(
+      `SELECT id, student_id, amount, paid
+         FROM academy_invoices
+        WHERE id = $1 AND student_id = $2
+        FOR UPDATE`,
+      [invoiceId, studentId]
+    );
+    const invoice = invoices[0];
+    if (!invoice || invoice.paid) return { error: 'invoice_unavailable' };
+    const invoiceMinorUnits = decimalToMinorUnits(invoice.amount);
+    if (invoiceMinorUnits === null || invoiceMinorUnits <= 0 ||
+        invoiceMinorUnits !== decimalToMinorUnits(amount)) {
+      return { error: 'invoice_amount_invalid' };
+    }
+
+    const { rows: activeAttempts } = await client.query(
+      `SELECT * FROM academy_moolre_payment_attempts
+        WHERE invoice_id = $1 AND status IN ('initiating', 'otp_required', 'pending')
+        ORDER BY created_at DESC
+        LIMIT 1
+        FOR UPDATE`,
+      [invoiceId]
+    );
+    if (activeAttempts[0]) {
+      return { attempt: activeAttempts[0], created: false };
+    }
+    const { rows: completedAttempts } = await client.query(
+      `SELECT * FROM academy_moolre_payment_attempts
+        WHERE invoice_id = $1 AND status = 'succeeded'
+        ORDER BY completed_at DESC
+        LIMIT 1
+        FOR UPDATE`,
+      [invoiceId]
+    );
+    if (completedAttempts[0]) return { error: 'payment_already_received' };
+
+    const { rows } = await client.query(
+      `INSERT INTO academy_moolre_payment_attempts
+        (id, student_id, invoice_id, external_ref, amount, payer, network, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'initiating')
+       RETURNING *`,
+      [newId('acmp'), studentId, invoiceId, externalRef, amount, payer, network]
+    );
+    return { attempt: rows[0], created: true };
+  });
+}
+
+async function updateMoolrePaymentAttempt(externalRef, { status, requestId = null, failureReason = null }) {
+  if (!['initiating', 'otp_required', 'pending', 'failed'].includes(status)) {
+    throw new Error('Invalid Moolre payment attempt status.');
+  }
+  const { rows } = await q(
+    `UPDATE academy_moolre_payment_attempts
+        SET status = CASE
+              WHEN status IN ('succeeded', 'failed') AND $2 NOT IN ('succeeded', 'failed') THEN status
+              ELSE $2
+            END,
+            request_id = CASE
+              WHEN status IN ('succeeded', 'failed') THEN request_id
+              ELSE COALESCE($3, request_id)
+            END,
+            failure_reason = CASE
+              WHEN status IN ('succeeded', 'failed') THEN failure_reason
+              ELSE $4
+            END,
+            updated_at = now(),
+            completed_at = CASE
+              WHEN status IN ('succeeded', 'failed') THEN completed_at
+              WHEN $2 = 'failed' THEN now()
+              ELSE completed_at
+            END
+      WHERE external_ref = $1
+      RETURNING *`,
+    [externalRef, status, requestId, failureReason]
+  );
+  return rows[0] || null;
+}
+
+async function processMoolrePaymentOutcome({ eventId, externalRef, outcome, data, message = '' }) {
+  return transaction(async (client) => {
+    const normalizedEventId = typeof eventId === 'string' && eventId.length <= 128
+      ? eventId.trim()
+      : '';
+    if (normalizedEventId) {
+      const { rows: insertedEvents } = await client.query(
+        `INSERT INTO academy_moolre_callback_events (event_id)
+         VALUES ($1) ON CONFLICT (event_id) DO NOTHING RETURNING event_id`,
+        [normalizedEventId]
+      );
+      if (!insertedEvents.length) return { result: 'duplicate' };
+    }
+
+    const { rows: attempts } = await client.query(
+      `SELECT * FROM academy_moolre_payment_attempts
+        WHERE external_ref = $1
+        FOR UPDATE`,
+      [externalRef]
+    );
+    const attempt = attempts[0];
+    if (!attempt) return { result: 'unknown_attempt' };
+    if (outcome === 'pending') return { result: 'pending', attempt };
+    if (attempt.status === 'succeeded') return { result: 'already_succeeded', attempt };
+
+    if (outcome === 'failed') {
+      const { rows } = await client.query(
+        `UPDATE academy_moolre_payment_attempts
+            SET status = 'failed',
+                failure_reason = $2,
+                updated_at = now(),
+                completed_at = now()
+          WHERE id = $1
+          RETURNING *`,
+        [attempt.id, String(data?.reason || message || 'Moolre reported that the payment failed.').slice(0, 1000)]
+      );
+      return { result: 'failed', attempt: rows[0] };
+    }
+    if (outcome !== 'succeeded') return { result: 'invalid_outcome' };
+
+    const validation = validateMoolreSuccess(attempt, data);
+    if (!validation.valid) {
+      const { rows } = await client.query(
+        `UPDATE academy_moolre_payment_attempts
+            SET failure_reason = 'Moolre reported a payment, but its transaction details could not be verified. Contact Academy support.',
+                updated_at = now()
+          WHERE id = $1
+          RETURNING *`,
+        [attempt.id]
+      );
+      return { result: 'transaction_mismatch', reason: validation.reason, attempt: rows[0] };
+    }
+    const { transactionId, network: reportedNetwork } = validation;
+
+    const { rows: invoices } = await client.query(
+      `SELECT id, amount, paid
+         FROM academy_invoices
+        WHERE id = $1 AND student_id = $2
+        FOR UPDATE`,
+      [attempt.invoice_id, attempt.student_id]
+    );
+    const invoice = invoices[0];
+    if (!invoice) return { result: 'invoice_missing', attempt };
+
+    await client.query(
+      `INSERT INTO academy_payments
+        (id, student_id, invoice_id, amount, method, reference, note,
+         provider_transaction_id, payer_name, payer_network, third_party_reference)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [
+        newId('acpy'), attempt.student_id, attempt.invoice_id, attempt.amount,
+        `Mobile Money (Moolre ${attempt.network})`, attempt.external_ref,
+        'Collected by Moolre direct Mobile Money prompt.',
+        transactionId,
+        typeof data.payername === 'string' ? data.payername.slice(0, 200) : null,
+        reportedNetwork,
+        typeof data.thirdpartyref === 'string' ? data.thirdpartyref.slice(0, 200) : null,
+      ]
+    );
+    const invoiceAmountMatches = decimalToMinorUnits(invoice.amount) === expectedAmount;
+    if (!invoice.paid && invoiceAmountMatches) {
+      await client.query(
+        `UPDATE academy_invoices SET paid = true, status = 'paid' WHERE id = $1`,
+        [invoice.id]
+      );
+    }
+    const { rows: updatedAttempts } = await client.query(
+      `UPDATE academy_moolre_payment_attempts
+          SET status = 'succeeded',
+              transaction_id = $2,
+              third_party_reference = $3,
+              payer_name = $4,
+              payer_network = $5,
+              failure_reason = CASE
+                WHEN $6 THEN NULL
+                ELSE 'Payment was received, but the invoice amount changed. Contact Academy support for reconciliation.'
+              END,
+              updated_at = now(),
+              completed_at = now()
+        WHERE id = $1
+        RETURNING *`,
+      [
+        attempt.id, transactionId,
+        typeof data.thirdpartyref === 'string' ? data.thirdpartyref.slice(0, 200) : null,
+        typeof data.payername === 'string' ? data.payername.slice(0, 200) : null,
+        reportedNetwork,
+        invoiceAmountMatches,
+      ]
+    );
+    return {
+      result: 'succeeded',
+      attempt: updatedAttempts[0],
+      invoicePaid: Boolean(invoice.paid || invoiceAmountMatches),
+      invoiceAmountChanged: !invoiceAmountMatches,
+    };
+  });
 }
 
 async function listAdminPaymentSubmissions(status = 'pending') {
@@ -3425,7 +3659,9 @@ async function reviewStudentPaymentSubmission(id, reviewerId, { approve, reviewN
 async function getStudentPaymentReceipt(studentId, paymentId) {
   const { rows } = await q(
     `SELECT payment.id, payment.amount, payment.method, payment.reference,
-            payment.note, payment.paid_at, invoice.title AS invoice_title,
+            payment.note, payment.paid_at, payment.provider_transaction_id,
+            payment.payer_name, payment.payer_network, payment.third_party_reference,
+            invoice.title AS invoice_title,
             invoice.session_id, session.name AS session_name,
             student.student_id AS student_number, student.first_name,
             student.middle_name, student.last_name, student.email,
@@ -4109,7 +4345,10 @@ module.exports = {
   listExams, getExam, createExam, updateExam, deleteExam,
   // invoices
   listInvoices, getInvoice, createInvoice, updateInvoice, deleteInvoice,
-  listStudentPayments, createStudentPaymentSubmission,
+  listStudentPayments,
+  listAdminMoolrePaymentAttempts,
+  getStudentMoolrePaymentAttempt, createMoolrePaymentAttempt,
+  updateMoolrePaymentAttempt, processMoolrePaymentOutcome,
   listAdminPaymentSubmissions, reviewStudentPaymentSubmission, getStudentPaymentReceipt,
   // notifications
   logNotification, listNotifications, getNotificationStatuses,

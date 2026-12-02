@@ -221,6 +221,39 @@ async function ensureAcademySchema(query) {
     paid_at timestamptz DEFAULT now(),
     recorded_by text
   );`);
+  await query(`ALTER TABLE academy_payments
+    ADD COLUMN IF NOT EXISTS provider_transaction_id text,
+    ADD COLUMN IF NOT EXISTS payer_name text,
+    ADD COLUMN IF NOT EXISTS payer_network text,
+    ADD COLUMN IF NOT EXISTS third_party_reference text;`);
+  await query(`CREATE TABLE IF NOT EXISTS academy_moolre_payment_attempts (
+    id text PRIMARY KEY,
+    student_id text NOT NULL,
+    invoice_id text NOT NULL,
+    external_ref text NOT NULL UNIQUE,
+    amount numeric NOT NULL,
+    payer text NOT NULL,
+    network text NOT NULL,
+    status text NOT NULL DEFAULT 'initiating',
+    request_id text,
+    transaction_id text,
+    third_party_reference text,
+    payer_name text,
+    payer_network text,
+    failure_reason text,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(),
+    completed_at timestamptz
+  );`);
+  await query(`CREATE UNIQUE INDEX IF NOT EXISTS academy_moolre_one_active_attempt_per_invoice
+    ON academy_moolre_payment_attempts (invoice_id)
+    WHERE status IN ('initiating', 'otp_required', 'pending');`);
+  await query(`CREATE INDEX IF NOT EXISTS academy_moolre_attempts_student_created
+    ON academy_moolre_payment_attempts (student_id, created_at DESC);`);
+  await query(`CREATE TABLE IF NOT EXISTS academy_moolre_callback_events (
+    event_id text PRIMARY KEY,
+    received_at timestamptz DEFAULT now()
+  );`);
   await query(`CREATE TABLE IF NOT EXISTS academy_staff (
     id text PRIMARY KEY,
     name text, email text UNIQUE,

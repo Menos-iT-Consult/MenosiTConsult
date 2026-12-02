@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -18,23 +18,61 @@ function amount(value) {
   }).format(Number(value) || 0);
 }
 
-export default function StudentPaymentCenter({ invoices }) {
+function maskPhone(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length >= 4 ? `•••• ${digits.slice(-4)}` : '';
+}
+
+function isGhanaPhone(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return /^0\d{9}$/.test(digits) || /^233\d{9}$/.test(digits) || /^\d{9}$/.test(digits);
+}
+
+function attemptStatusLabel(status) {
+  if (status === 'otp_required') return 'Verification needed';
+  if (status === 'initiating') return 'Starting';
+  if (status === 'pending') return 'Awaiting approval';
+  if (status === 'succeeded') return 'Payment received';
+  if (status === 'failed') return 'Failed';
+  return status || 'Unknown';
+}
+
+function attemptStatusClass(status) {
+  if (status === 'succeeded') return 'ap-chip-active';
+  if (status === 'failed') return 'ap-chip-pending';
+  return 'ap-chip-neutral';
+}
+
+function invoiceSnapshot(invoices) {
+  return JSON.stringify(invoices.map((invoice) => [
+    invoice.id, invoice.amount, invoice.paid, invoice.status,
+    invoice.due_date, invoice.title, invoice.session_name,
+  ]));
+}
+
+export default function StudentPaymentCenter({ invoices, student, onInvoiceChange }) {
   const router = useRouter();
+  const invoiceStateRef = useRef(invoices);
+  const onInvoiceChangeRef = useRef(onInvoiceChange);
   const [submissions, setSubmissions] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [paymentInstructions, setPaymentInstructions] = useState('');
+  const [moolreAttempts, setMoolreAttempts] = useState([]);
   const [invoiceId, setInvoiceId] = useState('');
-  const [method, setMethod] = useState('Mobile Money');
-  const [reference, setReference] = useState('');
-  const [note, setNote] = useState('');
+  const [network, setNetwork] = useState('MTN');
+  const [otpCodes, setOtpCodes] = useState({});
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  useEffect(() => { invoiceStateRef.current = invoices; }, [invoices]);
+  useEffect(() => { onInvoiceChangeRef.current = onInvoiceChange; }, [onInvoiceChange]);
+
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const response = await fetch('/api/academy/student/payments', { credentials: 'include' });
       const result = await response.json();
@@ -43,31 +81,45 @@ export default function StudentPaymentCenter({ invoices }) {
         return;
       }
       if (!response.ok) throw new Error(result.error || 'Could not load payment history.');
+      if (Array.isArray(result.invoices)) {
+        const changed = invoiceSnapshot(invoiceStateRef.current) !== invoiceSnapshot(result.invoices);
+        invoiceStateRef.current = result.invoices;
+        if (changed) onInvoiceChangeRef.current?.();
+      }
       setSubmissions(result.submissions || []);
       setPayments(result.payments || []);
-      setPaymentInstructions(result.paymentInstructions || '');
+      setMoolreAttempts(result.moolreAttempts || []);
     } catch (loadError) {
       setError(loadError.message || 'Could not load payment history.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [router]);
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    if (!moolreAttempts.some((attempt) => ['initiating', 'pending'].includes(attempt.status))) return undefined;
+    const timer = setInterval(() => load(true), 10000);
+    return () => clearInterval(timer);
+  }, [load, moolreAttempts]);
+
+  const activeInvoiceIds = new Set(moolreAttempts
+    .filter((attempt) => ['initiating', 'otp_required', 'pending', 'succeeded'].includes(attempt.status))
+    .map((attempt) => attempt.invoice_id));
   const awaitingInvoiceIds = new Set(submissions
     .filter((submission) => submission.status === 'pending')
     .map((submission) => submission.invoice_id));
   const payableInvoices = invoices.filter((invoice) =>
-    !invoice.paid && !awaitingInvoiceIds.has(invoice.id)
+    !invoice.paid && !activeInvoiceIds.has(invoice.id) && !awaitingInvoiceIds.has(invoice.id)
   );
   const selectedInvoiceId = payableInvoices.some((invoice) => invoice.id === invoiceId)
     ? invoiceId
     : payableInvoices[0]?.id || '';
 
-  async function submitPayment(event) {
+  async function startPayment(event) {
     event.preventDefault();
-    setSaving(true);
+    setSaving('start');
     setError('');
     setNotice('');
     try {
@@ -75,44 +127,65 @@ export default function StudentPaymentCenter({ invoices }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ invoiceId: selectedInvoiceId, method, reference, note }),
+        body: JSON.stringify({ invoiceId: selectedInvoiceId, network }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not submit payment for review.');
-      setSubmissions((current) => [result.submission, ...current]);
-      setReference('');
-      setNote('');
-      setNotice('Payment reference submitted. The Academy will verify it and update your invoice.');
-    } catch (submitError) {
-      setError(submitError.message || 'Could not submit payment for review.');
+      if (!response.ok && response.status !== 202) {
+        if (result.attempt) await load(true);
+        throw new Error(result.error || 'Could not start the Mobile Money payment.');
+      }
+      setNotice(result.message || 'Check your phone for the Mobile Money prompt.');
+      await load(true);
+    } catch (startError) {
+      setError(startError.message || 'Could not start the Mobile Money payment.');
     } finally {
-      setSaving(false);
+      setSaving('');
     }
   }
+
+  async function submitOtp(event, attempt) {
+    event.preventDefault();
+    setSaving(attempt.id);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/academy/student/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          attemptId: attempt.id,
+          otpCode: otpCodes[attempt.id] || '',
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not verify the code.');
+      setOtpCodes((current) => ({ ...current, [attempt.id]: '' }));
+      setNotice(result.message || 'Approve the Mobile Money prompt on your phone.');
+      await load(true);
+    } catch (otpError) {
+      setError(otpError.message || 'Could not verify the code.');
+      await load(true);
+    } finally {
+      setSaving('');
+    }
+  }
+
+  const activeSubmissions = submissions.filter((submission) => submission.status === 'pending');
+  const hasGhanaPhone = isGhanaPhone(student?.phone);
 
   return (
     <section className="ap-section">
       <div className="ap-card">
-        <h2>Submit a payment reference</h2>
-        {paymentInstructions ? (
-          <div className="ap-payment-instructions">
-            <strong>Official payment instructions</strong>
-            <p>{paymentInstructions}</p>
-          </div>
-        ) : (
-          <div className="ap-notice">
-            <strong>Payment instructions are not available yet.</strong>
-            <p>Contact the <Link href="/academy/support">Academy help desk</Link> before making a payment.</p>
-          </div>
-        )}
+        <h2>Pay an invoice</h2>
         <p className="ap-muted">
-          After following the instructions above, submit your transaction reference here.
-          An administrator will verify it before the invoice is marked paid.
+          Moolre will send a payment prompt to {hasGhanaPhone ? maskPhone(student?.phone) : 'the Ghanaian Mobile Money number on your profile'}.
+          Approve it on your phone; the invoice is marked paid only after Moolre confirms the transaction.
         </p>
         {error && <div className="ap-error" role="alert">{error}</div>}
         {notice && <div className="ap-success" role="status">{notice}</div>}
         {payableInvoices.length ? (
-          <form className="ap-form-grid ap-payment-form" onSubmit={submitPayment}>
+          <form className="ap-form-grid ap-payment-form" onSubmit={startPayment}>
             <label>Invoice
               <select
                 className="ap-select"
@@ -127,65 +200,93 @@ export default function StudentPaymentCenter({ invoices }) {
                 ))}
               </select>
             </label>
-            <label>Payment method
-              <select className="ap-select" value={method} onChange={(event) => setMethod(event.target.value)}>
-                <option>Mobile Money</option>
-                <option>Bank transfer</option>
-                <option>Cash</option>
-                <option>Other</option>
+            <label>Mobile Money network
+              <select className="ap-select" value={network} onChange={(event) => setNetwork(event.target.value)}>
+                <option value="MTN">MTN Mobile Money</option>
+                <option value="TELECEL">Telecel Cash</option>
+                <option value="AT">AT Money</option>
               </select>
             </label>
-            <label>Transaction reference
-              <input
-                className="ap-input"
-                value={reference}
-                onChange={(event) => setReference(event.target.value)}
-                minLength={4}
-                maxLength={120}
-                required
-              />
-            </label>
-            <label>Note (optional)
-              <input
-                className="ap-input"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                maxLength={1000}
-              />
-            </label>
-            <button className="ap-button ap-button-primary" type="submit" disabled={saving}>
-              {saving ? 'Submitting…' : 'Submit for verification'}
+            {!hasGhanaPhone && (
+              <p className="ap-notice">
+                Add a valid Ghanaian Mobile Money number to your <Link href="/academy/profile">Academy profile</Link> before paying.
+              </p>
+            )}
+            <button
+              className="ap-button ap-button-primary"
+              type="submit"
+              disabled={saving === 'start' || !hasGhanaPhone}
+            >
+              {saving === 'start' ? 'Starting prompt…' : 'Pay with Mobile Money'}
             </button>
           </form>
         ) : (
           <p className="ap-muted">
             {invoices.some((invoice) => !invoice.paid)
-              ? 'Your payment submission is awaiting review.'
-              : 'There are no unpaid invoices to submit.'}
+              ? 'A payment request or earlier payment submission is already awaiting confirmation.'
+              : 'There are no unpaid invoices to pay.'}
           </p>
         )}
       </div>
 
       <div className="ap-grid-2 ap-payment-history">
         <section>
-          <h2>Payment verification</h2>
-          {loading ? <p>Loading payment history…</p> : submissions.length ? (
+          <h2>Mobile Money requests</h2>
+          {loading ? <p>Loading payment history…</p> : moolreAttempts.length ? (
             <div className="ap-stack">
-              {submissions.map((submission) => (
-                <article className="ap-card ap-payment-row" key={submission.id}>
+              {moolreAttempts.map((attempt) => (
+                <article className="ap-card ap-payment-row" key={attempt.id}>
                   <div className="ap-card-heading">
-                    <strong>{submission.invoice_title || 'Academy fee'}</strong>
-                    <span className={`ap-chip ${submission.status === 'approved' ? 'ap-chip-active' : submission.status === 'rejected' ? 'ap-chip-pending' : 'ap-chip-neutral'}`}>
-                      {submission.status}
+                    <strong>{attempt.invoice_title || 'Academy fee'} · {amount(attempt.amount)}</strong>
+                    <span className={`ap-chip ${attemptStatusClass(attempt.status)}`}>
+                      {attemptStatusLabel(attempt.status)}
                     </span>
                   </div>
-                  <p>{submission.method} · Ref: {submission.reference}</p>
-                  <small>Submitted {displayDate(submission.submitted_at)}</small>
-                  {submission.review_note && <p className="ap-muted">Admin note: {submission.review_note}</p>}
+                  <p>{attempt.network} · Ref: {attempt.external_ref}</p>
+                  <small>Started {displayDate(attempt.created_at)}</small>
+                  {attempt.status === 'otp_required' && (
+                    <form className="ap-form-grid" onSubmit={(event) => submitOtp(event, attempt)}>
+                      <label htmlFor={`moolre-otp-${attempt.id}`}>SMS verification code</label>
+                      <input
+                        id={`moolre-otp-${attempt.id}`}
+                        className="ap-input"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{1,12}"
+                        maxLength={12}
+                        value={otpCodes[attempt.id] || ''}
+                        onChange={(event) => setOtpCodes((current) => ({
+                          ...current,
+                          [attempt.id]: event.target.value.replace(/\D/g, '').slice(0, 12),
+                        }))}
+                        required
+                      />
+                      <button className="ap-button ap-button-primary" type="submit" disabled={saving === attempt.id}>
+                        {saving === attempt.id ? 'Verifying…' : 'Verify and continue'}
+                      </button>
+                    </form>
+                  )}
+                  {attempt.status === 'pending' && (
+                    <p className="ap-muted">
+                      Approve the prompt on your phone. This status refreshes automatically. If no prompt or confirmation arrives, contact <Link href="/academy/support">Academy support</Link> before trying again.
+                    </p>
+                  )}
+                  {attempt.failure_reason && (
+                    <p className="ap-muted">
+                      {attempt.failure_reason}
+                      {attempt.status === 'succeeded' && <> <Link href="/academy/support">Contact Academy support</Link> before making another payment.</>}
+                    </p>
+                  )}
                 </article>
               ))}
             </div>
-          ) : !loading ? <p className="ap-muted">No payment references submitted.</p> : null}
+          ) : !loading ? <p className="ap-muted">No Mobile Money requests yet.</p> : null}
+          {activeSubmissions.length > 0 && (
+            <p className="ap-muted">
+              An earlier payment reference is awaiting review. <Link href="/academy/support">Contact Academy support</Link> if it needs to be resolved.
+            </p>
+          )}
         </section>
         <section>
           <h2>Verified receipts</h2>
@@ -195,6 +296,7 @@ export default function StudentPaymentCenter({ invoices }) {
                 <article className="ap-card ap-payment-row" key={payment.id}>
                   <strong>{payment.invoice_title || 'Academy fee'} · {amount(payment.amount)}</strong>
                   <p>{payment.method} · {displayDate(payment.paid_at)}</p>
+                  {payment.provider_transaction_id && <small>Moolre transaction: {payment.provider_transaction_id}</small>}
                   <a
                     className="ap-resource-link"
                     href={`/api/academy/student/payments/${encodeURIComponent(payment.id)}/receipt`}
@@ -207,6 +309,28 @@ export default function StudentPaymentCenter({ invoices }) {
           ) : <p className="ap-muted">Verified payments and receipts will appear here.</p>}
         </section>
       </div>
+
+      {submissions.length > 0 && (
+        <section className="ap-section">
+          <h2>Earlier payment references</h2>
+          <p className="ap-muted">These are historical submissions from before direct Mobile Money prompts were enabled.</p>
+          <div className="ap-stack">
+            {submissions.map((submission) => (
+              <article className="ap-card ap-payment-row" key={submission.id}>
+                <div className="ap-card-heading">
+                  <strong>{submission.invoice_title || 'Academy fee'}</strong>
+                  <span className={`ap-chip ${submission.status === 'approved' ? 'ap-chip-active' : submission.status === 'rejected' ? 'ap-chip-pending' : 'ap-chip-neutral'}`}>
+                    {submission.status}
+                  </span>
+                </div>
+                <p>{submission.method} · Ref: {submission.reference}</p>
+                <small>Submitted {displayDate(submission.submitted_at)}</small>
+                {submission.review_note && <p className="ap-muted">Admin note: {submission.review_note}</p>}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   );
 }

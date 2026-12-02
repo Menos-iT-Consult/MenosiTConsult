@@ -46,6 +46,14 @@ export async function GET(request, { params }) {
       ['Amount received', `GHS ${Number(payment.amount).toFixed(2)}`],
       ['Payment method', payment.method],
       ['Transaction reference', payment.reference],
+      ...(payment.provider_transaction_id
+        ? [['Moolre transaction ID', payment.provider_transaction_id]]
+        : []),
+      ...(payment.payer_network ? [['Payer network', payment.payer_network]] : []),
+      ...(payment.payer_name ? [['Payer name', payment.payer_name]] : []),
+      ...(payment.third_party_reference
+        ? [['Network transaction reference', payment.third_party_reference]]
+        : []),
       ['Date received', new Date(payment.paid_at).toLocaleString()],
     ];
     let y = 680;

@@ -38,6 +38,7 @@ export async function GET(request) {
         firstName: student.firstName,
         lastName: student.lastName,
         email: student.email,
+        phone: student.phone || '',
         mustChangePassword: student.mustChangePassword,
         programId: student.programId,
         programName: program?.name || '',

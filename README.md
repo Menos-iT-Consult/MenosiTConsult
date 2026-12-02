@@ -83,6 +83,10 @@ node server.js    # API only, on PORT (default 3000)
 | `ACADEMY_SMTP_FROM` | optional | Visible From address for Academy email; defaults to `academy@menositconsult.com` |
 | `ACADEMY_MNOTIFY_API_KEY` | for Academy SMS | Private API key for the Academy's mNotify SMS integration |
 | `ACADEMY_MNOTIFY_SENDER` | for Academy SMS | mNotify-approved sender ID, up to 11 characters |
+| `ACADEMY_MOOLRE_ENV` | optional | Moolre environment: `sandbox` (default) or `live` |
+| `ACADEMY_MOOLRE_API_USER` / `ACADEMY_MOOLRE_API_PUBKEY` | for Academy fee payments | Moolre API credentials; keep server-side only |
+| `ACADEMY_MOOLRE_ACCOUNT_NUMBER` | for Academy fee payments | Destination Moolre wallet account number |
+| `ACADEMY_MOOLRE_WALLET_SECRET` | for Academy fee payments | Moolre wallet callback-signing secret; keep server-side only |
 | `SITE_URL` | optional | Main website base URL used in main-site emails; defaults to `https://menositconsult.com` |
 | `ACADEMY_SITE_URL` | optional | Academy base URL used in Academy application, admission, instructor invitation, and certificate verification links; defaults to `https://academy.menositconsult.com` |
 | `GOOGLE_SITE_VERIFICATION` | optional | Google Search Console HTML verification token for `menositconsult.com`; omit when using DNS verification |
@@ -118,6 +122,20 @@ node server.js    # API only, on PORT (default 3000)
 > reputation, recipient consent, and message quality also matter.
 > The Academy database starts fresh; existing Academy records in the main
 > database are left untouched and are not copied.
+
+Academy fee payments use a direct Moolre Mobile Money prompt (MTN, Telecel
+Cash, or AT Money); students approve the prompt on their saved Ghanaian number.
+Configure the Moolre wallet callback URL as
+`https://academy.menositconsult.com/api/academy/payments/moolre/callback` (or
+the corresponding URL for your `ACADEMY_SITE_URL`). The endpoint verifies
+Moolre's signed raw callback and records a payment only after a successful
+confirmation. Start with `ACADEMY_MOOLRE_ENV=sandbox`; use `live` only with
+production API credentials. Do not expose Moolre credentials to browser code
+or commit their values. New manual reference submissions are disabled;
+historical submissions remain available for administrator review. Enable API
+access on the wallet and configure its callback URL in Moolre. See the
+[Moolre payment API](https://docs.moolre.com/api/payments/initiate) and
+[callback signature guide](https://docs.moolre.com/guides/webhooks-and-callbacks).
 
 After deploying, verify both site properties in Google Search Console (DNS
 verification is preferred when available) and submit

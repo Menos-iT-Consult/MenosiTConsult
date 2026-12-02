@@ -93,7 +93,7 @@ export default function StudentFeesPage() {
         </article>
       </section>
 
-      <StudentPaymentCenter invoices={invoices} />
+      <StudentPaymentCenter invoices={invoices} student={data.student} onInvoiceChange={reload} />
 
       <section className="ap-section">
         <div className="ap-card-heading">
