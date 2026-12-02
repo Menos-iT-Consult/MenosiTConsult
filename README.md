@@ -96,9 +96,14 @@ node server.js    # API only, on PORT (default 3000)
 | `ACADEMY_R2_PUBLIC_BASE` | optional | Public base URL for Academy media in its separate bucket |
 | `ACADEMY_CERTIFICATE_R2_BUCKET` | for Academy certificates, course files, and student photos | Dedicated private R2 bucket for certificate PDFs, instructor-uploaded course materials, and student passport photos; must differ from both media buckets and must not have public access enabled |
 | `RECIPIENT_EMAIL` | for email | Where contact-form enquiries are delivered |
-| `ADMIN_PASSWORD` | for first boot | Seeded into the `admin` table |
-| `ACADEMY_ADMIN_EMAIL` / `ACADEMY_ADMIN_PASSWORD` | before first Academy request | Credentials for the first Academy administrator, seeded only when no Academy staff accounts exist |
+| `ADMIN_PASSWORD` | before first main-site boot | Required to seed the `admin` table; use at least 12 characters |
+| `ACADEMY_ADMIN_EMAIL` / `ACADEMY_ADMIN_PASSWORD` | before first Academy request | First Academy administrator credentials; password must be at least 12 characters when no staff account or staff seed record exists |
 | `ACADEMY_CONTACT_NOTIFICATION_EMAIL` | optional | Email alert recipient for public Academy contact-form messages; defaults to `ACADEMY_ADMIN_EMAIL`, then the public Academy contact email |
+
+The application does not create administrator accounts with built-in default
+passwords. Configure unique passwords before first boot; the known legacy
+defaults are rejected at administrator sign-in. If an existing deployment was
+initialized with a legacy default, reset that account's password immediately.
 
 > **Gmail App Password:** Google Account → Security → 2-Step Verification → App passwords
 >
@@ -283,7 +288,8 @@ Access at `/admin` (redirects to `/admin/login` when signed out). The gate is
 `app/middleware.ts`, which verifies the signed `admin_auth` cookie server-side;
 the API enforces auth on every write endpoint as well.
 
-**Default login:** `admin` / `admin123` (change this before going live)
+**Admin login:** `admin` / the password configured with `ADMIN_PASSWORD` before
+first boot. No default administrator password is provided.
 
 | Section | What you can do |
 |---------|----------------|

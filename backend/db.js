@@ -11,6 +11,7 @@
   // when pg is not installed or POSTGRES_URL is absent. In production pg is
 // always present and pool is created below.
 let Pool;
+const { getRequiredBootstrapPassword } = require('../lib/admin-bootstrap');
 try {
   ({ Pool } = require('pg'));
 } catch {
@@ -702,11 +703,10 @@ async function updateAdminPassword(hash) {
 async function seedAll(log = () => {}) {
   const bcrypt = require('bcryptjs');
 
-  // admin password â€” hash the ADMIN_PASSWORD env var into the DB so DB-backed
-  // auth takes over from the env fallback immediately.
+  // Seed the initial admin only when an explicit, strong password is configured.
   const admin = await getAdmin();
   if (!admin.passwordHash) {
-    const pw = process.env.ADMIN_PASSWORD || 'admin123';
+    const pw = getRequiredBootstrapPassword('ADMIN_PASSWORD');
     await updateAdminPassword(bcrypt.hashSync(pw, 12));
     log('[seed] admin password set from ADMIN_PASSWORD (username: admin)');
   }

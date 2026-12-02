@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 const academy = require('../../../../../../backend/academy-db');
 const auth = require('../../../../../../lib/academy-auth');
 const { verifyAcademyPassword } = require('../../../../../../lib/academy-password');
+const { isLegacyAdminPassword } = require('../../../../../../lib/admin-bootstrap');
 const {
   createLoginProtectionKeys,
   getClientIp,
@@ -46,6 +47,9 @@ export async function POST(request) {
 
     const creds = await academy.getStaffAuthByEmail(email);
     if (!creds || creds.status !== 'active') {
+      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+    }
+    if (isLegacyAdminPassword('academy', creds.role, password)) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
     if (!await verifyAcademyPassword(password, creds.passwordHash)) {

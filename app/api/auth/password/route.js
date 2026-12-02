@@ -13,8 +13,8 @@ export async function PUT(request) {
   if (!currentPassword || !newPassword) {
     return NextResponse.json({ error: 'Both current and new passwords are required.' }, { status: 400 });
   }
-  if (newPassword.length < 6) {
-    return NextResponse.json({ error: 'New password must be at least 6 characters.' }, { status: 400 });
+  if (newPassword.length < 12) {
+    return NextResponse.json({ error: 'New password must be at least 12 characters.' }, { status: 400 });
   }
   try {
     const admin = await db.getAdmin();

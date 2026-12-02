@@ -1,8 +1,8 @@
 const express = require('express');
 const bcrypt  = require('bcryptjs');
-const crypto  = require('crypto');
 const db      = require('../db');
 const academy = require('../academy-db');
+const { verifyDatabaseAdmin } = require('../../lib/admin-bootstrap');
 const {
   createLoginProtectionKeys,
   getClientIp,
@@ -14,34 +14,8 @@ const PROD        = process.env.NODE_ENV === 'production';
 const COOKIE_OPTS = { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000 };
 const CLEAR_OPTS  = { httpOnly: true, sameSite: 'lax', secure: PROD };
 
-const ENV_USER = process.env.ADMIN_USERNAME || 'admin';
-const ENV_PASS = process.env.ADMIN_PASSWORD  || 'admin123';
-
-function safeEqual(a, b) {
-  const ab = Buffer.from(String(a));
-  const bb = Buffer.from(String(b));
-  if (ab.length !== bb.length) return false;
-  return crypto.timingSafeEqual(ab, bb);
-}
-
-/**
- * Credential check, in order of preference:
- *  1. bcrypt hash in the Postgres `admin` table (DB configured + seeded).
- *  2. ADMIN_PASSWORD / ADMIN_USERNAME env vars — used when the database is
- *     not configured (local dev without POSTGRES_URL) or not yet seeded
- *     (fresh deploy). Keeps the admin panel usable before migration runs.
- */
 async function verifyAdmin(username, password) {
-  try {
-    const admin = await db.getAdmin(); // throws when no DB pool / table missing
-    const hash = admin && admin.passwordHash;
-    if (!hash) throw new Error('no password hash stored');
-    if (username !== (admin.username || ENV_USER)) return false;
-    return bcrypt.compare(String(password), hash);
-  } catch {
-    // No DB → env-based login
-    return username === ENV_USER && safeEqual(password, ENV_PASS);
-  }
+  return verifyDatabaseAdmin(username, password, db.getAdmin);
 }
 
 // POST /api/auth/login
@@ -107,8 +81,8 @@ router.put('/password', async (req, res) => {
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ error: 'Both current and new passwords are required.' });
   }
-  if (newPassword.length < 6) {
-    return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+  if (newPassword.length < 12) {
+    return res.status(400).json({ error: 'New password must be at least 12 characters.' });
   }
   try {
     const admin = await db.getAdmin();

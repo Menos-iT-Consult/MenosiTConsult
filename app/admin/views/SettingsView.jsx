@@ -122,8 +122,8 @@ export default function SettingsView({ refreshSignal }) {
       toast('New passwords do not match.', 'error');
       return;
     }
-    if (pw.next.length < 6) {
-      toast('New password must be at least 6 characters.', 'error');
+    if (pw.next.length < 12) {
+      toast('New password must be at least 12 characters.', 'error');
       return;
     }
     setSavingPw(true);

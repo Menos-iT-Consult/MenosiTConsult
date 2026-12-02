@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 
-const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
 const { sign } = require('cookie-signature');
 const db = require('../../../../backend/db');
 const academy = require('../../../../backend/academy-db');
+const { verifyDatabaseAdmin } = require('../../../../lib/admin-bootstrap');
 const {
   createLoginProtectionKeys,
   getClientIp,
@@ -12,26 +11,8 @@ const {
 } = require('../../../../lib/academy-login-rate-limit');
 
 const PROD = process.env.NODE_ENV === 'production';
-const ENV_USER = process.env.ADMIN_USERNAME || 'admin';
-const ENV_PASS = process.env.ADMIN_PASSWORD || 'admin123';
-
-function safeEqual(a, b) {
-  const ab = Buffer.from(String(a));
-  const bb = Buffer.from(String(b));
-  if (ab.length !== bb.length) return false;
-  return crypto.timingSafeEqual(ab, bb);
-}
-
 async function verifyAdmin(username, password) {
-  try {
-    const admin = await db.getAdmin(); // throws when no DB pool / table missing
-    const hash = admin && admin.passwordHash;
-    if (!hash) throw new Error('no password hash stored');
-    if (username !== (admin.username || ENV_USER)) return false;
-    return bcrypt.compare(String(password), hash);
-  } catch {
-    return username === ENV_USER && safeEqual(password, ENV_PASS);
-  }
+  return verifyDatabaseAdmin(username, password, db.getAdmin);
 }
 
 export async function POST(request) {

@@ -4163,6 +4163,7 @@ const DEFAULT_GRADING = {
 };
 
 async function seedAcademy(log = () => {}) {
+  const { getRequiredBootstrapPassword } = require('../lib/admin-bootstrap');
   // grading scale + weights (configurable in Academy Admin → Settings)
   if (!(await getAcademySetting('grading'))) {
     await setAcademySetting('grading', DEFAULT_GRADING);
@@ -4176,9 +4177,8 @@ async function seedAcademy(log = () => {}) {
   // initial staff (academy admin) — from env, or data/academy-staff.json
   const staff = await listStaff();
   if (staff.length === 0) {
-    const bcrypt = require('bcryptjs');
     let email = process.env.ACADEMY_ADMIN_EMAIL || 'admin@mita.edu.gh';
-    let password = process.env.ACADEMY_ADMIN_PASSWORD || 'academy123';
+    let password;
     let name = 'Academy Administrator';
     const seeded = require('fs').existsSync(require('path').join(__dirname, 'data', 'academy-staff.json'))
       ? JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'data', 'academy-staff.json'), 'utf8'))
@@ -4195,10 +4195,10 @@ async function seedAcademy(log = () => {}) {
       }
       log(`[seed] academy staff seeded from data/academy-staff.json (${seeded.length})`);
     } else {
+      password = getRequiredBootstrapPassword('ACADEMY_ADMIN_PASSWORD');
       await createStaff({ name, email, role: 'admin', password });
-      log(`[seed] academy admin staff seeded (${email} / from ACADEMY_ADMIN_PASSWORD or 'academy123')`);
+      log(`[seed] academy admin staff seeded (${email})`);
     }
-    void bcrypt;
   }
 }
 

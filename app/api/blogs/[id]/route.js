@@ -3,13 +3,16 @@ import { NextResponse } from 'next/server';
 const db = require('../../../../backend/db');
 const { requireAuth } = require('../../../../lib/require-auth');
 const { requireDbResponse, noDbErrorResponse } = require('../../../../lib/api-helpers');
+const { canReadBlog } = require('../../../../lib/blog-access');
 
 export async function GET(request, { params }) {
   if (!db.pool) return requireDbResponse();
   try {
     const { id } = await params;
     const blog = await db.getBlog(id);
-    if (!blog) return NextResponse.json({ error: 'Blog post not found.' }, { status: 404 });
+    if (!blog || !canReadBlog(blog, await requireAuth(request))) {
+      return NextResponse.json({ error: 'Blog post not found.' }, { status: 404 });
+    }
     return NextResponse.json(blog);
   } catch (err) {
     console.error(err);

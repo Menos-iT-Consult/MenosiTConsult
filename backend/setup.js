@@ -5,18 +5,19 @@
  * is Postgres-backed (and the Vercel filesystem is read-only), it updates the
  * admin row directly.
  *
- * Usage:  ADMIN_PASSWORD=newpass NODE_ENV=production node setup.js
+ * Usage:  ADMIN_PASSWORD=<12+ character password> NODE_ENV=production node setup.js
  */
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const bcrypt = require('bcryptjs');
 const db     = require('./db');
+const { getRequiredBootstrapPassword } = require('../lib/admin-bootstrap');
 
 async function main() {
-  const pw = process.env.ADMIN_PASSWORD || 'admin123';
+  const pw = getRequiredBootstrapPassword('ADMIN_PASSWORD');
   const hash = bcrypt.hashSync(pw, 12);
   await db.initDb();
   await db.updateAdminPassword(hash);
-  console.log('Admin password set in Postgres. Login with: admin / ' + pw);
+  console.log('Admin password set in Postgres for username: admin');
   process.exit(0);
 }
 

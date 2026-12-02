@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 const db = require('../../../backend/db');
 const { requireAuth } = require('../../../lib/require-auth');
 const { requireDbResponse, noDbErrorResponse } = require('../../../lib/api-helpers');
+const { filterBlogsForViewer } = require('../../../lib/blog-access');
 
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -11,10 +12,13 @@ function generateId() {
 export async function GET(request) {
   if (!db.pool) return requireDbResponse();
   try {
-    let blogs = await db.getBlogs();
-    if (request.nextUrl.searchParams.get('status') === 'published') {
-      blogs = blogs.filter(b => b.status === 'published');
+    const authenticated = await requireAuth(request);
+    const requestedStatus = new URL(request.url).searchParams.get('status');
+    if (!authenticated && requestedStatus && requestedStatus !== 'published') {
+      return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
     }
+    let blogs = await db.getBlogs();
+    blogs = filterBlogsForViewer(blogs, authenticated, requestedStatus);
     return NextResponse.json(blogs);
   } catch (err) {
     console.error(err);
