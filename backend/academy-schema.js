@@ -202,16 +202,21 @@ async function ensureAcademySchema(query) {
     due_date text,
     paid boolean DEFAULT false,
     status text DEFAULT 'unpaid',
+    billing_category text NOT NULL DEFAULT 'other',
     created_by text,
     created_at timestamptz DEFAULT now()
   );`);
   await query(`ALTER TABLE academy_invoices
     ADD COLUMN IF NOT EXISTS paid boolean DEFAULT false,
+    ADD COLUMN IF NOT EXISTS billing_category text NOT NULL DEFAULT 'other',
     ADD COLUMN IF NOT EXISTS created_by text;`);
   await query(`UPDATE academy_invoices
     SET paid = COALESCE(paid, status = 'paid', false)
     WHERE paid IS NULL OR (status = 'paid' AND paid = false);`);
   await query('ALTER TABLE academy_invoices ALTER COLUMN paid SET DEFAULT false;');
+  await query(`CREATE UNIQUE INDEX IF NOT EXISTS academy_one_tuition_invoice_per_student_session
+    ON academy_invoices (student_id, session_id)
+    WHERE billing_category = 'tuition' AND session_id IS NOT NULL;`);
   await query(`CREATE TABLE IF NOT EXISTS academy_payments (
     id text PRIMARY KEY,
     student_id text, invoice_id text,

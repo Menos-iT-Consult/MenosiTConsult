@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 const academy = require('../../../../backend/academy-db');
 const staffAuth = require('../../../../lib/academy-staff');
+const { normalizeAmount } = require('../../../../lib/academy-finance');
 const { sendStudentNotification } = require('../../../../lib/academy-notifications');
 const { noDbErrorResponse } = require('../../../../lib/api-helpers');
 
@@ -39,44 +40,76 @@ export async function POST(request) {
   try {
     const gate = await staffAuth.requireAdministrator(request);
     if (gate.error) return NextResponse.json({ error: gate.error }, { status: gate.status });
-    const body = await request.json().catch(() => ({}));
-    if (!validDueDate(body.dueDate)) {
-      return NextResponse.json({ error: 'Due date must be a valid YYYY-MM-DD date.' }, { status: 400 });
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Provide a valid invoice request.' }, { status: 400 });
     }
-    const invoice = await academy.createInvoice({
-      studentId: body.studentId,
-      sessionId: body.sessionId,
-      title: body.title,
-      amount: body.amount,
-      dueDate: body.dueDate,
-      paid: body.paid,
-      createdBy: gate.staff.id,
-    });
+    const studentId = typeof body.studentId === 'string' ? body.studentId.trim() : '';
+    const sessionId = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const amount = normalizeAmount(body.amount, { allowZero: false });
+    const billingCategory = body.billingCategory == null ? 'other' : body.billingCategory;
+    if (
+      !studentId || studentId.length > 200 ||
+      !title || title.length > 120 ||
+      amount == null ||
+      !['tuition', 'other'].includes(billingCategory) ||
+      (billingCategory === 'tuition' && !sessionId) ||
+      (sessionId && sessionId.length > 200) ||
+      !validDueDate(body.dueDate) ||
+      (body.paid != null && typeof body.paid !== 'boolean')
+    ) {
+      return NextResponse.json(
+        { error: 'Provide an active student, a valid invoice title and amount, a valid session, and a valid due date.' },
+        { status: 400 }
+      );
+    }
+
     const [student, sessions] = await Promise.all([
-      academy.getStudent(body.studentId),
+      academy.getStudent(studentId),
       academy.listSessions(),
     ]);
-    const sessionName = sessions.find((session) => session.id === body.sessionId)?.name || 'Academy';
+    if (!student || student.status !== 'active') {
+      return NextResponse.json({ error: 'Choose an active Academy student.' }, { status: 404 });
+    }
+    const session = sessionId ? sessions.find((item) => item.id === sessionId) : null;
+    if (sessionId && !session) {
+      return NextResponse.json({ error: 'Choose a valid Academy session.' }, { status: 404 });
+    }
+
+    const invoice = await academy.createInvoice({
+      studentId,
+      sessionId: sessionId || null,
+      title,
+      amount,
+      dueDate: body.dueDate || null,
+      paid: body.paid,
+      billingCategory,
+      createdBy: gate.staff.id,
+    });
+    const sessionName = session?.name || 'Academy';
     const due = body.dueDate || 'No due date set';
-    const amount = new Intl.NumberFormat('en-GH', { style: 'currency', currency: 'GHS' }).format(Number(body.amount) || 0);
-    const notifications = student
-      ? await sendStudentNotification(student, {
-          type: 'invoice_issued',
-          subject: `New Academy invoice: ${body.title || 'Academy fee'}`,
-          message: `${sessionName} invoice issued: ${body.title || 'Academy fee'}, ${amount}. Due: ${due}. Sign in to the portal to review your invoice.`,
-        })
-      : null;
-    if (student && body.paid === true) {
+    const formattedAmount = new Intl.NumberFormat('en-GH', { style: 'currency', currency: 'GHS' }).format(amount);
+    const notifications = await sendStudentNotification(student, {
+      type: 'invoice_issued',
+      subject: `New Academy invoice: ${title}`,
+      message: `${sessionName} invoice issued: ${title}, ${formattedAmount}. Due: ${due}. Sign in to the portal to review your invoice.`,
+      metadata: { invoiceId: invoice.id, sessionId: sessionId || null },
+    });
+    if (body.paid === true) {
       await sendStudentNotification(student, {
         type: 'payment_recorded',
         subject: 'MITA Academy payment recorded',
-        message: `Your payment of ${amount} for ${body.title || 'Academy fee'} has been recorded. Thank you.`,
+        message: `Your payment of ${formattedAmount} for ${title} has been recorded. Thank you.`,
       });
     }
     return NextResponse.json({ ...invoice, notifications });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;
+    if (error.code === '23505') {
+      return NextResponse.json({ error: 'A tuition invoice already exists for this student and session.' }, { status: 409 });
+    }
     console.error('Academy invoice create error:', error);
     return NextResponse.json({ error: 'Could not create invoice.' }, { status: 500 });
   }

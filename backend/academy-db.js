@@ -8,6 +8,7 @@ const ensureAcademySchema = require('./academy-schema');
 const { getAcademyDatabaseConfigError } = require('../lib/academy-db-config');
 const { isInstructorInvitationRedeemable } = require('../lib/academy-invitations');
 const { calculateGradeTotal } = require('../lib/academy-grades');
+const { getAcademyInvoiceStatus } = require('../lib/academy-invoice-status');
 const {
   decimalToMinorUnits,
   normalizeMoolreNetwork,
@@ -1519,7 +1520,7 @@ async function getStudentPortalData(studentId) {
         [studentId]
       ),
       q(
-        `SELECT i.id, i.session_id, i.title, i.amount, i.due_date, i.status,
+        `SELECT i.id, i.session_id, i.title, i.amount, i.due_date, i.paid, i.status,
                 s.name AS session_name
            FROM academy_invoices i
            LEFT JOIN academy_sessions s ON s.id = i.session_id
@@ -1554,7 +1555,10 @@ async function getStudentPortalData(studentId) {
     })),
     exams: examsResult.rows,
     timetable: timetableResult.rows,
-    invoices: invoicesResult.rows,
+    invoices: invoicesResult.rows.map((invoice) => ({
+      ...invoice,
+      status: getAcademyInvoiceStatus(invoice),
+    })),
     announcements: announcementsResult.rows,
   };
 }
@@ -3260,7 +3264,7 @@ async function listInvoices({ studentId, sessionId } = {}) {
   }
   sql += ' ORDER BY due_date';
   const { rows } = await q(sql, params);
-  return rows;
+  return rows.map((invoice) => ({ ...invoice, status: getAcademyInvoiceStatus(invoice) }));
 }
 
 async function getInvoice(id) {
@@ -3274,8 +3278,8 @@ async function getInvoice(id) {
 async function createInvoice(i) {
   const { rows } = await q(
     `INSERT INTO academy_invoices
-      (id, student_id, session_id, title, amount, due_date, paid, status, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      (id, student_id, session_id, title, amount, due_date, paid, status, billing_category, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
     [
       i.id || newId('acin'),
       i.studentId,
@@ -3285,10 +3289,44 @@ async function createInvoice(i) {
       i.dueDate,
       i.paid === true,
       i.paid === true ? 'paid' : 'unpaid',
+      i.billingCategory || 'other',
       i.createdBy || null,
     ]
   );
   return rows[0];
+}
+
+async function createAutomaticTuitionInvoice(i) {
+  return transaction(async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO academy_invoices
+        (id, student_id, session_id, title, amount, due_date, paid, status, billing_category, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,false,'unpaid','tuition',$7)
+       ON CONFLICT (student_id, session_id)
+         WHERE billing_category = 'tuition' AND session_id IS NOT NULL
+       DO NOTHING
+       RETURNING *`,
+      [
+        newId('acin'),
+        i.studentId,
+        i.sessionId,
+        i.title,
+        i.amount,
+        i.dueDate,
+        i.createdBy || null,
+      ]
+    );
+    if (rows[0]) return { invoice: rows[0], created: true };
+
+    const existing = await client.query(
+      `SELECT * FROM academy_invoices
+        WHERE student_id = $1 AND session_id = $2
+          AND billing_category = 'tuition'
+        LIMIT 1`,
+      [i.studentId, i.sessionId]
+    );
+    return { invoice: existing.rows[0] || null, created: false };
+  });
 }
 
 async function updateInvoice(id, i) {
@@ -4344,7 +4382,7 @@ module.exports = {
   // exams
   listExams, getExam, createExam, updateExam, deleteExam,
   // invoices
-  listInvoices, getInvoice, createInvoice, updateInvoice, deleteInvoice,
+  listInvoices, getInvoice, createInvoice, createAutomaticTuitionInvoice, updateInvoice, deleteInvoice,
   listStudentPayments,
   listAdminMoolrePaymentAttempts,
   getStudentMoolrePaymentAttempt, createMoolrePaymentAttempt,

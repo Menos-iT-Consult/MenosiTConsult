@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 const academy = require('../../../../backend/academy-db');
 const auth = require('../../../../lib/academy-auth');
 const staffAuth = require('../../../../lib/academy-staff');
+const { issueStudentSessionTuitionInvoice } = require('../../../../lib/academy-invoice-billing');
 const { sendStudentNotification } = require('../../../../lib/academy-notifications');
 const { noDbErrorResponse } = require('../../../../lib/api-helpers');
 const {
@@ -52,7 +53,8 @@ async function enrollStudent(student, body) {
   let sendConfirmation = false;
 
   if (enrollment && ['enrolled', 'active'].includes(enrollment.status)) {
-    return NextResponse.json(enrollment);
+    const tuitionInvoice = await issueStudentSessionTuitionInvoice(academy, student, session);
+    return NextResponse.json({ ...enrollment, tuitionInvoice: tuitionInvoice.status });
   }
   if (enrollment) {
     enrollment = await academy.updateEnrollment(enrollment.id, { status: 'enrolled' });
@@ -86,8 +88,9 @@ async function enrollStudent(student, body) {
         channels: ['email'],
       })
     : null;
+  const tuitionInvoice = await issueStudentSessionTuitionInvoice(academy, student, session);
   return NextResponse.json(
-    { ...enrollment, notifications },
+      { ...enrollment, notifications, tuitionInvoice: tuitionInvoice.status },
     { status: created ? 201 : 200 }
   );
 }
@@ -155,6 +158,10 @@ export async function POST(request) {
       academy.listSessions(),
     ]);
     const session = sessions.find((item) => item.id === body.sessionId);
+    const tuitionInvoice = student && session?.is_current === true &&
+      ['enrolled', 'active'].includes(enrollment.status)
+      ? await issueStudentSessionTuitionInvoice(academy, student, session, gate.staff.id)
+      : null;
     const title = course?.title || 'a course';
     const sessionName = session?.name || 'your Academy session';
     const notifications = student
@@ -165,7 +172,11 @@ export async function POST(request) {
           channels: ['email'],
         })
       : null;
-    return NextResponse.json({ ...enrollment, notifications }, { status: 201 });
+    return NextResponse.json({
+      ...enrollment,
+      notifications,
+      tuitionInvoice: tuitionInvoice?.status || null,
+    }, { status: 201 });
   } catch (err) {
     const noDb = noDbErrorResponse(err);
     if (noDb) return noDb;

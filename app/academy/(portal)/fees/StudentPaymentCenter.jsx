@@ -222,9 +222,11 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
           </form>
         ) : (
           <p className="ap-muted">
-            {invoices.some((invoice) => !invoice.paid)
-              ? 'A payment request or earlier payment submission is already awaiting confirmation.'
-              : 'There are no unpaid invoices to pay.'}
+            {!invoices.length
+              ? <>No invoice has been issued to your account yet. Configured program tuition is not payable until the Academy issues an invoice. <Link href="/academy/support">Contact Academy support</Link>.</>
+              : invoices.some((invoice) => !invoice.paid)
+                ? 'A payment request or earlier payment submission is already awaiting confirmation.'
+                : 'There are no unpaid invoices to pay.'}
           </p>
         )}
       </div>

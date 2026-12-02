@@ -102,10 +102,13 @@ node server.js    # API only, on PORT (default 3000)
 
 > **Gmail App Password:** Google Account → Security → 2-Step Verification → App passwords
 >
-> For local Next.js development, set these in the repository-root `.env.local`.
-> `backend/.env` is loaded by the legacy Express server, not by Next.js. The
-> Academy schema and starter data are created automatically on the first
-> Academy request, or can be prepared with `node backend/migrate-academy.js`.
+> Local Next.js development and builds load `backend/.env` through
+> `next.config.mjs`, without overriding environment variables already supplied
+> by the host. The legacy Express server also loads that file. Production
+> deployments should set credentials in the hosting provider's environment;
+> the ignored local `backend/.env` file is not deployed. The Academy schema and
+> starter data are created automatically on the first Academy request, or can
+> be prepared with `node backend/migrate-academy.js`.
 >
 > The default visible senders are `support@menositconsult.com` for main-site
 > email and `academy@menositconsult.com` for Academy email. Set `SMTP_FROM` and
@@ -125,6 +128,12 @@ node server.js    # API only, on PORT (default 3000)
 
 Academy fee payments use a direct Moolre Mobile Money prompt (MTN, Telecel
 Cash, or AT Money); students approve the prompt on their saved Ghanaian number.
+The Academy admin Payments page can issue a tuition or additional-fee invoice
+manually, or issue missing tuition invoices for the current session. Automatic
+tuition invoices use the configured per-semester fee after scholarship
+discounts, are created once per student/session as students enroll, and are due
+30 days after issue. An unpaid invoice becomes overdue on its due date; fees
+without an issued invoice cannot be paid through the student portal.
 Configure the Moolre wallet callback URL as
 `https://academy.menositconsult.com/api/academy/payments/moolre/callback` (or
 the corresponding URL for your `ACADEMY_SITE_URL`). The endpoint verifies

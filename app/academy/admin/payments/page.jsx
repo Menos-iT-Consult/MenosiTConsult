@@ -20,11 +20,66 @@ export default function AcademyPaymentReviewPage() {
   const router = useRouter();
   const [submissions, setSubmissions] = useState([]);
   const [moolreAttempts, setMoolreAttempts] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [studentSearchLoading, setStudentSearchLoading] = useState(false);
+  const [invoiceForm, setInvoiceForm] = useState({
+    studentId: '',
+    sessionId: '',
+    title: '',
+    amount: '',
+    dueDate: '',
+    billingCategory: 'tuition',
+  });
   const [statusFilter, setStatusFilter] = useState('pending');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState('');
+  const [billingSaving, setBillingSaving] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  const loadBillingOptions = useCallback(async (search = '') => {
+    setStudentSearchLoading(true);
+    try {
+      const query = new URLSearchParams({ status: 'active', page: '0' });
+      if (search.trim()) query.set('q', search.trim());
+      const [studentsResponse, sessionsResponse] = await Promise.all([
+        fetch(`/api/academy/admin/students/directory?${query}`, {
+          credentials: 'include',
+          cache: 'no-store',
+        }),
+        fetch('/api/academy/admin/sessions', { credentials: 'include', cache: 'no-store' }),
+      ]);
+      const [studentsResult, sessionsResult] = await Promise.all([
+        studentsResponse.json(),
+        sessionsResponse.json(),
+      ]);
+      if ([studentsResponse.status, sessionsResponse.status].some((status) => status === 401 || status === 403)) {
+        router.replace('/academy/admin/login');
+        return;
+      }
+      if (!studentsResponse.ok) throw new Error(studentsResult.error || 'Could not load active students.');
+      if (!sessionsResponse.ok) throw new Error(sessionsResult.error || 'Could not load Academy sessions.');
+      const nextStudents = studentsResult.students || [];
+      setStudents(nextStudents);
+      setSessions(sessionsResult || []);
+      setInvoiceForm((current) => ({
+        ...current,
+        studentId: nextStudents.some((student) => student.id === current.studentId)
+          ? current.studentId
+          : '',
+        sessionId: current.sessionId ||
+          sessionsResult.find((session) => session.is_current)?.id ||
+          sessionsResult[0]?.id ||
+          '',
+      }));
+    } catch (loadError) {
+      setError(loadError.message || 'Could not load invoice options.');
+    } finally {
+      setStudentSearchLoading(false);
+    }
+  }, [router]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -49,6 +104,80 @@ export default function AcademyPaymentReviewPage() {
   }, [router, statusFilter]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { loadBillingOptions(); }, [loadBillingOptions]);
+
+  async function searchStudents(event) {
+    event.preventDefault();
+    setError('');
+    await loadBillingOptions(studentSearch);
+  }
+
+  async function issueManualInvoice(event) {
+    event.preventDefault();
+    setBillingSaving('manual');
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/academy/invoices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(invoiceForm),
+      });
+      const result = await response.json();
+      if (response.status === 401 || response.status === 403) {
+        router.replace('/academy/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error(result.error || 'Could not issue this invoice.');
+      const student = students.find((item) => item.id === invoiceForm.studentId);
+      setNotice(`Invoice created for ${student ? `${student.firstName} ${student.lastName}` : 'the student'}. It is now available in the student fee portal.`);
+      setInvoiceForm((current) => ({ ...current, title: '', amount: '', dueDate: '' }));
+    } catch (issueError) {
+      setError(issueError.message || 'Could not issue this invoice.');
+    } finally {
+      setBillingSaving('');
+    }
+  }
+
+  async function issueCurrentSessionInvoices() {
+    const currentSession = sessions.find((session) => session.is_current);
+    if (!currentSession) {
+      setError('Set an Academy session as current before issuing automatic tuition invoices.');
+      return;
+    }
+    if (!window.confirm(
+      `Issue the configured semester tuition (after scholarships) to currently enrolled students in ${currentSession.name}? Invoices will be due 30 days after issue.`
+    )) return;
+
+    setBillingSaving('automatic');
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/academy/admin/invoices/auto-issue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ sessionId: currentSession.id }),
+      });
+      const result = await response.json();
+      if (response.status === 401 || response.status === 403) {
+        router.replace('/academy/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error(result.error || 'Could not issue current-session invoices.');
+      const reasons = Object.entries(result.skipReasons || {})
+        .map(([reason, count]) => `${count} skipped: ${reason.replace(/_/g, ' ')}`)
+        .join('; ');
+      setNotice(
+        `Current-session billing complete: ${result.created} invoice(s) created, ${result.existing} already existed, ${result.skipped} skipped.${reasons ? ` ${reasons}.` : ''}`
+      );
+    } catch (issueError) {
+      setError(issueError.message || 'Could not issue current-session invoices.');
+    } finally {
+      setBillingSaving('');
+    }
+  }
 
   async function review(submission, approve) {
     if (approve && !window.confirm(`Verify the ${amount(submission.invoice_amount)} payment for ${submission.student_number}?`)) return;
@@ -83,8 +212,8 @@ export default function AcademyPaymentReviewPage() {
     <main className="ap-main">
       <header className="ap-page-head ap-admin-heading">
         <div>
-          <h1>Payment review</h1>
-          <p>Review historical student-submitted payment references. New student payments use Moolre Mobile Money prompts.</p>
+          <h1>Invoices and payment review</h1>
+          <p>Issue Academy invoices, review historical payment references, and monitor Moolre Mobile Money prompts.</p>
         </div>
         <label className="ap-filter-field">Show
           <select className="ap-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
@@ -97,6 +226,126 @@ export default function AcademyPaymentReviewPage() {
       </header>
       {error && <div className="ap-error" role="alert">{error}</div>}
       {notice && <div className="ap-success" role="status">{notice}</div>}
+      <section className="ap-card ap-section">
+        <h2>Issue an invoice</h2>
+        <p className="ap-muted">
+          Manually issue tuition or another fee to an active student. The invoice appears in the student fee portal after creation.
+        </p>
+        <form className="ap-form-grid" onSubmit={issueManualInvoice}>
+          <label>Find active student
+            <span className="ap-actions">
+              <input
+                className="ap-input"
+                type="search"
+                value={studentSearch}
+                onChange={(event) => setStudentSearch(event.target.value)}
+                placeholder="Name, student number, or email"
+              />
+              <button
+                className="ap-button"
+                type="button"
+                disabled={studentSearchLoading}
+                onClick={() => loadBillingOptions(studentSearch)}
+              >
+                {studentSearchLoading ? 'Searching…' : 'Search'}
+              </button>
+            </span>
+          </label>
+          <label>Student
+            <select
+              className="ap-select"
+              value={invoiceForm.studentId}
+              onChange={(event) => setInvoiceForm((current) => ({ ...current, studentId: event.target.value }))}
+              required
+            >
+              <option value="">Choose an active student</option>
+              {students.map((student) => (
+                <option key={student.id} value={student.id}>
+                  {student.studentId} · {student.firstName} {student.lastName}
+                </option>
+              ))}
+            </select>
+            {!students.length && !studentSearchLoading && (
+              <span className="ap-muted">No active students found. Search by name, student number, or email.</span>
+            )}
+          </label>
+          <label>Academic session
+            <select
+              className="ap-select"
+              value={invoiceForm.sessionId}
+              onChange={(event) => setInvoiceForm((current) => ({ ...current, sessionId: event.target.value }))}
+              required
+            >
+              <option value="">Choose a session</option>
+              {sessions.map((session) => (
+                <option key={session.id} value={session.id}>
+                  {session.name}{session.is_current ? ' (current)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>Invoice type
+            <select
+              className="ap-select"
+              value={invoiceForm.billingCategory}
+              onChange={(event) => setInvoiceForm((current) => ({ ...current, billingCategory: event.target.value }))}
+            >
+              <option value="tuition">Tuition</option>
+              <option value="other">Additional fee</option>
+            </select>
+          </label>
+          <label>Invoice title
+            <input
+              className="ap-input"
+              maxLength={120}
+              value={invoiceForm.title}
+              onChange={(event) => setInvoiceForm((current) => ({ ...current, title: event.target.value }))}
+              placeholder="e.g. Semester tuition"
+              required
+            />
+          </label>
+          <label>Amount (GHS)
+            <input
+              className="ap-input"
+              type="number"
+              min="0.01"
+              max="999999999.99"
+              step="0.01"
+              value={invoiceForm.amount}
+              onChange={(event) => setInvoiceForm((current) => ({ ...current, amount: event.target.value }))}
+              required
+            />
+          </label>
+          <label>Due date
+            <input
+              className="ap-input"
+              type="date"
+              value={invoiceForm.dueDate}
+              onChange={(event) => setInvoiceForm((current) => ({ ...current, dueDate: event.target.value }))}
+              required
+            />
+          </label>
+          <div className="ap-form-wide">
+            <button className="ap-button ap-button-primary" type="submit" disabled={billingSaving === 'manual' || !students.length || !sessions.length}>
+              {billingSaving === 'manual' ? 'Issuing…' : 'Issue invoice'}
+            </button>
+          </div>
+        </form>
+        <div className="ap-section">
+          <h3>Automatic current-session tuition</h3>
+          <p className="ap-muted">
+            Creates one tuition invoice for each enrolled student using the semester fee after scholarship discounts, due 30 days after issue. Students without a configured balance are skipped.
+          </p>
+          <button
+            className="ap-button"
+            type="button"
+            disabled={billingSaving === 'automatic' || !sessions.some((session) => session.is_current)}
+            onClick={issueCurrentSessionInvoices}
+          >
+            {billingSaving === 'automatic' ? 'Issuing invoices…' : 'Issue missing invoices for current session'}
+          </button>
+        </div>
+      </section>
       <section className="ap-section">
         <div className="ap-card-heading">
           <div>

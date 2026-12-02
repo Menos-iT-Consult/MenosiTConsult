@@ -193,7 +193,12 @@ export default function AcademyInstructorAdminPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not create session.');
       setSessionForm({ name: '', startDate: '', endDate: '', isCurrent: false });
-      setNotice('Academic session created. It is now available for assignments and attendance.');
+      const billingNotice = result.automaticInvoices
+        ? result.automaticInvoices.eligibleStudents
+          ? ` ${result.automaticInvoices.created} tuition invoice(s) issued; ${result.automaticInvoices.existing} already existed and ${result.automaticInvoices.skipped} were skipped.`
+          : ' No students are enrolled yet; current-session students will be invoiced as they enroll.'
+        : '';
+      setNotice(`Academic session created. It is now available for assignments and attendance.${billingNotice}`);
       await load();
     } catch (saveError) {
       setError(saveError.message || 'Could not create session.');

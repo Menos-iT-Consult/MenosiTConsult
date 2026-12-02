@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 const academy = require('../../../../../backend/academy-db');
 const staffAuth = require('../../../../../lib/academy-staff');
+const { issueSessionTuitionInvoices } = require('../../../../../lib/academy-invoice-billing');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -46,7 +47,10 @@ export async function POST(request) {
       );
     }
     const session = await academy.createAcademySession({ name, startDate, endDate, isCurrent });
-    return NextResponse.json(session, { status: 201 });
+    const automaticInvoices = isCurrent
+      ? await issueSessionTuitionInvoices(academy, session, gate.staff.id)
+      : null;
+    return NextResponse.json({ ...session, automaticInvoices }, { status: 201 });
   } catch (err) {
     const noDb = noDbErrorResponse(err);
     if (noDb) return noDb;
