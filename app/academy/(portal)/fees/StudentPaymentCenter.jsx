@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+const { academyInvoiceSnapshot } = require('../../../../lib/academy-invoice-snapshot');
+
 function displayDate(value) {
   if (!value) return '—';
   const date = new Date(value);
@@ -43,13 +45,6 @@ function attemptStatusClass(status) {
   return 'ap-chip-neutral';
 }
 
-function invoiceSnapshot(invoices) {
-  return JSON.stringify(invoices.map((invoice) => [
-    invoice.id, invoice.amount, invoice.paid, invoice.status,
-    invoice.due_date, invoice.title, invoice.session_name,
-  ]));
-}
-
 export default function StudentPaymentCenter({ invoices, student, onInvoiceChange }) {
   const router = useRouter();
   const invoiceStateRef = useRef(invoices);
@@ -82,7 +77,7 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
       }
       if (!response.ok) throw new Error(result.error || 'Could not load payment history.');
       if (Array.isArray(result.invoices)) {
-        const changed = invoiceSnapshot(invoiceStateRef.current) !== invoiceSnapshot(result.invoices);
+        const changed = academyInvoiceSnapshot(invoiceStateRef.current) !== academyInvoiceSnapshot(result.invoices);
         invoiceStateRef.current = result.invoices;
         if (changed) onInvoiceChangeRef.current?.();
       }
