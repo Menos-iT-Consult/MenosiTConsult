@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 const { academyInvoiceSnapshot } = require('../../../../lib/academy-invoice-snapshot');
+const { isMoolreAttemptExpired } = require('../../../../lib/academy-payment-attempt');
 
 function displayDate(value) {
   if (!value) return '—';
@@ -94,7 +95,7 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    if (!moolreAttempts.some((attempt) => ['initiating', 'pending'].includes(attempt.status))) return undefined;
+    if (!moolreAttempts.some((attempt) => ['initiating', 'otp_required', 'pending'].includes(attempt.status))) return undefined;
     const timer = setInterval(() => load(true), 10000);
     return () => clearInterval(timer);
   }, [load, moolreAttempts]);
@@ -266,7 +267,14 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
                   )}
                   {attempt.status === 'pending' && (
                     <p className="ap-muted">
-                      Approve the prompt on your phone. This status refreshes automatically. If no prompt or confirmation arrives, contact <Link href="/academy/support">Academy support</Link> before trying again.
+                      {isMoolreAttemptExpired(attempt)
+                        ? <>No confirmation has arrived after 10 minutes. Payment status is refreshing automatically. You can retry if no money was deducted; otherwise contact <Link href="/academy/support">Academy support</Link> before retrying.</>
+                        : <>Approve the prompt on your phone. This status refreshes automatically. If no confirmation arrives within 10 minutes, the request will expire and the payment button will become available again.</>}
+                    </p>
+                  )}
+                  {attempt.status === 'initiating' && isMoolreAttemptExpired(attempt) && (
+                    <p className="ap-muted">
+                      This request has not been confirmed after 10 minutes. Payment status is refreshing automatically. You can retry if no money was deducted; otherwise contact <Link href="/academy/support">Academy support</Link> before retrying.
                     </p>
                   )}
                   {attempt.failure_reason && (

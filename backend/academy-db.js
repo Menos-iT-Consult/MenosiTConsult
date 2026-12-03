@@ -11,6 +11,7 @@ const { calculateGradeTotal } = require('../lib/academy-grades');
 const { getAcademyInvoiceStatus } = require('../lib/academy-invoice-status');
 const {
   decimalToMinorUnits,
+  MOOLRE_ATTEMPT_TIMEOUT_MS,
   normalizeMoolreNetwork,
   validateMoolreSuccess,
 } = require('../lib/academy-moolre');
@@ -3354,6 +3355,17 @@ async function deleteInvoice(id) {
 }
 
 async function listStudentPayments(studentId) {
+  await q(
+    `UPDATE academy_moolre_payment_attempts
+        SET status = 'failed',
+            failure_reason = 'No payment confirmation was received within 10 minutes. You can try again if no money was deducted. If money was deducted, contact Academy support before retrying.',
+            updated_at = now(),
+            completed_at = now()
+      WHERE student_id = $2
+        AND status IN ('initiating', 'otp_required', 'pending')
+        AND created_at <= now() - ($1 * interval '1 millisecond')`,
+    [MOOLRE_ATTEMPT_TIMEOUT_MS, studentId]
+  );
   const [submissions, payments, moolreAttempts] = await Promise.all([
     q(
       `SELECT submission.*, invoice.title AS invoice_title,
@@ -3442,6 +3454,17 @@ async function createMoolrePaymentAttempt(studentId, invoiceId, { externalRef, a
       return { error: 'invoice_amount_invalid' };
     }
 
+    await client.query(
+      `UPDATE academy_moolre_payment_attempts
+          SET status = 'failed',
+              failure_reason = 'No payment confirmation was received within 10 minutes. You can try again if no money was deducted. If money was deducted, contact Academy support before retrying.',
+              updated_at = now(),
+              completed_at = now()
+        WHERE invoice_id = $2
+          AND status IN ('initiating', 'otp_required', 'pending')
+          AND created_at <= now() - ($1 * interval '1 millisecond')`,
+      [MOOLRE_ATTEMPT_TIMEOUT_MS, invoiceId]
+    );
     const { rows: activeAttempts } = await client.query(
       `SELECT * FROM academy_moolre_payment_attempts
         WHERE invoice_id = $1 AND status IN ('initiating', 'otp_required', 'pending')

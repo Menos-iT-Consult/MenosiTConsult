@@ -7,6 +7,7 @@ const {
   formatMinorUnits,
   getAcademyMoolreConfigurationError,
   isMoolreOtpRequired,
+  isMoolreAttemptExpired,
   isMoolrePhoneVerified,
   isSuccessfulMoolrePrompt,
   normalizeMoolreNetwork,
@@ -73,6 +74,18 @@ test('Moolre phone-verification response is recognized before prompting payment'
     message: 'Phone number verification was successful.',
   }), true);
   assert.equal(isMoolrePhoneVerified({ status: 0, code: 'TP15' }), false);
+});
+
+test('unconfirmed Moolre attempts expire after ten minutes but completed attempts do not', () => {
+  const now = Date.parse('2026-12-03T19:00:00.000Z');
+  const attempt = {
+    created_at: new Date(now - 10 * 60 * 1000).toISOString(),
+    status: 'pending',
+  };
+  assert.equal(isMoolreAttemptExpired(attempt, now), true);
+  assert.equal(isMoolreAttemptExpired({ ...attempt, status: 'failed' }, now), false);
+  assert.equal(isMoolreAttemptExpired({ status: 'pending' }, now), false);
+  assert.equal(isMoolreAttemptExpired({ ...attempt, created_at: new Date(now - 9 * 60 * 1000).toISOString() }, now), false);
 });
 
 test('prompt request sends the selected channel and reuses an OTP-specific idempotency key', async () => {
