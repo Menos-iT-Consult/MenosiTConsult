@@ -124,28 +124,38 @@ function TestimonialCard({ t, injected = false }) {
 }
 
 export default function TestimonialsGrid() {
-  const [items, setItems] = useState(null); // null = keep static fallback
+  const [items, setItems] = useState([]);
+  const [status, setStatus] = useState('loading');
 
   useEffect(() => {
     let alive = true;
     fetch('/api/content/testimonials', { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((list) => {
-        if (alive && Array.isArray(list) && list.length > 0) setItems(list);
+      .then((res) => {
+        if (!res.ok) throw new Error(`Testimonials request failed (${res.status}).`);
+        return res.json();
       })
-      .catch(() => {});
+      .then((list) => {
+        if (alive) {
+          setItems(Array.isArray(list) ? list : []);
+          setStatus('ready');
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load published testimonials:', error);
+        if (alive) setStatus('error');
+      });
     return () => {
       alive = false;
     };
   }, []);
 
-  const injected = items !== null;
-  const list = items || FALLBACK_TESTIMONIALS;
-
+  if (status === 'loading') return <p role="status">Loading published testimonials…</p>;
+  if (status === 'error') return <p role="status">Published testimonials are unavailable right now.</p>;
+  if (items.length === 0) return <p>No testimonials have been published yet.</p>;
   return (
     <div className="testi-full-grid" id="testiGrid">
-      {list.map((t, i) => (
-        <TestimonialCard key={i} t={t} injected={injected} />
+      {items.map((t, i) => (
+        <TestimonialCard key={t.id || i} t={t} injected />
       ))}
     </div>
   );

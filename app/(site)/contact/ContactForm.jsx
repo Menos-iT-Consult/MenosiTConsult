@@ -1,11 +1,20 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Reveal from '@/app/components/Reveal';
+import { normalizeLeadSource, normalizeService } from '@/lib/lead-attribution';
 
 export default function ContactForm() {
   const successRef = useRef(null);
   const [sending, setSending] = useState(false);
+  const [service, setService] = useState('');
+  const [leadSource, setLeadSource] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setService(normalizeService(params.get('service')));
+    setLeadSource(normalizeLeadSource(params.get('leadSource')));
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -37,6 +46,8 @@ export default function ContactForm() {
         }
         success.classList.add('show');
         form.reset();
+        setService('');
+        setLeadSource('');
         setTimeout(() => success.classList.remove('show'), 7000);
       } else {
         alert(data.error || 'Something went wrong. Please try again.');
@@ -53,6 +64,7 @@ export default function ContactForm() {
   return (
     <Reveal as="form" className="contact-form" id="contactForm" onSubmit={submit}>
       <h3>Send us a message</h3>
+      <input type="hidden" name="leadSource" value={leadSource} />
       <div className="form-row">
         <div className="form-group">
           <label htmlFor="cf-first">First Name</label>
@@ -73,7 +85,7 @@ export default function ContactForm() {
       </div>
       <div className="form-group">
         <label htmlFor="cf-service">Service Interested In</label>
-        <select id="cf-service" name="service" disabled={sending}>
+        <select id="cf-service" name="service" value={service} onChange={(event) => setService(event.target.value)} disabled={sending}>
           <option value="">Select a service</option>
           <option>Network Design &amp; Implementation</option>
           <option>Cybersecurity</option>
@@ -81,7 +93,7 @@ export default function ContactForm() {
           <option>Web Development</option>
           <option>Software Development</option>
           <option>IT Consulting</option>
-          <option>24/7 IT Support</option>
+          <option>IT Support</option>
           <option>Data Management</option>
           <option>Not sure yet</option>
         </select>
@@ -124,7 +136,7 @@ export default function ContactForm() {
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
           <polyline points="22 4 12 14.01 9 11.01" />
         </svg>
-        Message sent! We&apos;ll get back to you within one business day.
+        Your enquiry has been received.
       </div>
     </Reveal>
   );

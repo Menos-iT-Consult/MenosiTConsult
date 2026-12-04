@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
 import JsonLd from '@/app/components/JsonLd';
+import { buildContactHref } from '@/lib/lead-attribution';
 const { breadcrumbStructuredData } = require('../../../lib/seo');
 
 export const metadata = {
@@ -82,9 +83,9 @@ export default function ServicesPage() {
               </Reveal>
               <Reveal as="h2">Network Design &amp; Implementation</Reveal>
               <Reveal as="p">
-                A poorly designed network costs you in downtime, slow performance, and
-                security gaps. We design networks that are built right the first time —
-                fast, reliable, and scalable as your business grows.
+                For offices dealing with unreliable Wi-Fi, slow connections, or a changing
+                workspace, we assess the current setup and plan a network suited to your
+                people, devices, and sites.
               </Reveal>
               <Reveal as="ul" className="srv-bullets">
                 <li>
@@ -118,8 +119,8 @@ export default function ServicesPage() {
                   Firewall and access control setup
                 </li>
               </Reveal>
-              <Reveal as={Link} href="/contact" className="btn btn-primary">
-                Request a network audit
+              <Reveal as={Link} href={buildContactHref('services-network', 'Network Design & Implementation')} className="btn btn-primary">
+                Request an IT assessment
               </Reveal>
             </div>
           </div>
@@ -136,17 +137,16 @@ export default function ServicesPage() {
               </Reveal>
               <Reveal as="h2">Cybersecurity</Reveal>
               <Reveal as="p">
-                Most small businesses think they&apos;re too small to be targeted.
-                They&apos;re wrong. We help you understand your real risk, fix
-                vulnerabilities, and stay protected — without burying you in technical
-                complexity.
+                For small businesses handling customer, staff, or operational data, we
+                help identify security gaps, explain their impact, and prioritize
+                practical steps to reduce risk.
               </Reveal>
               <Reveal as="ul" className="srv-bullets">
                 <li>
                   <svg viewBox="0 0 20 20" fill="currentColor">
                     <path d="M16.7 5.3a1 1 0 0 0-1.4 0L8 12.6 4.7 9.3a1 1 0 0 0-1.4 1.4l4 4a1 1 0 0 0 1.4 0l8-8a1 1 0 0 0 0-1.4z" />
                   </svg>{' '}
-                  Vulnerability assessments and penetration testing
+                  Vulnerability assessments and authorized penetration testing
                 </li>
                 <li>
                   <svg viewBox="0 0 20 20" fill="currentColor">
@@ -173,8 +173,8 @@ export default function ServicesPage() {
                   Incident response planning and support
                 </li>
               </Reveal>
-              <Reveal as={Link} href="/contact" className="btn btn-primary">
-                Book a security review
+              <Reveal as={Link} href={buildContactHref('services-security', 'Cybersecurity')} className="btn btn-primary">
+                Request an IT assessment
               </Reveal>
             </div>
             <Reveal as="div" className="srv-detail-icon-col">
@@ -208,9 +208,9 @@ export default function ServicesPage() {
               </Reveal>
               <Reveal as="h2">Cloud Solutions</Reveal>
               <Reveal as="p">
-                Moving to the cloud can cut costs, improve reliability, and let your team
-                work from anywhere. We handle the migration, the optimisation, and the
-                ongoing management — so you get the benefits without the complexity.
+                For teams managing on-premise systems, remote work, or growing data needs,
+                we review the current environment and plan cloud adoption, migration, or
+                ongoing administration around your requirements.
               </Reveal>
               <Reveal as="ul" className="srv-bullets">
                 <li>
@@ -244,8 +244,8 @@ export default function ServicesPage() {
                   Microsoft 365 and Google Workspace setup
                 </li>
               </Reveal>
-              <Reveal as={Link} href="/contact" className="btn btn-primary">
-                Discuss cloud migration
+              <Reveal as={Link} href={buildContactHref('services-cloud', 'Cloud Solutions')} className="btn btn-primary">
+                Request an IT assessment
               </Reveal>
             </div>
           </div>
@@ -262,10 +262,9 @@ export default function ServicesPage() {
               </Reveal>
               <Reveal as="h2">Web Development</Reveal>
               <Reveal as="p">
-                Your website is often the first impression a customer gets of your
-                business. We build fast, professional, mobile-ready websites and web
-                applications that look great, work reliably, and are easy for you to
-                manage — no technical knowledge required.
+                For businesses that need a new website or a more useful way to serve
+                customers online, we plan and build websites and web applications to the
+                agreed scope, with a handover suited to the people who will manage them.
               </Reveal>
               <Reveal as="ul" className="srv-bullets">
                 <li>
@@ -305,8 +304,8 @@ export default function ServicesPage() {
                   Ongoing maintenance and content updates
                 </li>
               </Reveal>
-              <Reveal as={Link} href="/contact" className="btn btn-primary">
-                Discuss your website
+              <Reveal as={Link} href={buildContactHref('services-webdev', 'Web Development')} className="btn btn-primary">
+                Request an IT assessment
               </Reveal>
             </div>
             <Reveal as="div" className="srv-detail-icon-col">
@@ -349,10 +348,9 @@ export default function ServicesPage() {
               </Reveal>
               <Reveal as="h2">Software Development</Reveal>
               <Reveal as="p">
-                Off-the-shelf software rarely fits your business perfectly. We build
-                custom software solutions — desktop apps, web platforms, and internal
-                tools — designed around exactly how your team works, with no unnecessary
-                complexity.
+                For teams constrained by manual workflows or tools that do not fit their
+                process, we scope custom applications and integrations around the
+                requirements agreed with your team.
               </Reveal>
               <Reveal as="ul" className="srv-bullets">
                 <li>
@@ -392,8 +390,8 @@ export default function ServicesPage() {
                   Mobile app development (iOS &amp; Android)
                 </li>
               </Reveal>
-              <Reveal as={Link} href="/contact" className="btn btn-primary">
-                Tell us what you need built
+              <Reveal as={Link} href={buildContactHref('services-softdev', 'Software Development')} className="btn btn-primary">
+                Request an IT assessment
               </Reveal>
             </div>
           </div>
@@ -418,8 +416,8 @@ export default function ServicesPage() {
                 </svg>
               </div>
               <h3>IT Consulting</h3>
-              <p>Not sure where to start? We&apos;ll audit your current setup, identify gaps, and produce a practical roadmap — not a 100-page document nobody reads, but a clear plan you can act on.</p>
-              <Link href="/contact" className="srv-link-btn">
+              <p>For teams unsure which technology investments to prioritize, we review the current setup, discuss business goals, and outline a practical roadmap based on the agreed scope.</p>
+              <Link href={buildContactHref('services-consulting', 'IT Consulting')} className="srv-link-btn">
                 Get a consultation →
               </Link>
             </Reveal>
@@ -430,10 +428,10 @@ export default function ServicesPage() {
                   <path d="M20 12v8l5 5" />
                 </svg>
               </div>
-              <h3>24/7 IT Support</h3>
-              <p>A helpdesk that actually picks up. We monitor your systems around the clock and respond fast when something goes wrong — because downtime costs you money every minute.</p>
-              <Link href="/contact" className="srv-link-btn">
-                Enquire about support →
+              <h3>IT Support</h3>
+              <p>For businesses that need help maintaining devices, troubleshooting issues, or planning support coverage. We discuss your environment and agree the services and response expectations before work begins.</p>
+              <Link href={buildContactHref('services-support', 'IT Support')} className="srv-link-btn">
+                Request an IT assessment →
               </Link>
             </Reveal>
             <Reveal as="div" className="service-card" id="data">
@@ -445,8 +443,8 @@ export default function ServicesPage() {
                 </svg>
               </div>
               <h3>Data Management</h3>
-              <p>Automated backups, secure storage, and a recovery plan for the day something goes wrong. We also help you make sense of your data with simple, practical reporting dashboards.</p>
-              <Link href="/contact" className="srv-link-btn">
+              <p>For teams managing important files across devices or services, we can plan backup, storage, recovery, and reporting approaches that fit your requirements.</p>
+              <Link href={buildContactHref('services-data', 'Data Management')} className="srv-link-btn">
                 Talk to us about data →
               </Link>
             </Reveal>
@@ -460,10 +458,10 @@ export default function ServicesPage() {
           <Reveal as="div" className="cta-band-inner">
             <div>
               <h2>Not sure which service you need?</h2>
-              <p>Tell us about your situation and we&apos;ll point you in the right direction — no obligation.</p>
+              <p>Tell us about your situation and we&apos;ll discuss a practical next step.</p>
             </div>
-            <Link href="/contact" className="btn btn-white">
-              Talk to us
+            <Link href={buildContactHref('services-general')} className="btn btn-white">
+              Request an IT assessment
             </Link>
           </Reveal>
         </div>

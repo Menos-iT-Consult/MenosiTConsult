@@ -2,32 +2,19 @@
  * Content routes — public (read-only), consumed by the website pages.
  *   GET /api/content/testimonials  -> published testimonials (featured first, then newest)
  *   GET /api/content/projects      -> published projects     (featured first, then newest)
- *   GET /api/content/settings      -> editable site settings (stats, contact info, etc.)
+ *   GET /api/content/settings      -> public contact info and reviewed company names
  */
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
 
 const DEFAULT_SETTINGS = {
-  stats: { clients: 150, years: 12, satisfaction: 98, projects: 150 },
   contact: {
     email: 'minnahmat50@gmail.com',
     phone: '',
     whatsapp: '',
     location: 'Agona, Western Region, Ghana',
   },
-  trustedLogos: [
-    { name: 'KAB Enterprises' },
-    { name: 'Sarpong & Co.' },
-    { name: 'Mensah Logistics' },
-    { name: 'Asante Trading Co.' },
-    { name: 'Boateng Medical Centre' },
-    { name: 'Mac Data Hub' },
-    { name: 'Fortis Pharmacy' },
-    { name: 'Agyenim School' },
-    { name: 'Antwi Group' },
-    { name: 'Yeboah Clinic' },
-  ],
 };
 
 router.get('/testimonials', async (req, res) => {
@@ -63,7 +50,13 @@ router.get('/settings', async (req, res) => {
     const rows = await db.getSettings();
     const stored = {};
     for (const r of rows) stored[r.key] = r.value;
-    res.json({ ...DEFAULT_SETTINGS, ...stored });
+    res.json({
+      contact: stored.contact || DEFAULT_SETTINGS.contact,
+      trustedLogos:
+        stored.trustedLogosReviewed === true && Array.isArray(stored.trustedLogos)
+          ? stored.trustedLogos
+          : [],
+    });
   } catch (err) {
     console.error('[content] settings error:', err.message);
     if (err.noDb) return res.status(503).json({ error: err.message });

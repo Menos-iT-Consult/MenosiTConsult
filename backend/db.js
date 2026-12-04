@@ -144,6 +144,7 @@ function mapMessage(r) {
     phone: r.phone,
     service: r.service,
     source: r.source,
+    leadSource: r.lead_source || '',
     message: r.message,
   };
 }
@@ -250,8 +251,9 @@ async function initDb() {
     created_at timestamptz DEFAULT now(),
     read boolean DEFAULT false,
     name text, email text, phone text,
-    service text, source text, message text
+    service text, source text, lead_source text, message text
   );`);
+  await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS lead_source text');
     await q(`CREATE TABLE IF NOT EXISTS subscribers (
     email text PRIMARY KEY,
     first_name text,
@@ -406,11 +408,11 @@ async function markMessageRead(id) {
 async function saveMessage(m) {
   const { rows } = await needPool().query(
     `INSERT INTO messages
-      (id, created_at, read, name, email, phone, service, source, message)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      (id, created_at, read, name, email, phone, service, source, lead_source, message)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
     [
       m.id, m.createdAt, m.read, m.name, m.email,
-      m.phone, m.service, m.source, m.message,
+      m.phone, m.service, m.source, m.leadSource || '', m.message,
     ]
   );
   return mapMessage(rows[0]);
@@ -805,10 +807,6 @@ async function seedAll(log = () => {}) {
   if (n) log(`[seed] team members: ${n}/${team.length} added`);
 
   // settings defaults (only if not already set)
-  if (!(await getSetting('stats'))) {
-    await setSetting('stats', { clients: 150, years: 12, satisfaction: 98, projects: 150 });
-    log('[seed] default stats seeded');
-  }
   if (!(await getSetting('contact'))) {
     await setSetting('contact', {
       email: 'minnahmat50@gmail.com',
@@ -817,21 +815,6 @@ async function seedAll(log = () => {}) {
       location: 'Agona, Western Region, Ghana',
     });
     log('[seed] default contact info seeded');
-  }
-  if (!(await getSetting('trustedLogos'))) {
-    await setSetting('trustedLogos', [
-      { name: 'KAB Enterprises' },
-      { name: 'Sarpong & Co.' },
-      { name: 'Mensah Logistics' },
-      { name: 'Asante Trading Co.' },
-      { name: 'Boateng Medical Centre' },
-      { name: 'Mac Data Hub' },
-      { name: 'Fortis Pharmacy' },
-      { name: 'Agyenim School' },
-      { name: 'Antwi Group' },
-      { name: 'Yeboah Clinic' },
-    ]);
-    log('[seed] default trusted company logos seeded');
   }
 }
 

@@ -1,6 +1,7 @@
 import ContactText from './ContactText';
 import Link from 'next/link';
 import WhatsAppSocialLink from './WhatsAppSocialLink';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 export default function SiteFooter() {
   return (
@@ -59,7 +60,7 @@ export default function SiteFooter() {
               <li><Link href="/portfolio">Portfolio</Link></li>
               <li><Link href="/blog">Blog</Link></li>
               <li><Link href="/testimonials">Testimonials</Link></li>
-              <li><Link href="/contact">Contact</Link></li>
+              <li><Link href={buildContactHref('site-footer')}>Contact</Link></li>
             </ul>
           </div>
           <div className="footer-col">

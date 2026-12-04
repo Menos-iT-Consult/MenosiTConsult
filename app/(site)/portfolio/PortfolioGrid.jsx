@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 const CAT_LABELS = {
   network: 'Network',
@@ -13,6 +14,16 @@ const CAT_LABELS = {
   consult: 'Consulting',
   support: 'IT Support',
   data: 'Data',
+};
+const SERVICE_BY_CATEGORY = {
+  network: 'Network Design & Implementation',
+  security: 'Cybersecurity',
+  cloud: 'Cloud Solutions',
+  webdev: 'Web Development',
+  softdev: 'Software Development',
+  consult: 'IT Consulting',
+  support: 'IT Support',
+  data: 'Data Management',
 };
 
 /* Compact line-art illustrations, one per category (site's stroke style).
@@ -350,7 +361,7 @@ function ProjectCard({ p, injected = false }) {
         )}
         <div className="pf-card-foot">
           <span className="pf-year">{p.year || ''}</span>
-          <Link href="/contact" className="pf-more">
+          <Link href={buildContactHref('project-card', SERVICE_BY_CATEGORY[p.category])} className="pf-more">
             Similar project? {ARROW}
           </Link>
         </div>
@@ -375,24 +386,32 @@ function ProjectCard({ p, injected = false }) {
 
 export default function PortfolioGrid() {
   const [filter, setFilter] = useState('all');
-  const [items, setItems] = useState(null); // null = keep static fallback
+  const [items, setItems] = useState([]);
+  const [status, setStatus] = useState('loading');
 
   useEffect(() => {
     let alive = true;
     fetch('/api/content/projects', { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((list) => {
-        if (alive && Array.isArray(list) && list.length > 0) setItems(list);
+      .then((res) => {
+        if (!res.ok) throw new Error(`Projects request failed (${res.status}).`);
+        return res.json();
       })
-      .catch(() => {});
+      .then((list) => {
+        if (alive) {
+          setItems(Array.isArray(list) ? list : []);
+          setStatus('ready');
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load published projects:', error);
+        if (alive) setStatus('error');
+      });
     return () => {
       alive = false;
     };
   }, []);
 
-  const injected = items !== null;
-  const all = items || FALLBACK_PROJECTS;
-  const visible = all.filter((p) => filter === 'all' || p.category === filter);
+  const visible = items.filter((p) => filter === 'all' || p.category === filter);
 
   return (
     <>
@@ -413,15 +432,14 @@ export default function PortfolioGrid() {
       {/* project cards */}
       <div className="pf-grid" id="pfGrid">
         {visible.map((p, i) => (
-          <ProjectCard key={i} p={p} injected={injected} />
+          <ProjectCard key={p.id || i} p={p} injected />
         ))}
 
-        {/* no-results message */}
         <div
           className="pf-no-results"
           id="pfNoResults"
           style={{
-            display: visible.length === 0 ? 'block' : 'none',
+            display: status === 'ready' && items.length > 0 && visible.length === 0 ? 'block' : 'none',
             gridColumn: '1/-1',
             textAlign: 'center',
             padding: '60px 0',
@@ -440,9 +458,12 @@ export default function PortfolioGrid() {
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-          <p style={{ fontSize: '.95rem' }}>No projects found for that filter.</p>
+          <p style={{ fontSize: '.95rem' }}>No case studies match that filter.</p>
         </div>
       </div>
+      {status === 'loading' ? <p role="status">Loading published case studies…</p> : null}
+      {status === 'error' ? <p role="status">Published case studies are unavailable right now.</p> : null}
+      {status === 'ready' && items.length === 0 ? <p>No case studies have been published yet.</p> : null}
     </>
   );
 }

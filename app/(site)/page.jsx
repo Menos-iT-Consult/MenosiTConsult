@@ -1,8 +1,9 @@
 import Reveal from '@/app/components/Reveal';
 import Link from 'next/link';
-import Stat from '@/app/components/Stat';
 import TrustedLogos from '@/app/components/TrustedLogos';
 import ContactText from '@/app/components/ContactText';
+import FeaturedTestimonial from '@/app/components/FeaturedTestimonial';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 export const metadata = {
   title: {
@@ -40,39 +41,39 @@ export default function HomePage() {
         </div>
         <div className="container hero-content">
           <div className="hero-text">
-            <Reveal as="div" className="hero-badge">Trusted IT Partner · Agona, Ghana</Reveal>
+            <Reveal as="div" className="hero-badge">IT Consulting · Agona, Ghana</Reveal>
             <Reveal as="h1">
               Empowering Your Business
               <br />
               <span className="highlight">Through Technology</span>
             </Reveal>
             <Reveal as="p" className="hero-sub">
-              Transform your business with expert IT consulting services. We help small
-              businesses stay competitive, secure, and ahead of the curve.
+              We work with small businesses to assess IT needs, plan practical systems,
+              and provide technology support.
             </Reveal>
             <Reveal as="div" className="hero-actions">
-              <ContactText as="a" kind="phone" fallback="Contact Us" className="btn btn-primary" />
+              <Link href={buildContactHref('home-hero')} className="btn btn-primary">
+                Request an IT assessment
+              </Link>
+              <ContactText as="a" kind="phone" fallback="Call us" leadSource="home-phone" className="btn btn-ghost" />
               <Link href="/services" className="btn btn-ghost">
                 Our Services
               </Link>
             </Reveal>
             <Reveal as="div" className="hero-stats">
               <div className="hstat">
-                <Stat statKey="clients" fallback={150} />
-                <span>+</span>
-                <p>Clients served</p>
+                <strong>2023</strong>
+                <p>Founded in Agona</p>
               </div>
               <div className="hstat-div"></div>
               <div className="hstat">
-                <Stat statKey="years" fallback={12} />
-                <span>+</span>
-                <p>Years experience</p>
+                <strong>Agona</strong>
+                <p>Western Region, Ghana</p>
               </div>
               <div className="hstat-div"></div>
               <div className="hstat">
-                <Stat statKey="satisfaction" fallback={98} />
-                <span>%</span>
-                <p>Satisfaction rate</p>
+                <strong>Practical</strong>
+                <p>Business-focused IT support</p>
               </div>
             </Reveal>
           </div>
@@ -112,7 +113,7 @@ export default function HomePage() {
                   <path d="M24 14v10l6 6" />
                 </svg>
               </div>
-              <p className="hc-label">24/7 Support</p>
+              <p className="hc-label">IT Support</p>
               <p className="hc-sub">Remote &amp; on-site helpdesk</p>
             </Link>
           </Reveal>
@@ -123,11 +124,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* TRUSTED COMPANIES MARQUEE (managed in Admin → Settings → Trusted Companies) */}
-      <section className="marquee-section">
-        <span className="section-label">Trusted Partners</span>
-        <TrustedLogos />
-      </section>
+      <TrustedLogos />
 
       {/* QUICK INTRO */}
       <section className="section quick-intro">
@@ -137,8 +134,8 @@ export default function HomePage() {
             Technology that works for your business
           </Reveal>
           <Reveal as="p" className="section-sub">
-            Based in Agona, Western Ghana, Menos iT Consult has been helping small
-            businesses grow through smart, reliable technology since 2012.
+            Founded in 2023 and based in Agona, Western Ghana, Menos iT Consult helps
+            businesses make practical use of technology.
           </Reveal>
           <div className="preview-grid">
             <Reveal as={Link} href="/about" className="preview-card">
@@ -152,8 +149,7 @@ export default function HomePage() {
               </div>
               <h3>About Us</h3>
               <p>
-                Meet our team, learn our story, and understand what drives us to deliver
-                excellence every day.
+                Meet our team and learn about our approach to practical IT consulting.
               </p>
               <span className="preview-link">Learn more →</span>
             </Reveal>
@@ -179,8 +175,7 @@ export default function HomePage() {
               </div>
               <h3>Testimonials</h3>
               <p>
-                See what our clients say about working with us and the results we&apos;ve
-                delivered for their businesses.
+                Read feedback published by clients about working with us.
               </p>
               <span className="preview-link">Read reviews →</span>
             </Reveal>
@@ -195,47 +190,26 @@ export default function HomePage() {
               </div>
               <h3>Portfolio</h3>
               <p>
-                Browse real projects we&apos;ve delivered — network upgrades, security
-                rollouts, cloud migrations, and more.
+                Browse case studies published by our team across our service areas.
               </p>
               <span className="preview-link">See our work →</span>
             </Reveal>
-            <Reveal as={Link} href="/contact" className="preview-card preview-card--cta">
+            <Reveal as={Link} href={buildContactHref('home-contact')} className="preview-card preview-card--cta">
               <div className="preview-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                   <polyline points="22,6 12,13 2,6" />
                 </svg>
               </div>
-              <h3>Contact Us</h3>
-              <p>
-                Ready to get started? Send us a message and we&apos;ll get back to you
-                within one business day.
-              </p>
-              <span className="preview-link">Get in touch →</span>
+              <h3>Request an IT assessment</h3>
+              <p>Tell us about your business and the technology challenge you want to address.</p>
+              <span className="preview-link">Send an enquiry →</span>
             </Reveal>
           </div>
         </div>
       </section>
 
-      {/* PULL QUOTE */}
-      <section className="home-quote">
-        <div className="container">
-          <Reveal as="blockquote">
-            <svg className="quote-mark" viewBox="0 0 40 28" fill="currentColor">
-              <path d="M0 28V17.2C0 9.87 4.6 4.27 13.8 0l2.4 3.6C10.87 5.73 8.13 9 7.6 13.6H14V28H0zm22 0V17.2C22 9.87 26.6 4.27 35.8 0l2.4 3.6C32.87 5.73 30.13 9 29.6 13.6H36V28H22z" />
-            </svg>
-            <p>
-              &quot;Menos iT Consult completely transformed our network infrastructure. We
-              went from constant downtime to zero interruptions in six months.&quot;
-            </p>
-            <cite>— Baffour Kofi, Owner, KAB Enterprises</cite>
-          </Reveal>
-          <Reveal as={Link} href="/testimonials" className="btn btn-ghost">
-            Read all testimonials
-          </Reveal>
-        </div>
-      </section>
+      <FeaturedTestimonial />
 
       {/* CTA BAND */}
       <section className="cta-band">
@@ -245,8 +219,8 @@ export default function HomePage() {
               <h2>Ready to transform your business?</h2>
               <p>Let&apos;s talk about what technology can do for you.</p>
             </div>
-            <Link href="/contact" className="btn btn-white">
-              Start a conversation
+            <Link href={buildContactHref('home-contact')} className="btn btn-white">
+              Request an IT assessment
             </Link>
           </Reveal>
         </div>

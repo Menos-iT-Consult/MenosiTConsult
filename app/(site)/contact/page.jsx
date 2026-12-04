@@ -40,8 +40,7 @@ export default function ContactPage() {
           </Reveal>
           <Reveal as="h1">Get In Touch</Reveal>
           <Reveal as="p">
-            We read every message ourselves and reply within one business day —
-            usually much sooner.
+            Share a few details about your business and the technology challenge you want to address.
           </Reveal>
         </div>
       </section>

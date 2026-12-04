@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
 import NewsletterForm from '@/app/components/NewsletterForm';
+import { buildContactHref } from '@/lib/lead-attribution';
 import {
   API,
   categoryMeta,
@@ -290,8 +291,8 @@ export default function BlogGrid() {
             />
             <div className="sidebar-card">
               <h4>Need help with your IT?</h4>
-              <p>We work with businesses of all sizes across Ghana. Get in touch for a free initial chat.</p>
-              <Link href="/contact" className="btn btn-primary btn-full">Talk to us</Link>
+              <p>Share the technology challenge you would like to discuss with our team.</p>
+              <Link href={buildContactHref('blog-sidebar')} className="btn btn-primary btn-full">Request an IT assessment</Link>
             </div>
           </aside>
 

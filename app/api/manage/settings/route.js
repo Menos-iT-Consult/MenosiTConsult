@@ -30,16 +30,6 @@ export async function PUT(request) {
     const body = await request.json().catch(() => ({}));
     const b = body || {};
     const entries = [];
-    if (b.stats && typeof b.stats === 'object' && !Array.isArray(b.stats)) {
-      const s = b.stats;
-      const num = (v) => Math.max(0, parseInt(v, 10) || 0);
-      entries.push(['stats', {
-        clients: num(s.clients),
-        years: num(s.years),
-        satisfaction: Math.min(100, num(s.satisfaction)),
-        projects: num(s.projects),
-      }]);
-    }
     if (b.contact && typeof b.contact === 'object' && !Array.isArray(b.contact)) {
       const c = b.contact;
       entries.push(['contact', {
@@ -58,10 +48,10 @@ export async function PUT(request) {
           name: cleanStr(l.name).slice(0, 120),
           image: cleanStr(l.image).slice(0, 500),
         }));
-      if (logos.length) entries.push(['trustedLogos', logos]);
+      entries.push(['trustedLogos', logos], ['trustedLogosReviewed', true]);
     }
     if (entries.length === 0) {
-      return NextResponse.json({ error: 'No valid settings provided (expected stats and/or contact and/or trustedLogos).' }, { status: 400 });
+      return NextResponse.json({ error: 'No valid settings provided (expected contact and/or trustedLogos).' }, { status: 400 });
     }
     await db.upsertSettings(entries);
     const rows = await db.getSettings();

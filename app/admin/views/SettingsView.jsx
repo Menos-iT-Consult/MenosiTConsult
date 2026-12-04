@@ -4,12 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { apiFetch, uploadMediaFile, MAX_IMAGE_MB } from '../api';
 import { toast, EyeIcon } from '../ui';
 
-const EMPTY_STATS = { clients: '', years: '', satisfaction: '', projects: '' };
 const EMPTY_CONTACT = { email: '', phone: '', whatsapp: '', location: '' };
 const EMPTY_PW = { current: '', next: '', confirm: '' };
 
 export default function SettingsView({ refreshSignal }) {
-  const [stats, setStats] = useState(EMPTY_STATS);
   const [contact, setContact] = useState(EMPTY_CONTACT);
   const [logos, setLogos] = useState([]);
   const [savingContent, setSavingContent] = useState(false);
@@ -31,14 +29,7 @@ export default function SettingsView({ refreshSignal }) {
         return;
       }
       const data = await res.json();
-      const s = data.stats || {};
       const c = data.contact || {};
-      setStats({
-        clients: s.clients ?? '',
-        years: s.years ?? '',
-        satisfaction: s.satisfaction ?? '',
-        projects: s.projects ?? '',
-      });
       setContact({
         email: c.email ?? '',
         phone: c.phone ?? '',
@@ -54,12 +45,6 @@ export default function SettingsView({ refreshSignal }) {
   async function saveContent(e) {
     e.preventDefault();
     const payload = {
-      stats: {
-        clients: stats.clients,
-        years: stats.years,
-        satisfaction: stats.satisfaction,
-        projects: stats.projects,
-      },
       contact: {
         email: contact.email.trim(),
         phone: contact.phone.trim(),
@@ -92,10 +77,6 @@ export default function SettingsView({ refreshSignal }) {
     const collected = logos
       .map((l) => ({ name: l.name.trim(), image: (l.image || '').trim() }))
       .filter((l) => l.name);
-    if (collected.length === 0) {
-      toast('Add at least one company name first.', 'error');
-      return;
-    }
     setSavingLogos(true);
     try {
       const res = await apiFetch('/api/manage/settings', {
@@ -105,7 +86,8 @@ export default function SettingsView({ refreshSignal }) {
       });
       const data = await res.json();
       if (res.ok) {
-        toast('Trusted companies saved — the homepage marquee now uses them.');
+        toast(collected.length ? 'Trusted companies saved and published.' : 'Trusted companies removed from the homepage.');
+        setLogos(collected);
       } else {
         toast(data.error || 'Failed to save trusted companies.', 'error');
       }
@@ -151,28 +133,8 @@ export default function SettingsView({ refreshSignal }) {
     <section id="section-settings" className="section">
       <div className="settings-card">
         <h3>Site Content</h3>
-        <p className="settings-hint">Stats and contact details shown across the public website (homepage counters, contact page, footer).</p>
+        <p className="settings-hint">Contact details shown across the public website.</p>
         <form id="content-form" onSubmit={saveContent}>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Clients served</label>
-              <input type="number" min="0" required value={stats.clients} onChange={(e) => setStats((s) => ({ ...s, clients: e.target.value }))} />
-            </div>
-            <div className="form-group">
-              <label>Years experience</label>
-              <input type="number" min="0" required value={stats.years} onChange={(e) => setStats((s) => ({ ...s, years: e.target.value }))} />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Satisfaction rate (%)</label>
-              <input type="number" min="0" max="100" required value={stats.satisfaction} onChange={(e) => setStats((s) => ({ ...s, satisfaction: e.target.value }))} />
-            </div>
-            <div className="form-group">
-              <label>Projects completed</label>
-              <input type="number" min="0" required value={stats.projects} onChange={(e) => setStats((s) => ({ ...s, projects: e.target.value }))} />
-            </div>
-          </div>
           <div className="form-row">
             <div className="form-group">
               <label>Contact email</label>
@@ -201,7 +163,7 @@ export default function SettingsView({ refreshSignal }) {
 
       <div className="settings-card">
         <h3>Trusted Companies (homepage marquee)</h3>
-        <p className="settings-hint">These appear as logos in the scrolling strip on the homepage. Add a company name and upload its logo image (JPG, PNG, WebP or SVG up to 16 MB).</p>
+        <p className="settings-hint">Existing names are hidden publicly until you review and save them. Only list companies you have permission to name. Saving publishes the list on the homepage; save an empty list to remove it. Add a company name and upload its logo image (JPG, PNG, WebP or SVG up to 16 MB).</p>
         <div id="logo-list" className="logo-list">
           {logos.length === 0 ? (
             <p className="settings-hint" style={{ margin: '0 0 4px' }}>

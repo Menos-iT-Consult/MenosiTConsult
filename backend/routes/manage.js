@@ -301,7 +301,7 @@ router.delete('/projects/:id', async (req, res) => {
   } catch (err) { if (err.noDb) return res.status(503).json({ error: err.message }); console.error(err); res.status(500).json({ error: 'Failed to delete project.' }); }
 });
 
-// ── settings (stats + contact info shown across the site) ──────────────────
+// ── settings (contact info and reviewed trusted companies) ────────────────
 router.get('/settings', async (req, res) => {
   try {
     const rows = await db.getSettings();
@@ -315,16 +315,6 @@ router.put('/settings', async (req, res) => {
   try {
     const b = req.body || {};
     const entries = [];
-    if (b.stats && typeof b.stats === 'object' && !Array.isArray(b.stats)) {
-      const s = b.stats;
-      const num = (v) => Math.max(0, parseInt(v, 10) || 0);
-      entries.push(['stats', {
-        clients: num(s.clients),
-        years: num(s.years),
-        satisfaction: Math.min(100, num(s.satisfaction)),
-        projects: num(s.projects),
-      }]);
-    }
     if (b.contact && typeof b.contact === 'object' && !Array.isArray(b.contact)) {
       const c = b.contact;
       entries.push(['contact', {
@@ -343,10 +333,10 @@ router.put('/settings', async (req, res) => {
           name: cleanStr(l.name).slice(0, 120),
           image: cleanStr(l.image).slice(0, 500),
         }));
-      if (logos.length) entries.push(['trustedLogos', logos]);
+      entries.push(['trustedLogos', logos], ['trustedLogosReviewed', true]);
     }
     if (entries.length === 0) {
-      return res.status(400).json({ error: 'No valid settings provided (expected stats and/or contact and/or trustedLogos).' });
+      return res.status(400).json({ error: 'No valid settings provided (expected contact and/or trustedLogos).' });
     }
     await db.upsertSettings(entries);
     const rows = await db.getSettings();

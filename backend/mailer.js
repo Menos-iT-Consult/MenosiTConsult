@@ -100,8 +100,7 @@ function customerEmail(sub, ctx) {
       <div style="padding:32px">
         <h2 style="margin:0 0 10px;font-size:21px">Thanks, ${firstName}! 👋</h2>
         <p style="margin:0 0 22px;line-height:1.7;font-size:15px;color:#334155">
-          We've received your message and one of our engineers will get back to you
-          <strong>within one business day</strong>. Here's what you sent us:
+          We've received your message. Here's a copy of the enquiry you submitted:
         </p>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px">
           <table style="width:100%;border-collapse:collapse">
@@ -114,11 +113,10 @@ function customerEmail(sub, ctx) {
           <p style="font-size:13px;color:#64748b;margin:0 0 8px">Your message</p>
           <p style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin:0;line-height:1.7;font-size:14px">${esc(sub.message).replace(/\n/g, '<br>')}</p>
         </div>
-        <p style="margin:24px 0 10px;font-size:14px;font-weight:700">What happens next</p>
+        <p style="margin:24px 0 10px;font-size:14px;font-weight:700">Your enquiry</p>
         <ol style="margin:0;padding-left:20px;color:#334155;font-size:14px;line-height:2">
-          <li>We review your enquiry and match it to the right specialist.</li>
-          <li>You'll hear from us by email or phone within one business day.</li>
-          ${wa ? '<li>Need us sooner? Chat with us on WhatsApp below.</li>' : ''}
+          <li>If we need more information, we may contact you using the details you provided.</li>
+          ${wa ? '<li>You can also contact us on WhatsApp below.</li>' : ''}
         </ol>
         ${wa ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 4px"><tr>
           <td bgcolor="#0077b6" style="border-radius:8px">
@@ -141,7 +139,7 @@ function customerEmail(sub, ctx) {
   const text = [
     `Thanks, ${sub.name.split(' ')[0] || sub.name}!`,
     '',
-    "We've received your message and will get back to you within one business day.",
+    "We've received your message.",
     '',
     `Name: ${sub.name}`,
     `Email: ${sub.email}`,

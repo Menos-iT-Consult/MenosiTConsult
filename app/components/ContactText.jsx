@@ -2,12 +2,13 @@
 
 import { useSettings } from '@/lib/use-settings';
 import Link from 'next/link';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 /**
  * Text node driven by Admin → Settings contact info, with a static fallback.
  * kind: 'location' | 'phone' | 'email' | 'whatsapp'
  */
-export default function ContactText({ kind, fallback, label, as = 'span', className = '' }) {
+export default function ContactText({ kind, fallback, label, as = 'span', className = '', leadSource = 'site-header' }) {
   const settings = useSettings();
   const contact = settings?.contact || {};
   const configuredValue = typeof contact[kind] === 'string' ? contact[kind].trim() : '';
@@ -16,7 +17,7 @@ export default function ContactText({ kind, fallback, label, as = 'span', classN
   if (!configuredValue && (kind === 'phone' || kind === 'whatsapp')) {
     if (kind === 'phone' && as === 'a') {
       return (
-        <Link href="/contact" className={className} data-contact={kind}>
+        <Link href={buildContactHref(leadSource)} className={className} data-contact={kind}>
           {fallback || 'Contact Us'}
         </Link>
       );

@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 
 const db = require('../../../backend/db');
 const mailer = require('../../../backend/mailer');
+const { normalizeLeadSource } = require('../../../lib/lead-attribution');
 
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
-  const { firstName, lastName, email, phone, service, source, message } = body;
+  const { firstName, lastName, email, phone, service, source, message, leadSource } = body;
 
   if (!firstName || !lastName || !email || !message) {
     return NextResponse.json({ error: 'Please fill in all required fields.' }, { status: 400 });
@@ -25,6 +26,7 @@ export async function POST(request) {
     phone: phone || '',
     service: service || '',
     source: source || '',
+    leadSource: normalizeLeadSource(leadSource),
     message,
   };
 
@@ -58,7 +60,7 @@ export async function POST(request) {
   if (persisted || mail.admin.ok || mail.customer.ok) {
     return NextResponse.json({
       success: true,
-      message: "Message sent! We'll get back to you within one business day.",
+      message: 'Your enquiry has been received.',
       storedIn: storageWhere,
       notifiedAdmin: mail.admin.ok,
       confirmedCustomer: mail.customer.ok,

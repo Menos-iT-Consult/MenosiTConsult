@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
 import BlogGrid from './BlogGrid';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 export const metadata = {
   title: {
@@ -54,8 +55,8 @@ export default function BlogPage() {
                 your situation.
               </p>
             </div>
-            <Link href="/contact" className="btn btn-white">
-              Contact us
+            <Link href={buildContactHref('blog-index')} className="btn btn-white">
+              Request an IT assessment
             </Link>
           </Reveal>
         </div>

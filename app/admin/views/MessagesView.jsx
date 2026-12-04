@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 import { toast, fmtDate, fmtDateTime } from '../ui';
 import { downloadCsv } from '../../../lib/csv-export';
+import { getLeadSourceLabel } from '../../../lib/lead-attribution';
 
 export default function MessagesView({ messages, setMessages, setUnread, onOpenMessage, refreshSignal }) {
   const [status, setStatus] = useState('loading');
@@ -91,12 +92,16 @@ export default function MessagesView({ messages, setMessages, setUnread, onOpenM
             className="btn btn-secondary"
             type="button"
             disabled={!rows.length}
-            onClick={() => downloadCsv('contact-messages.csv', rows, [
+            onClick={() => downloadCsv('contact-messages.csv', rows.map((message) => ({
+              ...message,
+              leadSource: getLeadSourceLabel(message.leadSource),
+            })), [
               { key: 'name', label: 'Name' },
               { key: 'email', label: 'Email' },
               { key: 'phone', label: 'Phone' },
               { key: 'service', label: 'Service' },
               { key: 'source', label: 'Source' },
+              { key: 'leadSource', label: 'CTA attribution' },
               { key: 'message', label: 'Message' },
               { key: 'createdAt', label: 'Received at' },
               { key: 'read', label: 'Read' },
@@ -113,6 +118,7 @@ export default function MessagesView({ messages, setMessages, setUnread, onOpenM
               <th>Name</th>
               <th>Email</th>
               <th>Service</th>
+              <th>CTA attribution</th>
               <th>Date</th>
               <th>Status</th>
               <th>Actions</th>
@@ -121,19 +127,19 @@ export default function MessagesView({ messages, setMessages, setUnread, onOpenM
           <tbody id="messages-tbody">
             {status === 'loading' ? (
               <tr>
-                <td colSpan="6" className="empty-row">
+                <td colSpan="7" className="empty-row">
                   Loading...
                 </td>
               </tr>
             ) : status === 'error' ? (
               <tr>
-                <td colSpan="6" className="empty-row">
+                <td colSpan="7" className="empty-row">
                   Failed to load messages.
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan="6" className="empty-row">
+                <td colSpan="7" className="empty-row">
                   {messages.length ? 'No messages match these filters.' : 'No messages yet.'}
                 </td>
               </tr>
@@ -145,6 +151,7 @@ export default function MessagesView({ messages, setMessages, setUnread, onOpenM
                   </td>
                   <td>{m.email}</td>
                   <td>{m.service || '—'}</td>
+                  <td>{m.leadSource ? getLeadSourceLabel(m.leadSource) : '—'}</td>
                   <td>{fmtDate(m.createdAt)}</td>
                   <td>
                     <span className={`status-pill ${m.read ? 'pill-read' : 'pill-unread'}`}>{m.read ? 'Read' : 'Unread'}</span>
@@ -223,6 +230,12 @@ export function MessageModal({ message, onClose }) {
               <div className="msg-field">
                 <label>Source</label>
                 <span>{message.source}</span>
+              </div>
+            ) : null}
+            {message.leadSource ? (
+              <div className="msg-field">
+                <label>CTA attribution</label>
+                <span>{getLeadSourceLabel(message.leadSource)}</span>
               </div>
             ) : null}
             <div className="msg-field">

@@ -299,7 +299,7 @@ first boot. No default administrator password is provided.
 | Newsletter | View/remove subscribers, send email tips |
 | Testimonials | Create, edit, publish/unpublish, delete client reviews — shown on `/testimonials` |
 | Projects | Create, edit, publish/unpublish, delete portfolio case studies — shown on `/portfolio` |
-| Settings | Change admin password; edit site stats, contact info, trusted companies |
+| Settings | Change admin password and contact info; review and publish trusted companies |
 
 ### Site content pipeline
 
@@ -308,12 +308,17 @@ routes (`app/api/content/*`):
 
 - `GET /api/content/testimonials` — published testimonials
 - `GET /api/content/projects` — published projects
-- `GET /api/content/settings` — site settings (stats counters, contact info, trusted logos)
+- `GET /api/content/settings` — public contact info and explicitly reviewed trusted companies
 
-React client components (`TestimonialsGrid`, `PortfolioGrid`, `Stat`,
-`ContactText`, `TrustedLogos`, …) fetch these at runtime. If the API is
-unreachable or returns nothing published, the pages keep their built-in static
-content, so the site never breaks without a database.
+Testimonials and portfolio case studies are shown only when published in the
+admin. Trusted-company names are shown only after an administrator reviews and
+saves them. If no content is published or the content API is unavailable, the
+site does not substitute sample client claims.
+
+Contact call-to-action links preselect a service where applicable and attach a
+first-party placement label to an enquiry only when the visitor submits the
+contact form. The admin dashboard aggregates those submitted enquiries by
+placement; it does not track page views or visitor identities.
 
 ---
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
-import { CountUp } from '@/app/components/Stat';
 import PortfolioGrid from './PortfolioGrid';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 export const metadata = {
   title: {
@@ -38,37 +38,8 @@ export default function PortfolioPage() {
           </Reveal>
           <Reveal as="h1">Our Work</Reveal>
           <Reveal as="p">
-            Real projects. Real results. A look at some of the challenges we&apos;ve solved for businesses across
-            Ghana.
+            A selection of case studies published by Menos iT Consult.
           </Reveal>
-        </div>
-      </section>
-
-      {/* STATS STRIP */}
-      <section className="pf-stats">
-        <div className="container">
-          <div className="pf-stats-inner">
-            <Reveal as="div" className="pf-stat">
-              <CountUp to={150} className="count" data-to={150} />
-              <span>+</span>
-              <p>Projects completed</p>
-            </Reveal>
-            <Reveal as="div" className="pf-stat">
-              <CountUp to={12} className="count" data-to={12} />
-              <span>+ yrs</span>
-              <p>Industry experience</p>
-            </Reveal>
-            <Reveal as="div" className="pf-stat">
-              <CountUp to={8} className="count" data-to={8} />
-              <span></span>
-              <p>Service areas</p>
-            </Reveal>
-            <Reveal as="div" className="pf-stat">
-              <CountUp to={98} className="count" data-to={98} />
-              <span>%</span>
-              <p>Client satisfaction</p>
-            </Reveal>
-          </div>
         </div>
       </section>
 
@@ -76,7 +47,7 @@ export default function PortfolioPage() {
       <section className="section">
         <div className="container">
           <Reveal as="div" className="section-label">Case Studies</Reveal>
-          <Reveal as="h2" className="section-title">Projects we&apos;re proud of</Reveal>
+          <Reveal as="h2" className="section-title">Selected case studies</Reveal>
           <Reveal as="p" className="section-sub">Filter by service area or browse all projects below.</Reveal>
           <PortfolioGrid />
         </div>
@@ -86,33 +57,30 @@ export default function PortfolioPage() {
       <section className="pf-process">
         <div className="container">
           <Reveal as="div" className="section-label">Our Process</Reveal>
-          <Reveal as="h2" className="section-title">How every project works</Reveal>
+          <Reveal as="h2" className="section-title">A typical project process</Reveal>
           <Reveal as="p" className="section-sub">
-            We follow the same four-step process on every engagement — so you always know what to expect.
+            The steps depend on the project scope and can include discovery, assessment, delivery, and handover.
           </Reveal>
           <div className="pf-steps">
             <Reveal as="div" className="pf-step">
               <div className="pf-step-num">1</div>
               <h4>Discovery call</h4>
               <p>
-                We start with a free 30-minute conversation to understand your business, your current setup, and what
-                you&apos;re trying to achieve.
+                We discuss your business, current setup, and goals to understand the problem you want to solve.
               </p>
             </Reveal>
             <Reveal as="div" className="pf-step">
               <div className="pf-step-num">2</div>
               <h4>Assessment &amp; quote</h4>
               <p>
-                We assess your environment — on-site or remotely — then deliver a clear, itemised quote with no hidden
-                fees before any work begins.
+                We outline the proposed scope, approach, and estimated costs for review before work begins.
               </p>
             </Reveal>
             <Reveal as="div" className="pf-step">
               <div className="pf-step-num">3</div>
               <h4>Delivery</h4>
               <p>
-                We execute the project to the agreed scope and timeline, keeping you updated at each milestone and
-                flagging any changes before acting on them.
+                Work proceeds against the agreed scope, with updates and any proposed changes discussed with you.
               </p>
             </Reveal>
             <Reveal as="div" className="pf-step">
@@ -135,8 +103,8 @@ export default function PortfolioPage() {
               <h2>Have a project in mind?</h2>
               <p>Tell us what you&apos;re working on and we&apos;ll put together a proposal.</p>
             </div>
-            <Link href="/contact" className="btn btn-white">
-              Start a conversation
+            <Link href={buildContactHref('portfolio-contact')} className="btn btn-white">
+              Request an IT assessment
             </Link>
           </Reveal>
         </div>

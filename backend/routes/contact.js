@@ -1,10 +1,11 @@
 const express   = require('express');
 const db        = require('../db');
 const mailer    = require('../mailer');
+const { normalizeLeadSource } = require('../../lib/lead-attribution');
 const router    = express.Router();
 
 router.post('/', async (req, res) => {
-  const { firstName, lastName, email, phone, service, source, message } = req.body;
+  const { firstName, lastName, email, phone, service, source, message, leadSource } = req.body;
 
   if (!firstName || !lastName || !email || !message) {
     return res.status(400).json({ error: 'Please fill in all required fields.' });
@@ -24,6 +25,7 @@ router.post('/', async (req, res) => {
     phone: phone || '',
     service: service || '',
     source: source || '',
+    leadSource: normalizeLeadSource(leadSource),
     message,
   };
 
@@ -65,7 +67,7 @@ router.post('/', async (req, res) => {
   if (persisted || mail.admin.ok || mail.customer.ok) {
     return res.json({
       success: true,
-      message: "Message sent! We'll get back to you within one business day.",
+      message: 'Your enquiry has been received.',
       storedIn: storageWhere,
       notifiedAdmin: mail.admin.ok,
       confirmedCustomer: mail.customer.ok,

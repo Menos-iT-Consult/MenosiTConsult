@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
 import TeamSection from './TeamSection';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 export const metadata = {
   title: { absolute: 'About Us — Menos iT Consult' },
@@ -65,24 +66,12 @@ export default function AboutPage() {
                   <div className="aic-row">
                     <div className="aic-icon">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                        <polyline points="22 4 12 14.01 9 11.01" />
-                      </svg>
-                    </div>
-                    <div>
-                      <strong>ISO Certified</strong>
-                      <p>Quality you can trust</p>
-                    </div>
-                  </div>
-                  <div className="aic-row">
-                    <div className="aic-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.41 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.7A16 16 0 0 0 15.3 16l.95-.95a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22.92 17z" />
                       </svg>
                     </div>
                     <div>
-                      <strong>Always available</strong>
-                      <p>Mon–Fri 9am–5pm</p>
+                      <strong>Get in touch</strong>
+                      <p>Discuss your IT needs</p>
                     </div>
                   </div>
                 </div>
@@ -94,15 +83,14 @@ export default function AboutPage() {
               </Reveal>
               <Reveal as="h2">Putting technology to work for small businesses</Reveal>
               <Reveal as="p">
-                At Menos iT Consult, our mission is to provide top-notch IT consulting
-                services to small businesses. We strive to help our clients optimize their
-                technology solutions to improve efficiency and productivity.
+                At Menos iT Consult, our mission is to provide practical IT consulting
+                services to small businesses and help them make informed technology
+                decisions.
               </Reveal>
               <Reveal as="p">
                 Based in Agona, Western Ghana, we understand the unique challenges facing
-                businesses in our region. We combine global best practices with local
-                insight to deliver solutions that truly work for you — not just on paper,
-                but in practice.
+                businesses in our region. Our approach pairs local context with
+                technology options suited to each organisation&apos;s needs.
               </Reveal>
               <Reveal as="div" className="about-pillars">
                 <div className="pillar">
@@ -148,7 +136,7 @@ export default function AboutPage() {
                 </svg>
               </div>
               <h3>Integrity</h3>
-              <p>We are transparent in everything we do — our pricing, our timelines, and our recommendations. No hidden fees, no jargon, no shortcuts.</p>
+              <p>We aim to explain options, trade-offs, and recommendations in straightforward language.</p>
             </Reveal>
             <Reveal as="div" className="value-card">
               <div className="sc-icon">
@@ -169,7 +157,7 @@ export default function AboutPage() {
                 </svg>
               </div>
               <h3>Excellence</h3>
-              <p>We hold ourselves to a high standard. Certified, experienced, and constantly learning — so your technology stays current and competitive.</p>
+              <p>We hold ourselves to a high standard and keep learning so our recommendations stay practical and relevant.</p>
             </Reveal>
             <Reveal as="div" className="value-card">
               <div className="sc-icon">
@@ -187,55 +175,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* TIMELINE */}
-      <section className="section">
-        <div className="container">
-          <Reveal as="div" className="section-label">
-            Our Journey
-          </Reveal>
-          <Reveal as="h2" className="section-title">
-            From a small office to a trusted partner
-          </Reveal>
-          <div className="timeline">
-            <Reveal as="div" className="tl-item">
-              <div className="tl-year">2023</div>
-              <div className="tl-body">
-                <h4>Founded in Agona</h4>
-                <p>Menos iT Consult opens its doors with a team of three, focused on network support for local businesses.</p>
-              </div>
-            </Reveal>
-            <Reveal as="div" className="tl-item">
-              <div className="tl-year">2024</div>
-              <div className="tl-body">
-                <h4>Cybersecurity Practice Launched</h4>
-                <p>Growing demand for digital security leads us to build a dedicated cybersecurity team and gain our first enterprise client.</p>
-              </div>
-            </Reveal>
-            <Reveal as="div" className="tl-item">
-              <div className="tl-year">2024</div>
-              <div className="tl-body">
-                <h4>Cloud Services Added</h4>
-                <p>We help our first client migrate to AWS, cutting their infrastructure costs by 35%. Cloud becomes a cornerstone offering.</p>
-              </div>
-            </Reveal>
-            <Reveal as="div" className="tl-item">
-              <div className="tl-year">2025</div>
-              <div className="tl-body">
-                <h4>100+ Clients Milestone</h4>
-                <p>We celebrate 100 businesses served across Ghana and begin expanding our team to meet growing regional demand.</p>
-              </div>
-            </Reveal>
-            <Reveal as="div" className="tl-item">
-              <div className="tl-year">2026</div>
-              <div className="tl-body">
-                <h4>Today — Still Growing</h4>
-                <p>150+ clients, a full-service IT consultancy, and the same commitment to honest, practical technology solutions we started with.</p>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
       <TeamSection />
 
       {/* CTA BAND */}
@@ -246,8 +185,8 @@ export default function AboutPage() {
               <h2>Want to work with us?</h2>
               <p>Tell us about your business and we&apos;ll figure out how we can help.</p>
             </div>
-            <Link href="/contact" className="btn btn-white">
-              Get in touch
+            <Link href={buildContactHref('about-contact')} className="btn btn-white">
+              Request an IT assessment
             </Link>
           </Reveal>
         </div>

@@ -83,7 +83,7 @@ export default function PrivacyPage() {
 
             <div className="legal-section" id="s1">
               <h2><span className="ls-num">01</span> Information We Collect</h2>
-              <p>We collect information you provide directly to us, information gathered automatically when you use our website, and information from third-party sources where applicable.</p>
+              <p>We collect information you provide directly to us, plus limited information needed to operate the website and attribute submitted enquiries to the call to action you used.</p>
               <p><strong>Information you give us:</strong></p>
               <ul>
                 <li>Name and contact details (email address, phone number)</li>
@@ -92,12 +92,10 @@ export default function PrivacyPage() {
                 <li>Any messages, attachments, or other content you send us via our contact form</li>
                 <li>Your email address if you subscribe to our newsletter</li>
               </ul>
-              <p><strong>Information collected automatically:</strong></p>
+              <p><strong>Limited website attribution:</strong></p>
               <ul>
-                <li>Browser type, operating system, and device type</li>
-                <li>Pages visited, time spent on each page, and referring URL</li>
-                <li>IP address (anonymised where technically possible)</li>
-                <li>Cookie identifiers (see Section 5)</li>
+                <li>When you submit the contact form after using a website call to action, we save the CTA location with your enquiry so we can count which placements lead to submitted enquiries.</li>
+                <li>We do not use this attribution to identify visitors, create visitor profiles, or record page views.</li>
               </ul>
             </div>
 
@@ -108,7 +106,7 @@ export default function PrivacyPage() {
                 <li>To respond to your enquiries and provide the IT services you request</li>
                 <li>To send you service-related communications, quotes, and updates on your project</li>
                 <li>To send you our newsletter (only if you have opted in — you may unsubscribe at any time)</li>
-                <li>To improve our website, content, and service offerings based on how visitors use the site</li>
+                <li>To understand which website contact prompts lead to submitted enquiries</li>
                 <li>To comply with our legal and regulatory obligations</li>
                 <li>To protect the rights and safety of Menos iT Consult and our clients</li>
               </ul>
@@ -142,7 +140,7 @@ export default function PrivacyPage() {
 
             <div className="legal-section" id="s5">
               <h2><span className="ls-num">05</span> Cookies &amp; Tracking</h2>
-              <p>Our website uses browser storage for basic functionality and remembers your cookie-banner choice. The site does not currently use a web analytics provider or set analytics cookies. For details on storage and essential sign-in cookies, see our <Link href="/cookies">Cookie Policy</Link>.</p>
+              <p>Our website uses browser storage for basic functionality and remembers your cookie-banner choice. The site does not currently use a web analytics provider or set analytics cookies. Contact call-to-action attribution is recorded only when an enquiry is submitted, as described above. Routine server logs may be maintained by our hosting provider. For details on storage and essential sign-in cookies, see our <Link href="/cookies">Cookie Policy</Link>.</p>
               <p>In summary:</p>
               <ul>
                 <li><strong>Strictly necessary cookies</strong> are always active as they are essential for the website to work.</li>
@@ -205,7 +203,7 @@ export default function PrivacyPage() {
               </div>
               <div className="lcc-text">
                 <h4>Have a question about your data?</h4>
-                <p>We&apos;re here to help — email us and we&apos;ll respond within one business day.</p>
+                <p>Contact us by email with questions about your information or this policy.</p>
               </div>
               <a href="mailto:minnahmat50@gmail.com" className="lcc-btn">
                 Email us

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { buildContactHref } from '@/lib/lead-attribution';
 import Reveal from '@/app/components/Reveal';
 import NewsletterForm from '@/app/components/NewsletterForm';
 import JsonLd from '@/app/components/JsonLd';
@@ -72,7 +73,7 @@ export default function PostView({ post }) {
             />
             <div className="post-footer">
               <Link href="/blog" className="btn btn-ghost">← Back to all articles</Link>
-              <Link href="/contact" className="btn btn-primary">Get in touch</Link>
+              <Link href={buildContactHref('blog-post')} className="btn btn-primary">Request an IT assessment</Link>
             </div>
           </div>
 

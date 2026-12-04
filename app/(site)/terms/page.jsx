@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
 import TocTracker from '@/app/components/TocTracker';
+import { buildContactHref } from '@/lib/lead-attribution';
 
 export const metadata = {
   title: { absolute: 'Terms of Service — Menos iT Consult' },
@@ -211,9 +212,9 @@ export default function TermsPage() {
               </div>
               <div className="lcc-text">
                 <h4>Questions about these terms?</h4>
-                <p>We&apos;re happy to explain anything — get in touch and we&apos;ll respond within one business day.</p>
+                <p>Contact us if you have questions about these terms.</p>
               </div>
-              <Link href="/contact" className="lcc-btn">
+              <Link href={buildContactHref('terms-contact')} className="lcc-btn">
                 Contact us
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 15, height: 15 }}><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
               </Link>

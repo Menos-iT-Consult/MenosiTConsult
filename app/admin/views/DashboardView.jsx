@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 import { fmtDate } from '../ui';
+import { getLeadSourceLabel } from '../../../lib/lead-attribution';
 
 export default function DashboardView({ refreshSignal, setUnread, setMessages, onOpenMessage }) {
   const [stats, setStats] = useState(null);
@@ -26,6 +27,15 @@ export default function DashboardView({ refreshSignal, setUnread, setMessages, o
       const subs = subsRes.ok ? await subsRes.json() : { subscribers: [], count: 0 };
 
       const unreadCount = msgs.filter((m) => !m.read).length;
+      const sourceCounts = msgs.reduce((counts, message) => {
+        if (message.leadSource) {
+          counts[message.leadSource] = (counts[message.leadSource] || 0) + 1;
+        }
+        return counts;
+      }, {});
+      const leadSources = Object.entries(sourceCounts)
+        .map(([source, count]) => ({ source, label: getLeadSourceLabel(source), count }))
+        .sort((a, b) => b.count - a.count);
 
       setStats({
         blogs: blogs.length,
@@ -33,6 +43,7 @@ export default function DashboardView({ refreshSignal, setUnread, setMessages, o
         messages: msgs.length,
         unread: unreadCount,
         subscribers: subs.count || (subs.subscribers || []).length,
+        leadSources,
       });
       setUnread(unreadCount);
       setMessages(msgs);
@@ -64,6 +75,34 @@ export default function DashboardView({ refreshSignal, setUnread, setMessages, o
         <div className="stat-card accent-purple">
           <div className="stat-value">{stats ? stats.subscribers : '-'}</div>
           <div className="stat-label">Newsletter Subscribers</div>
+        </div>
+      </div>
+      <div className="recent-section">
+        <h3>Contact enquiries by CTA</h3>
+        <p className="settings-hint">Counts are based on submitted enquiries and do not track page views or individual visitors.</p>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Page or CTA</th>
+                <th>Enquiries</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats === null ? (
+                <tr><td colSpan="2" className="empty-row">Loading...</td></tr>
+              ) : stats.leadSources.length === 0 ? (
+                <tr><td colSpan="2" className="empty-row">No attributed enquiries yet.</td></tr>
+              ) : (
+                stats.leadSources.map(({ source, label, count }) => (
+                  <tr key={source}>
+                    <td>{label}</td>
+                    <td>{count}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
       <div className="recent-section">
