@@ -32,3 +32,10 @@ test('replaces missing values with empty strings and identifies unsupported vari
     '{{ bad-name }}',
   ]);
 });
+
+test('personalizes shared campaign name variables for tutors', () => {
+  assert.equal(
+    personalizeCampaignText('Hello {{first_name}} {{last_name}} ({{full_name}}).', { name: 'Ama Mensah' }),
+    'Hello Ama Mensah (Ama Mensah).'
+  );
+});

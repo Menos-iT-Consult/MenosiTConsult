@@ -449,11 +449,13 @@ function escapeEmailHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function academyNotificationHtml(subject, message) {
+function academyNotificationHtml(subject, message, audienceType = 'students') {
   const siteUrl = new URL(
     process.env.ACADEMY_SITE_URL || 'https://academy.menositconsult.com'
   ).origin;
-  const portalUrl = new URL('/student', siteUrl).toString();
+  const isTutor = audienceType === 'tutors';
+  const portalUrl = new URL(isTutor ? '/instructor/dashboard' : '/student', siteUrl).toString();
+  const portalLabel = isTutor ? 'Open instructor portal' : 'Open student portal';
   const logoUrl = new URL('/assets/academy-logo-white.png', siteUrl).toString();
   const safeSubject = escapeEmailHtml(subject);
   const safeMessage = escapeEmailHtml(message).replace(/\r?\n/g, '<br>');
@@ -479,7 +481,7 @@ function academyNotificationHtml(subject, message) {
                 <p style="margin:0;color:#334155;font-size:15px;line-height:1.8">${safeMessage}</p>
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0">
                   <tr><td bgcolor="#0077b6" style="border-radius:8px">
-                    <a href="${safePortalUrl}" style="display:inline-block;padding:12px 22px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">Open student portal</a>
+                    <a href="${safePortalUrl}" style="display:inline-block;padding:12px 22px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">${portalLabel}</a>
                   </td></tr>
                 </table>
                 <p style="margin:26px 0 0;color:#64748b;font-size:13px;line-height:1.6">If you did not expect this message, please contact the Academy at <a href="mailto:academy@menositconsult.com" style="color:#0077b6">academy@menositconsult.com</a>.</p>
@@ -513,7 +515,14 @@ async function sendInstructorInvitationEmail({ to, name, setupUrl }) {
   return { ok: true };
 }
 
-async function sendAcademyNotificationEmail({ to, subject, message, replyTo, transporter = getAcademyTransporter() }) {
+async function sendAcademyNotificationEmail({
+  to,
+  subject,
+  message,
+  replyTo,
+  audienceType = 'students',
+  transporter = getAcademyTransporter(),
+}) {
   if (!transporter) return { ok: false, error: 'Academy SMTP is not configured.' };
   if (typeof to !== 'string' || !to.trim()) return { ok: false, error: 'A recipient email address is required.' };
   const safeSubject = String(subject || 'MITA Academy notification').replace(/[\r\n]/g, ' ').trim();
@@ -527,7 +536,7 @@ async function sendAcademyNotificationEmail({ to, subject, message, replyTo, tra
     ...(safeReplyTo ? { replyTo: safeReplyTo } : {}),
     subject: safeSubject,
     text,
-    html: academyNotificationHtml(safeSubject, text),
+    html: academyNotificationHtml(safeSubject, text, audienceType),
   });
   return { ok: true };
 }

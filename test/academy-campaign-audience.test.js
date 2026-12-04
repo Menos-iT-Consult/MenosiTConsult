@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { selectActiveStudents } = require('../lib/academy-campaign-audience');
+const { selectActiveRecipients, selectActiveStudents } = require('../lib/academy-campaign-audience');
 
 const activeStudents = [
   { id: 'student-1', firstName: 'Ama', status: 'active' },
@@ -18,4 +18,16 @@ test('campaign audience rejects empty, duplicate, malformed, and inactive studen
   assert.match(selectActiveStudents(activeStudents, ['student-1', 'student-1']).error, /invalid/);
   assert.match(selectActiveStudents(activeStudents, ['student-1', 42]).error, /invalid/);
   assert.match(selectActiveStudents(activeStudents, ['student-3']).error, /no longer active/);
+});
+
+test('campaign audience selects active tutors with type-specific validation', () => {
+  const activeTutors = [
+    { id: 'tutor-1', name: 'Ama Mensah', role: 'instructor', status: 'active' },
+    { id: 'tutor-2', name: 'Kojo Asare', role: 'instructor', status: 'active' },
+  ];
+  assert.deepEqual(selectActiveRecipients(activeTutors, ['tutor-2'], 'tutor'), {
+    recipients: [activeTutors[1]],
+  });
+  assert.match(selectActiveRecipients(activeTutors, [], 'tutor').error, /active tutor/);
+  assert.match(selectActiveRecipients(activeTutors, ['inactive'], 'tutor').error, /tutors are no longer active/);
 });

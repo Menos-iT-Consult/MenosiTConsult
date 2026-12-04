@@ -66,6 +66,23 @@ test('sends Academy notifications through the Academy SMTP transport', async () 
   assert.match(message.html, /Your class &lt;schedule&gt; &amp; grade changed\./);
 });
 
+test('Academy tutor newsletter emails link to the instructor portal', async () => {
+  let outgoing;
+  const result = await sendAcademyNotificationEmail({
+    to: 'tutor@example.test',
+    subject: 'Tutor update',
+    message: 'A new tutor newsletter.',
+    audienceType: 'tutors',
+    transporter: {
+      sendMail: async (message) => { outgoing = message; },
+    },
+  });
+
+  assert.deepEqual(result, { ok: true });
+  assert.match(outgoing.html, /\/instructor\/dashboard/);
+  assert.match(outgoing.html, /Open instructor portal/);
+});
+
 test('can retry one failed channel without resending the successful channel', async () => {
   const logged = [];
   const result = await sendStudentNotification({
@@ -111,6 +128,30 @@ test('email-only campaigns skip SMS and do not create portal notifications', asy
     smsSender: async () => { smsAttempted = true; return { ok: true }; },
     log: async (entry) => logged.push(entry),
     portalLog: null,
+  });
+
+  test('tutor campaigns send to recipient contacts without writing student-linked delivery records', async () => {
+    const logEntries = [];
+    const tutor = { id: 'tutor-1', name: 'Ama Mensah', email: 'ama@example.test', phone: '0241234567' };
+    const result = await sendStudentNotification(tutor, {
+      type: 'academy_newsletter',
+      subject: 'Tutor update',
+      message: 'Hello tutor.',
+      channels: ['email'],
+      metadata: { audienceType: 'tutors' },
+    }, {
+      emailSender: async ({ to }) => {
+        assert.equal(to, tutor.email);
+        return { ok: true };
+      },
+      log: async (entry) => logEntries.push(entry),
+      logRecipientId: () => null,
+      portalLog: null,
+    });
+
+    assert.equal(result.email.sent, true);
+    assert.equal(logEntries[0].studentId, null);
+    assert.deepEqual(logEntries[0].payload, { audienceType: 'tutors' });
   });
 
   assert.equal(result.email.sent, true);
