@@ -8,3 +8,22 @@
 @import "./styles/contact.css";
 @import "./styles/legal.css";
 @import "./styles/page-transition.css";
+
+[role="alert"]:not(.academy-application-success) {
+  position: fixed;
+  z-index: 12000;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(220, 38, 38, .25);
+  border-radius: 12px;
+  background: #fff1f2;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, .2);
+  color: #b91c1c;
+}
