@@ -478,4 +478,4 @@ node migrate.js
 
 **Menos iT Consult**
 Agona, Western Region, Ghana
-minnahmat50@gmail.com
+info@menositconsult.com
