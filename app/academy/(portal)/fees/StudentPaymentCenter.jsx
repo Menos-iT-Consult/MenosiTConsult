@@ -55,6 +55,7 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
   const [moolreAttempts, setMoolreAttempts] = useState([]);
   const [invoiceId, setInvoiceId] = useState('');
   const [network, setNetwork] = useState('MTN');
+  const [momoNumber, setMomoNumber] = useState(student?.phone || '');
   const [otpCodes, setOtpCodes] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState('');
@@ -123,7 +124,7 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ invoiceId: selectedInvoiceId, network }),
+        body: JSON.stringify({ invoiceId: selectedInvoiceId, network, momoNumber }),
       });
       const result = await response.json();
       if (!response.ok && response.status !== 202) {
@@ -168,14 +169,14 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
   }
 
   const activeSubmissions = submissions.filter((submission) => submission.status === 'pending');
-  const hasGhanaPhone = isGhanaPhone(student?.phone);
+  const hasValidMomoNumber = isGhanaPhone(momoNumber);
 
   return (
     <section className="ap-section">
       <div className="ap-card">
         <h2>Pay an invoice</h2>
         <p className="ap-muted">
-          Moolre will send a payment prompt to {hasGhanaPhone ? maskPhone(student?.phone) : 'the Ghanaian Mobile Money number on your profile'}.
+          Moolre will send a payment prompt to {hasValidMomoNumber ? maskPhone(momoNumber) : 'the Ghanaian Mobile Money number you enter'}.
           Approve it on your phone; the invoice is marked paid only after Moolre confirms the transaction.
         </p>
         {error && <div className="ap-error" role="alert">{error}</div>}
@@ -203,15 +204,27 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
                 <option value="AT">AT Money</option>
               </select>
             </label>
-            {!hasGhanaPhone && (
-              <p className="ap-notice">
-                Add a valid Ghanaian Mobile Money number to your <Link href="/academy/profile">Academy profile</Link> before paying.
-              </p>
+            <label htmlFor="momo-number">Mobile Money number
+              <input
+                id="momo-number"
+                className="ap-input"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="024 123 4567"
+                value={momoNumber}
+                onChange={(event) => setMomoNumber(event.target.value)}
+                required
+              />
+            </label>
+            <p className="ap-muted">Enter the Ghanaian number that should receive the payment prompt. You can use a number different from the one on your profile.</p>
+            {momoNumber && !hasValidMomoNumber && (
+              <p className="ap-notice">Enter a valid Ghanaian Mobile Money number, such as 024 123 4567.</p>
             )}
             <button
               className="ap-button ap-button-primary"
               type="submit"
-              disabled={saving === 'start' || !hasGhanaPhone}
+              disabled={saving === 'start' || !hasValidMomoNumber}
             >
               {saving === 'start' ? 'Starting prompt…' : 'Pay with Mobile Money'}
             </button>

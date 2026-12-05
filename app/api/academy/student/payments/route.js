@@ -94,10 +94,11 @@ export async function POST(request) {
       if (!invoiceId || invoiceId.length > 200 || !network) {
         return NextResponse.json({ error: 'Choose an invoice and a supported Mobile Money network.' }, { status: 400 });
       }
-      const payer = normalizeGhanaRecipient(student.phone);
+      const momoNumber = typeof body.momoNumber === 'string' ? body.momoNumber.trim() : '';
+      const payer = momoNumber.length <= 30 ? normalizeGhanaRecipient(momoNumber) : null;
       if (!payer) {
         return NextResponse.json({
-          error: 'Add a valid Ghanaian Mobile Money number to your Academy profile before paying.',
+          error: 'Enter a valid Ghanaian Mobile Money number to receive the payment prompt.',
         }, { status: 400 });
       }
       const invoice = await academy.getInvoice(invoiceId);
