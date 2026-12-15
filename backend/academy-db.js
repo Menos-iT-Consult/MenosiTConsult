@@ -702,6 +702,27 @@ async function updateStudentPassword(id, hash) {
   return rows[0] ? mapStudent(rows[0]) : null;
 }
 
+async function resetStudentPasswordToDefault(id) {
+  const bcrypt = require('bcryptjs');
+  return transaction(async (client) => {
+    const { rows: studentRows } = await client.query(
+      'SELECT * FROM academy_students WHERE id = $1 FOR UPDATE',
+      [id]
+    );
+    const student = studentRows[0];
+    if (!student || student.status !== 'active' || !student.student_id) return null;
+
+    const { rows } = await client.query(
+      `UPDATE academy_students
+          SET password_hash = $2, must_change_password = true
+        WHERE id = $1
+        RETURNING *`,
+      [id, bcrypt.hashSync(student.student_id, 12)]
+    );
+    return rows[0] ? mapStudent(rows[0]) : null;
+  });
+}
+
 /**
  * Next admission sequence for a program in a given year. The sequence is
  * per-program per-year, matching the Student ID format
@@ -4358,7 +4379,7 @@ module.exports = {
   // students
   listStudents, listAdminStudents, getStudent, listStudentCompletedCourses, getStudentByStudentId, getStudentByEmail,
   getStudentAuthByStudentId, getStudentCredentials, createPendingStudent, updateStudent, setStudentStatus,
-  admitStudent, updateStudentPassword, nextSeq, deleteStudent,
+  admitStudent, updateStudentPassword, resetStudentPasswordToDefault, nextSeq, deleteStudent,
   // staff
   listStaff, getStaff, getStaffByEmail, getStaffAuthByEmail, getStaffCredentials,
   createStaff, updateStaff, updateStaffPassword, deleteStaff,

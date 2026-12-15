@@ -36,6 +36,8 @@ export default function AcademyStudentsAdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [issuingId, setIssuingId] = useState('');
+  const [resettingId, setResettingId] = useState('');
+  const [passwordResetResults, setPasswordResetResults] = useState({});
   const [certificateMessage, setCertificateMessage] = useState('');
 
   const load = useCallback(async () => {
@@ -111,6 +113,37 @@ export default function AcademyStudentsAdminPage() {
       setError(issueError.message || 'Could not issue the certificate.');
     } finally {
       setIssuingId('');
+    }
+  }
+
+  async function resetStudentPassword(student) {
+    const name = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ');
+    if (!window.confirm(
+      `Reset ${name || 'this student'}'s password to their Student ID? They must change it after their next sign-in. The temporary password will be sent to their registered email and phone when available.`
+    )) return;
+
+    setResettingId(student.id);
+    setPasswordResetResults((current) => ({ ...current, [student.id]: null }));
+    setError('');
+    try {
+      const response = await fetch(
+        `/api/academy/admin/students/${encodeURIComponent(student.id)}/password-reset`,
+        { method: 'POST', credentials: 'include' }
+      );
+      const result = await response.json();
+      if (response.status === 401 || response.status === 403) {
+        router.replace('/academy/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error(result.error || 'Could not reset the student password.');
+      setPasswordResetResults((current) => ({
+        ...current,
+        [student.id]: result.notifications,
+      }));
+    } catch (resetError) {
+      setError(resetError.message || 'Could not reset the student password.');
+    } finally {
+      setResettingId('');
     }
   }
 
@@ -225,6 +258,28 @@ export default function AcademyStudentsAdminPage() {
                     <div className="ap-def"><dt>Admission SMS</dt><dd>{smsLabel(student.smsStatus)}</dd></div>
                   </dl>
                   {student.smsError && <p className="ap-muted">{student.smsError}</p>}
+                  {student.status === 'active' && student.studentId && (
+                    <>
+                      <button
+                        className="ap-button"
+                        type="button"
+                        onClick={() => resetStudentPassword(student)}
+                        disabled={!!resettingId}
+                      >
+                        {resettingId === student.id ? 'Resetting password…' : 'Reset password to default'}
+                      </button>
+                      {passwordResetResults[student.id] && (
+                        <p className="ap-notice" role="status">
+                          Password reset. The default password is the Student ID, and the student must change it after signing in.
+                          {' '}Email: {passwordResetResults[student.id].email.sent ? 'sent' : 'not sent'}.
+                          {' '}SMS: {passwordResetResults[student.id].sms.sent ? 'sent' : 'not sent'}.
+                          {!passwordResetResults[student.id].email.sent && !passwordResetResults[student.id].sms.sent
+                            ? ' Share the Student ID securely.'
+                            : ''}
+                        </p>
+                      )}
+                    </>
+                  )}
                   {student.certificateNumber ? (
                     <>
                       <p className="ap-muted">
