@@ -275,6 +275,37 @@ async function initDb() {
     description text, outcomes jsonb DEFAULT '[]'::jsonb,
     year text, featured boolean DEFAULT false, status text DEFAULT 'published'
   );`);
+  await q(`CREATE TABLE IF NOT EXISTS career_postings (
+    id text PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    title text NOT NULL,
+    type text NOT NULL CHECK (type IN ('job', 'internship')),
+    department text NOT NULL DEFAULT '',
+    location text NOT NULL,
+    employment_type text NOT NULL,
+    summary text NOT NULL,
+    description text NOT NULL,
+    requirements text NOT NULL DEFAULT '',
+    deadline date,
+    status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'closed')),
+    closed_at timestamptz
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS career_applications (
+    id text PRIMARY KEY,
+    posting_id text NOT NULL REFERENCES career_postings(id) ON DELETE CASCADE,
+    submitted_at timestamptz NOT NULL DEFAULT now(),
+    name text NOT NULL,
+    email text NOT NULL,
+    phone text NOT NULL DEFAULT '',
+    cover_letter text NOT NULL DEFAULT '',
+    resume_filename text,
+    resume_content_type text,
+    resume_bytes bytea,
+    status text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reviewing', 'shortlisted', 'rejected'))
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS career_postings_public_idx ON career_postings (status, deadline, created_at DESC)');
+  await q('CREATE INDEX IF NOT EXISTS career_applications_posting_idx ON career_applications (posting_id, submitted_at DESC)');
   await q(`CREATE TABLE IF NOT EXISTS team_members (
     id text PRIMARY KEY,
     created_at timestamptz DEFAULT now(),
@@ -549,6 +580,179 @@ async function setProjectStatus(id, status) {
     [status, id]
   );
   return rows[0] ? mapProject(rows[0]) : null;
+}
+
+function mapCareerPosting(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+    title: row.title,
+    type: row.type,
+    department: row.department || '',
+    location: row.location,
+    employmentType: row.employment_type,
+    summary: row.summary,
+    description: row.description,
+    requirements: row.requirements || '',
+    deadline: row.deadline ? String(row.deadline).slice(0, 10) : '',
+    status: row.status,
+    closedAt: iso(row.closed_at),
+  };
+}
+
+function mapCareerApplication(row) {
+  return {
+    id: row.id,
+    postingId: row.posting_id,
+    postingTitle: row.posting_title,
+    submittedAt: iso(row.submitted_at),
+    name: row.name,
+    email: row.email,
+    phone: row.phone || '',
+    coverLetter: row.cover_letter || '',
+    resumeFilename: row.resume_filename || '',
+    hasResume: row.has_resume === undefined ? !!row.resume_bytes : !!row.has_resume,
+    status: row.status,
+  };
+}
+
+async function listCareerPostings({ publicOnly = false } = {}) {
+  const sql = publicOnly
+    ? `SELECT * FROM career_postings
+        WHERE status = 'published' AND (deadline IS NULL OR deadline >= CURRENT_DATE)
+        ORDER BY created_at DESC`
+    : 'SELECT * FROM career_postings ORDER BY created_at DESC';
+  const { rows } = await needPool().query(sql);
+  return rows.map(mapCareerPosting);
+}
+
+async function getCareerPosting(id) {
+  const { rows } = await needPool().query('SELECT * FROM career_postings WHERE id = $1', [id]);
+  return mapCareerPosting(rows[0]);
+}
+
+async function createCareerPosting(posting) {
+  const { rows } = await needPool().query(
+    `INSERT INTO career_postings
+      (id, title, type, department, location, employment_type, summary, description, requirements, deadline, status, closed_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NULLIF($10,'')::date,$11,
+       CASE WHEN $11 = 'closed' THEN now() ELSE NULL END)
+     RETURNING *`,
+    [
+      posting.id, posting.title, posting.type, posting.department, posting.location,
+      posting.employmentType, posting.summary, posting.description,
+      posting.requirements, posting.deadline, posting.status,
+    ]
+  );
+  return mapCareerPosting(rows[0]);
+}
+
+async function updateCareerPosting(id, posting) {
+  const { rows } = await needPool().query(
+    `UPDATE career_postings
+        SET title=$1, type=$2, department=$3, location=$4, employment_type=$5,
+            summary=$6, description=$7, requirements=$8, deadline=NULLIF($9,'')::date,
+            status=$10, updated_at=now(),
+            closed_at=CASE WHEN $10='closed' THEN COALESCE(closed_at,now()) ELSE NULL END
+      WHERE id=$11 RETURNING *`,
+    [
+      posting.title, posting.type, posting.department, posting.location,
+      posting.employmentType, posting.summary, posting.description,
+      posting.requirements, posting.deadline, posting.status, id,
+    ]
+  );
+  return mapCareerPosting(rows[0]);
+}
+
+async function setCareerPostingStatus(id, status) {
+  const { rows } = await needPool().query(
+    `UPDATE career_postings
+        SET status=$1, updated_at=now(),
+            closed_at=CASE WHEN $1='closed' THEN COALESCE(closed_at,now()) ELSE NULL END
+      WHERE id=$2 RETURNING *`,
+    [status, id]
+  );
+  return mapCareerPosting(rows[0]);
+}
+
+async function deleteCareerPosting(id) {
+  await needPool().query('DELETE FROM career_postings WHERE id=$1', [id]);
+}
+
+async function purgeExpiredCareerApplications() {
+  const { rowCount } = await needPool().query(
+    `DELETE FROM career_applications AS application
+       USING career_postings AS posting
+      WHERE application.posting_id=posting.id
+        AND (
+          (posting.status='closed' AND COALESCE(posting.closed_at, posting.deadline::timestamptz) < now() - interval '12 months')
+          OR (posting.status='published' AND posting.deadline < CURRENT_DATE - interval '12 months')
+        )`
+  );
+  return rowCount;
+}
+
+async function createCareerApplication(application) {
+  const { rows } = await needPool().query(
+    `INSERT INTO career_applications
+      (id, posting_id, name, email, phone, cover_letter, resume_filename, resume_content_type, resume_bytes)
+     SELECT $1, posting.id, $3,$4,$5,$6,$7,$8,$9
+       FROM career_postings posting
+      WHERE posting.id=$2 AND posting.status='published'
+        AND (posting.deadline IS NULL OR posting.deadline >= CURRENT_DATE)
+     RETURNING id`,
+    [
+      application.id, application.postingId, application.name, application.email,
+      application.phone, application.coverLetter, application.resumeFilename || null,
+      application.resumeContentType || null, application.resumeBytes || null,
+    ]
+  );
+  return rows.length > 0;
+}
+
+async function listCareerApplications() {
+  await purgeExpiredCareerApplications();
+  const { rows } = await needPool().query(
+    `SELECT application.id, application.posting_id, posting.title AS posting_title,
+            application.submitted_at, application.name, application.email, application.phone,
+            application.cover_letter, application.resume_filename,
+            application.resume_bytes IS NOT NULL AS has_resume, application.status
+       FROM career_applications application
+       JOIN career_postings posting ON posting.id=application.posting_id
+      ORDER BY application.submitted_at DESC`
+  );
+  return rows.map(mapCareerApplication);
+}
+
+async function getCareerApplicationResume(id) {
+  const { rows } = await needPool().query(
+    `SELECT resume_filename, resume_content_type, resume_bytes
+       FROM career_applications WHERE id=$1 AND resume_bytes IS NOT NULL`,
+    [id]
+  );
+  return rows[0] ? {
+    filename: rows[0].resume_filename,
+    contentType: rows[0].resume_content_type,
+    bytes: rows[0].resume_bytes,
+  } : null;
+}
+
+async function setCareerApplicationStatus(id, status) {
+  const { rows } = await needPool().query(
+    'UPDATE career_applications SET status=$1 WHERE id=$2 RETURNING id',
+    [status, id]
+  );
+  return rows.length > 0;
+}
+
+async function deleteCareerApplication(id) {
+  const { rows } = await needPool().query(
+    'DELETE FROM career_applications WHERE id=$1 RETURNING id',
+    [id]
+  );
+  return rows.length > 0;
 }
 
 async function getTeamMembers() {
@@ -829,6 +1033,10 @@ module.exports = {
   getSubscribers, addSubscriber, deleteSubscriber,
   getTestimonials, getTestimonial, createTestimonial, updateTestimonial, deleteTestimonial, setTestimonialStatus,
   getProjects, getProject, createProject, updateProject, deleteProject, setProjectStatus,
+  listCareerPostings, getCareerPosting, createCareerPosting, updateCareerPosting,
+  setCareerPostingStatus, deleteCareerPosting, createCareerApplication,
+  listCareerApplications, getCareerApplicationResume, setCareerApplicationStatus,
+  deleteCareerApplication, purgeExpiredCareerApplications,
   getTeamMembers, getTeamMember, createTeamMember, updateTeamMember, deleteTeamMember, setTeamMemberStatus,
   saveImage, saveImageRef, getImage,
   getSettings, getSetting, setSetting, upsertSettings,

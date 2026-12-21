@@ -114,6 +114,8 @@ initialized with a legacy default, reset that account's password immediately.
 > the ignored local `backend/.env` file is not deployed. The Academy schema and
 > starter data are created automatically on the first Academy request, or can
 > be prepared with `node backend/migrate-academy.js`.
+> Vercel runs career-application retention cleanup daily; configure `CRON_SECRET`
+> so the scheduled job can delete applications more than 12 months after a role closes.
 >
 > The default visible senders are `support@menositconsult.com` for main-site
 > email and `academy@menositconsult.com` for Academy email. Set `SMTP_FROM` and
@@ -382,6 +384,7 @@ Set these in **Project → Settings → Environment Variables**:
 | `POSTGRES_URL` | the PostgreSQL connection string (required) |
 | `ACADEMY_DATABASE_URL` | the connection string for a separate Academy PostgreSQL database |
 | `SESSION_SECRET` | a long random string (required — signs admin cookies) |
+| `CRON_SECRET` | a long random secret used to authenticate scheduled cleanup and reminder jobs |
 | `SMTP_HOST` | `smtp.gmail.com` |
 | `SMTP_PORT` | `587` |
 | `SMTP_USER` | your Gmail address |

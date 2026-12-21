@@ -10,6 +10,7 @@ import NewsletterView from './views/NewsletterView';
 import TestimonialsView from './views/TestimonialsView';
 import TeamView from './views/TeamView';
 import ProjectsView from './views/ProjectsView';
+import CareersView from './views/CareersView';
 import SettingsView from './views/SettingsView';
 
 const SECTION_TITLES = {
@@ -20,6 +21,7 @@ const SECTION_TITLES = {
   testimonials: 'Testimonials',
   team: 'Team Members',
   projects: 'Projects',
+  careers: 'Careers',
   settings: 'Settings',
 };
 
@@ -71,6 +73,12 @@ const NAV_ICONS = {
       <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
     </svg>
   ),
+  careers: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="7" width="18" height="14" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
+    </svg>
+  ),
   settings: (
     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="3" />
@@ -79,7 +87,7 @@ const NAV_ICONS = {
   ),
 };
 
-const NAV_ITEMS = ['dashboard', 'blogs', 'messages', 'newsletter', 'testimonials', 'team', 'projects', 'settings'];
+const NAV_ITEMS = ['dashboard', 'blogs', 'messages', 'newsletter', 'testimonials', 'team', 'projects', 'careers', 'settings'];
 
 export default function AdminApp() {
   const [authState, setAuthState] = useState('checking');
@@ -223,6 +231,7 @@ export default function AdminApp() {
             {section === 'testimonials' && <TestimonialsView refreshSignal={refreshSignal} />}
             {section === 'team' && <TeamView refreshSignal={refreshSignal} />}
             {section === 'projects' && <ProjectsView refreshSignal={refreshSignal} />}
+            {section === 'careers' && <CareersView />}
             {section === 'settings' && <SettingsView refreshSignal={refreshSignal} />}
           </main>
         </div>

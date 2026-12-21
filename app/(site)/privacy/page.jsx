@@ -134,6 +134,7 @@ export default function PrivacyPage() {
                 <li><strong>Enquiry and project data:</strong> Retained for up to 5 years after the end of a client relationship, to comply with legal and accounting obligations.</li>
                 <li><strong>Newsletter subscribers:</strong> Retained until you unsubscribe.</li>
                 <li><strong>Inactive enquiries:</strong> Data from contacts who did not proceed to become clients is deleted within 12 months.</li>
+                <li><strong>Career applications:</strong> Candidate contact details, application messages, and optional CVs are retained for up to 12 months after the relevant role closes. Administrators may delete applications sooner.</li>
               </ul>
               <p>At the end of any retention period, data is securely deleted or anonymised so it can no longer be linked to you.</p>
             </div>

@@ -19,6 +19,7 @@ test('main sitemap contains only published blog posts and public site routes', (
   const urls = entries.map((entry) => entry.url);
 
   assert.ok(urls.includes(`${MAIN_SITE_URL}/services`));
+  assert.ok(urls.includes(`${MAIN_SITE_URL}/careers`));
   assert.ok(urls.includes(`${MAIN_SITE_URL}/blog/published-post`));
   assert.ok(!urls.includes(`${MAIN_SITE_URL}/blog/draft-post`));
   assert.ok(!urls.some((url) => url.includes('/admin') || url.includes('/api/')));

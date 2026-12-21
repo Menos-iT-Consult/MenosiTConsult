@@ -12,6 +12,7 @@ const LINKS = [
   { href: '/portfolio', label: 'Portfolio', page: 'portfolio' },
   { href: '/testimonials', label: 'Testimonials', page: 'testimonials' },
   { href: '/blog', label: 'Blog', page: 'blog' },
+  { href: '/careers', label: 'Careers', page: 'careers' },
   { href: '/contact', label: 'Contact', page: 'contact' },
 ];
 
