@@ -480,5 +480,5 @@ node migrate.js
 ## Contact
 
 **Menos iT Consult**
-Agona, Western Region, Ghana
+Accra, Greater Accra Region, Ghana
 info@menositconsult.com
