@@ -21,13 +21,13 @@ export const metadata = {
     description:
       'Contact Menos iT Consult in Accra, Ghana, to ask about IT consulting, network services, cybersecurity, cloud, or software development.',
     url: '/contact',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/business-teamwork.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Contact — Menos iT Consult',
     description: 'Get in touch with Menos iT Consult in Accra, Ghana.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/business-teamwork.webp'],
   },
 };
 

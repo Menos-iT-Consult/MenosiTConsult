@@ -16,14 +16,14 @@ export const metadata = {
     description:
       'Learn about Menos iT Consult, our mission, and how we help businesses in Ghana make practical use of technology.',
     url: '/about',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/business-teamwork.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'About Us — Menos iT Consult',
     description:
       'Learn about Menos iT Consult and our practical approach to technology for businesses in Ghana.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/business-teamwork.webp'],
   },
 };
 

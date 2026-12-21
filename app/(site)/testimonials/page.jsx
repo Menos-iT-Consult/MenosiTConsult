@@ -18,13 +18,13 @@ export const metadata = {
     description:
       'Read feedback from businesses in Ghana about working with Menos iT Consult.',
     url: '/testimonials',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/collaborative-planning.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Testimonials — Menos iT Consult',
     description: 'Feedback about Menos iT Consult services from businesses in Ghana.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/collaborative-planning.webp'],
   },
 };
 

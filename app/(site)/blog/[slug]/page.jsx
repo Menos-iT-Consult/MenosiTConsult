@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import PostView from './PostView';
+import { categoryImage } from '@/lib/blog-format';
 
 const db = require('../../../../backend/db');
 const {
@@ -30,7 +31,9 @@ export async function generateMetadata({ params }) {
   const description =
     post.excerpt || 'Practical IT tips and insights for small businesses in Ghana.';
   const url = new URL(`/blog/${encodeURIComponent(post.slug)}`, MAIN_SITE_URL).href;
-  const image = absolutePublicImageUrl(post.image);
+  const image =
+    absolutePublicImageUrl(post.image) ||
+    absolutePublicImageUrl(categoryImage(post.category));
 
   return {
     title: { absolute: `${title} — Menos iT Consult` },

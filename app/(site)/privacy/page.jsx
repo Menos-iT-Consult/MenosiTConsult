@@ -15,14 +15,14 @@ export const metadata = {
     description:
       'Learn how Menos iT Consult collects, uses, and protects personal information.',
     url: '/privacy',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Privacy Policy — Menos iT Consult',
     description:
       'Learn how Menos iT Consult collects, uses, and protects personal information.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
 };
 

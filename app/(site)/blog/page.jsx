@@ -18,13 +18,13 @@ export const metadata = {
     description:
       'Practical IT tips and insights for small businesses in Ghana, from Menos iT Consult.',
     url: '/blog',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Blog & Insights — Menos iT Consult',
     description: 'Practical IT tips and insights for small businesses in Ghana.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
 };
 

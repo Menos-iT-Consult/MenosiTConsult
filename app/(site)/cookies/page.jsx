@@ -15,14 +15,14 @@ export const metadata = {
     description:
       'Find out what browser storage and essential sign-in cookies the Menos iT Consult website uses.',
     url: '/cookies',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Cookie Policy — Menos iT Consult',
     description:
       'Find out what browser storage and essential sign-in cookies the website uses.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
 };
 

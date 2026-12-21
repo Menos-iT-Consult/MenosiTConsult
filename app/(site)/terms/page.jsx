@@ -16,14 +16,14 @@ export const metadata = {
     description:
       'Read the terms that govern use of the Menos iT Consult website and IT services.',
     url: '/terms',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/collaborative-planning.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Terms of Service — Menos iT Consult',
     description:
       'Read the terms that govern use of the Menos iT Consult website and IT services.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/collaborative-planning.webp'],
   },
 };
 

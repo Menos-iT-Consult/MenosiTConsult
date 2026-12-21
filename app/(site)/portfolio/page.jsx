@@ -18,13 +18,13 @@ export const metadata = {
     description:
       'Explore selected network, cybersecurity, cloud, web development, and software projects by Menos iT Consult in Ghana.',
     url: '/portfolio',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/collaborative-planning.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Portfolio — Menos iT Consult',
     description: 'Selected technology projects by Menos iT Consult in Ghana.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/collaborative-planning.webp'],
   },
 };
 

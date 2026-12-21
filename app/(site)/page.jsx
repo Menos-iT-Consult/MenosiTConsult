@@ -19,13 +19,13 @@ export const metadata = {
     description:
       'Menos iT Consult provides IT consulting services to small businesses in Ghana, including network design, cybersecurity, and cloud solutions.',
     url: '/',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/business-teamwork.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Menos iT Consult — Empowering Your Business Through Technology',
     description: 'IT consulting, network design, cybersecurity, and cloud solutions for businesses in Ghana.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/business-teamwork.webp'],
   },
 };
 

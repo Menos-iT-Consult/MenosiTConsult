@@ -17,14 +17,14 @@ export const metadata = {
     description:
       'Explore network design, cybersecurity, cloud solutions, web and software development, and IT support for businesses in Accra and across Ghana.',
     url: '/services',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'IT Consulting Services in Ghana — Menos iT Consult',
     description:
       'Network design, cybersecurity, cloud solutions, development, and IT support for businesses in Ghana.',
-    images: ['/assets/logo-black.png'],
+    images: ['/assets/main-site/digital-security.webp'],
   },
 };
 
