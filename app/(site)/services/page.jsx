@@ -69,16 +69,11 @@ export default function ServicesPage() {
       <section className="section srv-detail" id="network">
         <div className="container">
           <div className="srv-detail-grid">
-            <Reveal as="div" className="srv-detail-icon-col">
-              <div className="srv-big-icon">
-                <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="4" y="10" width="56" height="38" rx="4" />
-                  <path d="M20 52h24M32 48v4" />
-                  <path d="M4 36h56" />
-                </svg>
-              </div>
-              <span className="srv-num">01</span>
-            </Reveal>
+            <ServicePhoto
+              src="/assets/main-site/network-infrastructure.webp"
+              alt="A close-up view of network cables connected to a patch panel."
+              number="01"
+            />
             <div className="srv-detail-text">
               <Reveal as="div" className="section-label">
                 Service 01
@@ -179,15 +174,11 @@ export default function ServicesPage() {
                 Request an IT assessment
               </Reveal>
             </div>
-            <Reveal as="div" className="srv-detail-icon-col">
-              <div className="srv-big-icon">
-                <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M32 4L8 14v16c0 14 10 27 24 30 14-3 24-16 24-30V14L32 4z" />
-                  <path d="M22 32l6 6 14-14" />
-                </svg>
-              </div>
-              <span className="srv-num">02</span>
-            </Reveal>
+            <ServicePhoto
+              src="/assets/main-site/digital-security.webp"
+              alt="A digital security concept displayed on a computer screen."
+              number="02"
+            />
           </div>
         </div>
       </section>
@@ -196,14 +187,11 @@ export default function ServicesPage() {
       <section className="section srv-detail" id="cloud">
         <div className="container">
           <div className="srv-detail-grid">
-            <Reveal as="div" className="srv-detail-icon-col">
-              <div className="srv-big-icon">
-                <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10 40a12 12 0 0 1 2-24 14 14 0 0 1 27-3A12 12 0 1 1 50 40z" />
-                </svg>
-              </div>
-              <span className="srv-num">03</span>
-            </Reveal>
+            <ServicePhoto
+              src="/assets/main-site/cloud-computing.webp"
+              alt="An IT professional reviewing equipment in a server room."
+              number="03"
+            />
             <div className="srv-detail-text">
               <Reveal as="div" className="section-label">
                 Service 03
@@ -310,19 +298,11 @@ export default function ServicesPage() {
                 Request an IT assessment
               </Reveal>
             </div>
-            <Reveal as="div" className="srv-detail-icon-col">
-              <div className="srv-big-icon">
-                <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="4" y="8" width="56" height="42" rx="4" />
-                  <path d="M4 20h56" />
-                  <circle cx="14" cy="14" r="2" fill="currentColor" stroke="none" />
-                  <circle cx="22" cy="14" r="2" fill="currentColor" stroke="none" />
-                  <circle cx="30" cy="14" r="2" fill="currentColor" stroke="none" />
-                  <path d="M20 34l-8 4 8 4M44 34l8 4-8 4M30 44l4-16" />
-                </svg>
-              </div>
-              <span className="srv-num">04</span>
-            </Reveal>
+            <ServicePhoto
+              src="/assets/main-site/web-development.webp"
+              alt="A close-up view of programming code on a computer screen."
+              number="04"
+            />
           </div>
         </div>
       </section>
@@ -331,19 +311,11 @@ export default function ServicesPage() {
       <section className="section srv-detail" id="softdev">
         <div className="container">
           <div className="srv-detail-grid">
-            <Reveal as="div" className="srv-detail-icon-col">
-              <div className="srv-big-icon">
-                <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="6" y="6" width="52" height="52" rx="6" />
-                  <path d="M6 22h52" />
-                  <path d="M22 38l-8 6 8 6M42 38l8 6-8 6" />
-                  <path d="M28 50l8-24" />
-                  <circle cx="16" cy="14" r="2" fill="currentColor" stroke="none" />
-                  <circle cx="24" cy="14" r="2" fill="currentColor" stroke="none" />
-                </svg>
-              </div>
-              <span className="srv-num">05</span>
-            </Reveal>
+            <ServicePhoto
+              src="/assets/main-site/software-development.webp"
+              alt="A developer working with code across a computer display and laptop."
+              number="05"
+            />
             <div className="srv-detail-text">
               <Reveal as="div" className="section-label">
                 Service 05
@@ -411,6 +383,16 @@ export default function ServicesPage() {
           </Reveal>
           <div className="services-grid">
             <Reveal as="div" className="service-card" id="consulting">
+              <figure className="service-card-photo">
+                <img
+                  src="/assets/main-site/collaborative-planning.webp"
+                  alt="Colleagues reviewing plans together around a laptop."
+                  width="1440"
+                  height="960"
+                  loading="lazy"
+                />
+                <figcaption>Illustrative stock photo · Pexels</figcaption>
+              </figure>
               <div className="sc-icon">
                 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="4" y="4" width="32" height="32" rx="3" />
@@ -424,6 +406,16 @@ export default function ServicesPage() {
               </Link>
             </Reveal>
             <Reveal as="div" className="service-card" id="support">
+              <figure className="service-card-photo">
+                <img
+                  src="/assets/main-site/it-support.webp"
+                  alt="A technician repairing a laptop."
+                  width="1440"
+                  height="960"
+                  loading="lazy"
+                />
+                <figcaption>Illustrative stock photo · Pexels</figcaption>
+              </figure>
               <div className="sc-icon">
                 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="20" cy="20" r="16" />
@@ -437,6 +429,16 @@ export default function ServicesPage() {
               </Link>
             </Reveal>
             <Reveal as="div" className="service-card" id="data">
+              <figure className="service-card-photo">
+                <img
+                  src="/assets/main-site/data-center.webp"
+                  alt="Server equipment in a data center."
+                  width="1440"
+                  height="960"
+                  loading="lazy"
+                />
+                <figcaption>Illustrative stock photo · Pexels</figcaption>
+              </figure>
               <div className="sc-icon">
                 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <ellipse cx="20" cy="10" rx="14" ry="5" />
@@ -469,5 +471,15 @@ export default function ServicesPage() {
         </div>
       </section>
     </>
+  );
+}
+
+function ServicePhoto({ src, alt, number }) {
+  return (
+    <Reveal as="figure" className="srv-detail-photo">
+      <img src={src} alt={alt} width="1440" height="960" loading="lazy" />
+      <span className="srv-num">{number}</span>
+      <figcaption>Illustrative stock photo · Pexels</figcaption>
+    </Reveal>
   );
 }

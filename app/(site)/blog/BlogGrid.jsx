@@ -8,6 +8,7 @@ import { buildContactHref } from '@/lib/lead-attribution';
 import {
   API,
   categoryMeta,
+  categoryImage,
   postUrl,
   fmtDate,
 } from '@/lib/blog-format';
@@ -21,10 +22,6 @@ const CAL = (
 const ARROW = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
 );
-const SHIELD = (
-  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M24 4L6 12v12c0 11 8 20 18 22 10-2 18-11 18-22V12L24 4z" /><path d="M17 24l5 5 9-9" /></svg>
-);
-
 const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'security', label: 'Cybersecurity' },
@@ -168,8 +165,9 @@ export default function BlogGrid() {
         {/* featured post */}
         {featured ? (
           <Link href={postUrl(featured.slug)} id="featuredPost" className="blog-featured">
-            <div className={`bf-visual${featured.image ? ' bf-visual--image' : ''}`}>
-              {featured.image ? <img src={featured.image} alt="" loading="lazy" /> : SHIELD}
+            <div className="bf-visual bf-visual--image">
+              <img src={featured.image || categoryImage(featured.category)} alt="" loading="lazy" />
+              {!featured.image ? <span className="blog-stock-note">Illustrative stock photo · Pexels</span> : null}
             </div>
             <div className="bf-body">
               <span className="bf-cat">{meta.label}</span>
@@ -186,7 +184,7 @@ export default function BlogGrid() {
         ) : usingFallback && loaded ? (
           <a href="#" id="featuredPost" className="blog-featured">
             <div className="bf-visual bf-visual--image">
-              <img src="/assets/main-site/digital-security.webp" alt="" loading="lazy" />
+              <img src={categoryImage(FALLBACK_FEATURED.cat)} alt="" loading="lazy" />
               <span className="blog-stock-note">Illustrative stock photo · Pexels</span>
             </div>
             <div className="bf-body">
@@ -228,7 +226,9 @@ export default function BlogGrid() {
                 ? visible.map((p, i) => (
                     <Reveal as="a" href="#" className="blog-card" data-cat={p.cat} key={`${p.cat}-${i}`}>
                       <div className="bc-visual">
-                        {p.icon}
+                        <img src={categoryImage(p.cat)} alt="" loading="lazy" />
+                        <span className="bc-icon-overlay" aria-hidden="true">{p.icon}</span>
+                        <span className="blog-stock-note">Illustrative stock photo · Pexels</span>
                         <span className={`bc-cat ${p.cls}`}>{p.label}</span>
                       </div>
                       <div className="bc-body">
@@ -247,7 +247,8 @@ export default function BlogGrid() {
                     return (
                       <Link href={postUrl(p.slug)} className="blog-card" data-cat={m.key} key={p.id || p.slug}>
                         <div className="bc-visual">
-                          {p.image ? <img src={p.image} alt="" loading="lazy" /> : SHIELD}
+                          <img src={p.image || categoryImage(p.category)} alt="" loading="lazy" />
+                          {!p.image ? <span className="blog-stock-note">Illustrative stock photo · Pexels</span> : null}
                           <span className={`bc-cat ${m.cls}`}>{m.label}</span>
                         </div>
                         <div className="bc-body">

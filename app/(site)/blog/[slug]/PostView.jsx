@@ -4,7 +4,7 @@ import Reveal from '@/app/components/Reveal';
 import PageHero from '@/app/components/PageHero';
 import NewsletterForm from '@/app/components/NewsletterForm';
 import JsonLd from '@/app/components/JsonLd';
-import { categoryMeta, fmtDate, markdownToHtml } from '@/lib/blog-format';
+import { categoryImage, categoryMeta, fmtDate, markdownToHtml } from '@/lib/blog-format';
 
 const {
   MAIN_SITE_URL,
@@ -17,7 +17,7 @@ export default function PostView({ post }) {
   const html = markdownToHtml(post.content || '');
   const url = new URL(`/blog/${encodeURIComponent(post.slug)}`, MAIN_SITE_URL).href;
   const image = absolutePublicImageUrl(post.image);
-  const heroImage = image || '/assets/main-site/digital-security.webp';
+  const heroImage = image || categoryImage(post.category);
   const description =
     post.excerpt || 'Practical IT tips and insights from Menos iT Consult.';
 
@@ -49,7 +49,7 @@ export default function PostView({ post }) {
       />
       <PageHero
         imageSrc={heroImage}
-        imageAlt={post.title || 'Illustrative technology image'}
+        imageAlt={image ? post.title || 'Article cover image' : ''}
         imageCaption={image ? 'Article cover image' : 'Representative stock photo · Pexels'}
       >
         <Reveal as="div" className="breadcrumb">

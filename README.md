@@ -431,14 +431,20 @@ allows free use without required attribution.
 
 ### Main-site stock imagery
 
-The corporate site's home, services, and careers pages use representative stock
-photography, not Menos iT Consult staff or clients. The About page image is
-illustrative, and the blog cover image is managed per post by an administrator.
-These Pexels images are locally optimized WebP files:
+The corporate site uses representative stock photography, not Menos iT Consult
+staff, clients, or evidence of completed projects. Administrators may set a blog
+cover image per post; a topic-matched stock image is used when a post has no
+cover. These Pexels images are locally optimized WebP files:
 
 - `business-teamwork.webp` — Pexels photo [3184291](https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg)
 - `collaborative-planning.webp` — Pexels photo [3184306](https://images.pexels.com/photos/3184306/pexels-photo-3184306.jpeg)
 - `digital-security.webp` — Pexels photo [3861969](https://images.pexels.com/photos/3861969/pexels-photo-3861969.jpeg)
+- `network-infrastructure.webp` — [Network cables on a patch panel](https://www.pexels.com/photo/numerous-wires-mounted-into-patch-panel-5087172/) by Pexels
+- `cloud-computing.webp` — [IT professional beside server racks](https://www.pexels.com/photo/software-engineer-standing-beside-server-racks-1181354/) by Pexels
+- `web-development.webp` — [Programming code on screen](https://www.pexels.com/photo/close-up-view-of-programming-code-on-screen-41691713/) by Pexels
+- `software-development.webp` — [Developer working at a computer](https://www.pexels.com/photo/man-writing-a-code-on-a-computer-and-laptop-9553905/) by Pexels
+- `it-support.webp` — [Technician repairing a laptop](https://www.pexels.com/photo/a-woman-repairing-laptop-16385070/) by Pexels
+- `data-center.webp` — [Data center server racks](https://www.pexels.com/photo/data-center-server-racks-with-active-equipment-37730212/) by Pexels
 
 They are used under the [Pexels License](https://www.pexels.com/license/).
 
