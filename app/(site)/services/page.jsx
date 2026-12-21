@@ -37,16 +37,28 @@ export default function ServicesPage() {
         ])}
       />
       <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span> Services
-          </Reveal>
-          <Reveal as="h1">Our Services</Reveal>
-          <Reveal as="p">
-            Explore practical IT consulting and support services for businesses in
-            Agona and across Ghana, from network design and cybersecurity to cloud
-            solutions and software development.
-          </Reveal>
+          <div className="container services-hero-layout">
+            <div className="services-hero-copy">
+              <Reveal as="div" className="breadcrumb">
+                <Link href="/">Home</Link> <span>/</span> Services
+              </Reveal>
+              <Reveal as="h1">Our Services</Reveal>
+              <Reveal as="p">
+                Explore practical IT consulting and support services for businesses in
+                Agona and across Ghana, from network design and cybersecurity to cloud
+                solutions and software development.
+              </Reveal>
+            </div>
+            <figure className="services-hero-photo">
+              <img
+                src="/assets/main-site/digital-security.webp"
+                alt="A person shown with digital code and data visualisations."
+                width="1440"
+                height="960"
+                fetchPriority="high"
+              />
+              <figcaption>Illustrative stock photo · Pexels</figcaption>
+            </figure>
         </div>
       </section>
 

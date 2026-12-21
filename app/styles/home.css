@@ -48,17 +48,49 @@
 .hstat p      { font-size: .8rem; color: var(--muted); }
 .hstat-div    { width: 1px; align-self: stretch; background: var(--border); flex-shrink: 0; }
 
-/* hero visual — staggered 2×2 card grid (no absolute positioning: can never overlap) */
+/* hero visual — stock photo with service cards layered above it */
 .hero-visual {
   position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   align-content: center;
+  min-height: 430px;
+  padding: 48px 24px 58px;
+  border-radius: 24px;
+  isolation: isolate;
+}
+.hero-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(15, 23, 42, .04), rgba(15, 23, 42, .38));
+}
+.hero-visual-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-stock-note {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: 3;
+  color: #fff;
+  font-size: .68rem;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .7);
 }
 .hero-card {
-  display: block; background: #fff; border: 1px solid var(--border);
+  position: relative;
+  z-index: 2;
+  display: block; background: rgba(255, 255, 255, .92); border: 1px solid var(--border);
   border-radius: 16px; padding: 22px 20px; box-shadow: 0 8px 32px rgba(0,0,0,.09);
+  backdrop-filter: blur(8px);
   text-decoration: none;
   transition: box-shadow .35s, border-color .3s;
 }
@@ -170,7 +202,7 @@
   .hero-content { grid-template-columns: 1fr; }
   .hero { min-height: auto; }
   /* keep the hero visual on mobile as a clean 2×2 grid */
-  .hero-visual { margin-top: 4px; }
+  .hero-visual { margin-top: 4px; min-height: 400px; }
   .hc-2, .hc-3 { margin-top: 0; margin-bottom: 0; }
   .hero-visual { gap: 14px; }
   .hero-scroll { display: none; }
@@ -181,4 +213,6 @@
   .hero-stats   { flex-wrap: wrap; row-gap: 12px; }
   .why-grid     { grid-template-columns: 1fr; }
   .preview-card { padding: 26px 24px; }
+  .hero-visual { min-height: 360px; padding: 28px 14px 54px; gap: 12px; }
+  .hero-card { padding: 18px 14px; }
 }

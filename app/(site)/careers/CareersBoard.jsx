@@ -60,10 +60,22 @@ export default function CareersBoard() {
   return (
     <main className="careers-page">
       <section className="careers-hero">
-        <div className="container">
-          <span className="section-label">Join our team</span>
-          <h1>Build what comes next with us.</h1>
-          <p>Explore opportunities to learn, contribute, and grow with Menos iT Consult.</p>
+        <div className="container careers-hero-grid">
+          <div className="careers-hero-copy">
+            <span className="section-label">Join our team</span>
+            <h1>Build what comes next with us.</h1>
+            <p>Explore opportunities to learn, contribute, and grow with Menos iT Consult.</p>
+          </div>
+          <figure className="careers-hero-photo">
+            <img
+              src="/assets/main-site/business-teamwork.webp"
+              alt="Colleagues sharing ideas and working together around a meeting table."
+              width="1440"
+              height="960"
+              fetchPriority="high"
+            />
+            <figcaption>Representative stock photo · Pexels</figcaption>
+          </figure>
         </div>
       </section>
 

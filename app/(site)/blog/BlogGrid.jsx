@@ -168,7 +168,9 @@ export default function BlogGrid() {
         {/* featured post */}
         {featured ? (
           <Link href={postUrl(featured.slug)} id="featuredPost" className="blog-featured">
-            <div className="bf-visual">{SHIELD}</div>
+            <div className={`bf-visual${featured.image ? ' bf-visual--image' : ''}`}>
+              {featured.image ? <img src={featured.image} alt="" loading="lazy" /> : SHIELD}
+            </div>
             <div className="bf-body">
               <span className="bf-cat">{meta.label}</span>
               <h2>{featured.title}</h2>
@@ -183,8 +185,9 @@ export default function BlogGrid() {
           </Link>
         ) : usingFallback && loaded ? (
           <a href="#" id="featuredPost" className="blog-featured">
-            <div className="bf-visual">
-              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M24 4L6 12v12c0 11 8 20 18 22 10-2 18-11 18-22V12L24 4z" /><path d="M17 24l5 5 9-9" /></svg>
+            <div className="bf-visual bf-visual--image">
+              <img src="/assets/main-site/digital-security.webp" alt="" loading="lazy" />
+              <span className="blog-stock-note">Illustrative stock photo · Pexels</span>
             </div>
             <div className="bf-body">
               <span className="bf-cat">{FALLBACK_FEATURED.cat}</span>
@@ -244,7 +247,7 @@ export default function BlogGrid() {
                     return (
                       <Link href={postUrl(p.slug)} className="blog-card" data-cat={m.key} key={p.id || p.slug}>
                         <div className="bc-visual">
-                          {SHIELD}
+                          {p.image ? <img src={p.image} alt="" loading="lazy" /> : SHIELD}
                           <span className={`bc-cat ${m.cls}`}>{m.label}</span>
                         </div>
                         <div className="bc-body">

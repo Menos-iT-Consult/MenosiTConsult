@@ -49,32 +49,17 @@ export default function AboutPage() {
           <div className="about-grid">
             <Reveal as="div" className="about-img">
               <div className="about-img-wrap">
-                <div className="about-blob"></div>
-                <div className="about-img-card">
-                  <div className="aic-row">
-                    <div className="aic-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                        <polyline points="9 22 9 12 15 12 15 22" />
-                      </svg>
-                    </div>
-                    <div>
-                      <strong>Menos iT Consult</strong>
-                      <p>Est. 2023 · Agona, Ghana</p>
-                    </div>
-                  </div>
-                  <div className="aic-row">
-                    <div className="aic-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.41 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.7A16 16 0 0 0 15.3 16l.95-.95a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22.92 17z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <strong>Get in touch</strong>
-                      <p>Discuss your IT needs</p>
-                    </div>
-                  </div>
-                </div>
+                <div className="about-blob" aria-hidden="true"></div>
+                <figure className="about-photo">
+                  <img
+                    src="/assets/main-site/collaborative-planning.webp"
+                    alt="Colleagues plan together around a laptop and meeting table."
+                    width="1440"
+                    height="960"
+                    loading="lazy"
+                  />
+                  <figcaption>Representative stock photo · Pexels</figcaption>
+                </figure>
               </div>
             </Reveal>
             <div className="about-text">

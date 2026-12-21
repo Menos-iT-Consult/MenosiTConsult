@@ -3,6 +3,38 @@
    Detail sections · Big icon · Bullets
    ───────────────────────────────────────────── */
 
+.services-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr);
+  gap: clamp(32px, 6vw, 72px);
+  align-items: center;
+}
+.services-hero-copy h1 { margin-bottom: 14px; }
+.services-hero-photo {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  aspect-ratio: 3 / 2;
+  border-radius: 22px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, .14);
+}
+.services-hero-photo::after {
+  content: '';
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, rgba(15, 23, 42, .62));
+}
+.services-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+.services-hero-photo figcaption {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 10px;
+  color: #fff;
+  font-size: .72rem;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .65);
+}
+
 /* ── alternating detail rows ── */
 .srv-service-nav {
   padding: 20px 0;
@@ -72,6 +104,8 @@
 
 /* ── services responsive ── */
 @media (max-width: 768px) {
+  .services-hero-layout { grid-template-columns: 1fr; }
+  .services-hero-photo { max-height: 320px; }
   .srv-detail-grid,
   .srv-detail-grid.srv-flip { grid-template-columns: 1fr; direction: ltr; }
   .srv-big-icon { width: 140px; height: 140px; border-radius: 24px; }

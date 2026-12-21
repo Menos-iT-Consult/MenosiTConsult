@@ -429,6 +429,19 @@ Photo: [Monstera Production on Pexels](https://www.pexels.com/photo/black-man-wr
 Both are used under the [Pexels License](https://www.pexels.com/license/), which
 allows free use without required attribution.
 
+### Main-site stock imagery
+
+The corporate site's home, services, and careers pages use representative stock
+photography, not Menos iT Consult staff or clients. The About page image is
+illustrative, and the blog cover image is managed per post by an administrator.
+These Pexels images are locally optimized WebP files:
+
+- `business-teamwork.webp` — Pexels photo [3184291](https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg)
+- `collaborative-planning.webp` — Pexels photo [3184306](https://images.pexels.com/photos/3184306/pexels-photo-3184306.jpeg)
+- `digital-security.webp` — Pexels photo [3861969](https://images.pexels.com/photos/3861969/pexels-photo-3861969.jpeg)
+
+They are used under the [Pexels License](https://www.pexels.com/license/).
+
 ### 5. Database
 No migration step is required — the app creates and seeds the schema
 automatically on the first request after `POSTGRES_URL` is set. To seed ahead

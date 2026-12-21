@@ -40,6 +40,7 @@ export async function PUT(request, { params }) {
       readTime: body.readTime !== undefined ? body.readTime : existing.readTime,
       excerpt: body.excerpt !== undefined ? body.excerpt : existing.excerpt,
       content: body.content !== undefined ? body.content : existing.content,
+      image: body.image !== undefined ? body.image : existing.image,
       featured: body.featured !== undefined ? !!body.featured : existing.featured,
       updatedAt: new Date().toISOString(),
     };

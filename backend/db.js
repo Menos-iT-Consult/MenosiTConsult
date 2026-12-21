@@ -128,6 +128,7 @@ function mapBlog(r) {
     readTime: r.read_time,
     excerpt: r.excerpt,
     content: r.content,
+    image: r.image || '',
     featured: !!r.featured,
     status: r.status,
     createdAt: iso(r.created_at),
@@ -240,12 +241,13 @@ async function initDb() {
   await q(`CREATE TABLE IF NOT EXISTS blogs (
     id text PRIMARY KEY,
     title text, slug text, category text, read_time text,
-    excerpt text, content text,
+    excerpt text, content text, image text NOT NULL DEFAULT '',
     featured boolean DEFAULT false,
     status text DEFAULT 'draft',
     created_at timestamptz DEFAULT now(),
     updated_at timestamptz DEFAULT now()
   );`);
+  await q("ALTER TABLE blogs ADD COLUMN IF NOT EXISTS image text NOT NULL DEFAULT ''");
   await q(`CREATE TABLE IF NOT EXISTS messages (
     id text PRIMARY KEY,
     created_at timestamptz DEFAULT now(),
@@ -383,11 +385,11 @@ async function createBlog(blog) {
   const updated = blog.updatedAt || now;
   const { rows } = await needPool().query(
     `INSERT INTO blogs
-      (id, title, slug, category, read_time, excerpt, content, featured, status, created_at, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+      (id, title, slug, category, read_time, excerpt, content, image, featured, status, created_at, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
     [
       blog.id, blog.title, blog.slug, blog.category, blog.readTime,
-      blog.excerpt, blog.content, blog.featured, blog.status, created, updated,
+      blog.excerpt, blog.content, blog.image || '', blog.featured, blog.status, created, updated,
     ]
   );
   return mapBlog(rows[0]);
@@ -397,11 +399,11 @@ async function updateBlog(id, blog) {
   const { rows } = await needPool().query(
     `UPDATE blogs
         SET title=$1, slug=$2, category=$3, read_time=$4, excerpt=$5,
-            content=$6, featured=$7, updated_at=$8
-      WHERE id=$9 RETURNING *`,
+            content=$6, image=$7, featured=$8, updated_at=$9
+      WHERE id=$10 RETURNING *`,
     [
       blog.title, blog.slug, blog.category, blog.readTime, blog.excerpt,
-      blog.content, blog.featured, now, id,
+      blog.content, blog.image || '', blog.featured, now, id,
     ]
   );
   return rows[0] ? mapBlog(rows[0]) : null;

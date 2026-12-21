@@ -31,6 +31,7 @@ const ImagePicker = forwardRef(function ImagePicker({ label = 'Choose image', al
   }));
 
   const hasImage = !!(preview || (current && !removed));
+  const imageSource = preview || (current && !removed ? current : '');
 
   function onPick(f) {
     if (!f) return;
@@ -55,8 +56,8 @@ const ImagePicker = forwardRef(function ImagePicker({ label = 'Choose image', al
 
   return (
     <div className="image-picker">
-      <img className="image-preview" alt={alt} src={preview || ''} hidden={!preview} />
-      <div className="image-placeholder" hidden={!!preview}>
+      <img className="image-preview" alt={alt} src={imageSource || ''} hidden={!hasImage} />
+      <div className="image-placeholder" hidden={hasImage}>
         {current && !removed ? 'Current image set' : 'No image chosen'}
       </div>
       <div className="image-picker-actions">

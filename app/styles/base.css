@@ -311,6 +311,20 @@ ul { list-style: none; }
   position: absolute; inset: -20px; border-radius: 30px;
   background: linear-gradient(135deg, var(--blue-bg), var(--blue-mid)); z-index: 0;
 }
+.about-photo { position: relative; z-index: 1; margin: 0; }
+.about-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 20px;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, .14);
+}
+.about-photo figcaption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: .74rem;
+  text-align: right;
+}
 .about-img-card {
   position: relative; z-index: 1; background: #fff;
   border: 1px solid var(--border); border-radius: 20px;

@@ -78,6 +78,15 @@ export default function HomePage() {
             </Reveal>
           </div>
           <Reveal as="div" className="hero-visual">
+            <img
+              className="hero-visual-photo"
+              src="/assets/main-site/business-teamwork.webp"
+              alt="Colleagues collaborate around a laptop during a team meeting."
+              width="1440"
+              height="960"
+              fetchPriority="high"
+            />
+            <span className="hero-stock-note">Representative stock photo · Pexels</span>
             <Link href="/services" className="hero-card hc-1">
               <div className="hc-icon">
                 <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

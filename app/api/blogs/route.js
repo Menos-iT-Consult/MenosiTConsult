@@ -44,6 +44,7 @@ export async function POST(request) {
       readTime: body.readTime || '',
       excerpt: body.excerpt || '',
       content: body.content || '',
+      image: body.image || '',
       featured: !!body.featured,
       status: 'draft',
       createdAt: now,

@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { apiFetch } from '../api';
+import { apiFetch, uploadImageFile } from '../api';
 import { toast, fmtDate } from '../ui';
 import MarkdownEditor from '../editor';
+import ImagePicker from '../ImagePicker';
 
 const CATEGORIES = ['Security', 'Cloud', 'Network', 'Web Dev', 'Business', 'Tips', 'Software'];
 
@@ -14,6 +15,7 @@ const EMPTY_FORM = {
   readTime: '',
   excerpt: '',
   content: '',
+  image: '',
   featured: false,
 };
 
@@ -30,6 +32,7 @@ export default function BlogsView({ refreshSignal }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const titleRef = useRef(null);
+  const imagePickerRef = useRef(null);
   const prevTitleRef = useRef('');
 
   useEffect(() => {
@@ -46,6 +49,10 @@ export default function BlogsView({ refreshSignal }) {
     return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpen]);
+
+  useEffect(() => {
+    if (modalOpen) imagePickerRef.current?.set(form.image);
+  }, [modalOpen, form.image]);
 
   useEffect(() => {
     if (modalOpen && titleRef.current) titleRef.current.focus();
@@ -135,6 +142,7 @@ export default function BlogsView({ refreshSignal }) {
         readTime: blog.readTime || '',
         excerpt: blog.excerpt || '',
         content: blog.content || '',
+        image: blog.image || '',
         featured: !!blog.featured,
       });
       setModalOpen(true);
@@ -176,6 +184,13 @@ export default function BlogsView({ refreshSignal }) {
     };
     setSaving(true);
     try {
+      if (imagePickerRef.current?.pendingFile()) {
+        payload.image = await uploadImageFile(imagePickerRef.current.pendingFile());
+      } else if (imagePickerRef.current?.isRemoved()) {
+        payload.image = '';
+      } else {
+        payload.image = form.image || '';
+      }
       const res = await apiFetch(currentId ? `/api/blogs/${currentId}` : '/api/blogs', {
         method: currentId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -334,6 +349,10 @@ export default function BlogsView({ refreshSignal }) {
               <div className="form-group">
                 <label>Excerpt</label>
                 <textarea id="blog-excerpt" rows="2" placeholder="Short description..." value={form.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Cover image (use properly licensed stock imagery)</label>
+                <ImagePicker ref={imagePickerRef} label="Choose cover image" alt="Blog cover image preview" />
               </div>
               <div className="form-group">
                 <label>Content (Markdown)</label>
