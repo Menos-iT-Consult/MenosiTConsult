@@ -97,6 +97,24 @@ test('reports mNotify rejections for Ghana quick SMS', async () => {
   assert.deepEqual(providerFailure, { ok: false, error: 'No local recipients.' });
 });
 
+test('explains likely mNotify authorization checks for an otherwise opaque HTTP 403', async () => {
+  const providerFailure = await sendAcademySms({
+    phone: '0241234567',
+    message: 'A test message.',
+    env: configuredEnvironment,
+    fetchImpl: async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({ status: 'error' }),
+    }),
+  });
+
+  assert.equal(providerFailure.ok, false);
+  assert.match(providerFailure.error, /HTTP 403 Forbidden/);
+  assert.match(providerFailure.error, /API key is active and authorized for SMS/);
+  assert.match(providerFailure.error, /sender ID is approved/);
+});
+
 test('sends international admission SMS through the configured mNotify template', async () => {
   let capturedUrl;
   let capturedRequest;
