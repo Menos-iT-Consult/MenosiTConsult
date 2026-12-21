@@ -61,7 +61,7 @@ export default function RootLayout({ children }) {
             areaServed: [
               {
                 '@type': 'Place',
-                name: 'Agona, Western Region, Ghana',
+                name: 'Accra, Greater Accra Region, Ghana',
               },
               {
                 '@type': 'Country',

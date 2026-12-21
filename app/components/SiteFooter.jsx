@@ -75,7 +75,7 @@ export default function SiteFooter() {
         </div>
         <div className="footer-bottom">
           <p>© 2026 Menos iT Consult. All rights reserved.</p>
-          <ContactText kind="location" fallback="Agona, Western Region, Ghana" />
+          <ContactText kind="location" fallback="Accra, Greater Accra Region, Ghana" />
         </div>
       </div>
     </footer>

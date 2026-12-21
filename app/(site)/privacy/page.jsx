@@ -80,7 +80,7 @@ export default function PrivacyPage() {
 
             <div className="legal-callout">
               <span className="lc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg></span>
-              <p>This policy applies to <strong>Menos iT Consult</strong>, based in Agona, Western Region, Ghana. We are committed to protecting your privacy and handling your data in a transparent and lawful manner.</p>
+              <p>This policy applies to <strong>Menos iT Consult</strong>, based in Accra, Greater Accra Region, Ghana. We are committed to protecting your privacy and handling your data in a transparent and lawful manner.</p>
             </div>
 
             <div className="legal-section" id="s1">
@@ -195,7 +195,7 @@ export default function PrivacyPage() {
               <p>If you have any questions about this Privacy Policy, wish to exercise your rights, or want to make a complaint, please reach out:</p>
               <ul>
                 <li><strong>Email:</strong> <a href="mailto:minnahmat50@gmail.com">minnahmat50@gmail.com</a></li>
-                <li><strong>Location:</strong> Agona, Western Region, Ghana</li>
+                <li><strong>Location:</strong> Accra, Greater Accra Region, Ghana</li>
                 <li><strong>Business hours:</strong> Monday – Friday, 9am – 5pm GMT</li>
               </ul>
             </div>

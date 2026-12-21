@@ -15,7 +15,7 @@ export const metadata = {
     siteName: 'Menos iT Consult',
     title: 'IT Consulting Services in Ghana — Menos iT Consult',
     description:
-      'Explore network design, cybersecurity, cloud solutions, web and software development, and IT support for businesses in Agona and across Ghana.',
+      'Explore network design, cybersecurity, cloud solutions, web and software development, and IT support for businesses in Accra and across Ghana.',
     url: '/services',
     images: ['/assets/logo-black.png'],
   },
@@ -47,7 +47,7 @@ export default function ServicesPage() {
         <Reveal as="h1">Our Services</Reveal>
         <Reveal as="p">
           Explore practical IT consulting and support services for businesses in
-          Agona and across Ghana, from network design and cybersecurity to cloud
+          Accra and across Ghana, from network design and cybersecurity to cloud
           solutions and software development.
         </Reveal>
       </PageHero>

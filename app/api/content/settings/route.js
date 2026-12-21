@@ -8,7 +8,7 @@ const DEFAULT_SETTINGS = {
     email: 'minnahmat50@gmail.com',
     phone: '',
     whatsapp: '',
-    location: 'Agona, Western Region, Ghana',
+    location: 'Accra, Greater Accra Region, Ghana',
   },
 };
 

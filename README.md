@@ -1,6 +1,6 @@
 # Menos iT Consult — Website
 
-Official website for **Menos iT Consult**, an IT consulting company based in Agona, Western Region, Ghana. Built with **Next.js (React)** for the frontend + API route handlers, backed by shared Node.js data/mail/storage modules, and a React admin dashboard.
+Official website for **Menos iT Consult**, an IT consulting company based in Accra, Greater Accra Region, Ghana. Built with **Next.js (React)** for the frontend + API route handlers, backed by shared Node.js data/mail/storage modules, and a React admin dashboard.
 
 ---
 

@@ -83,7 +83,7 @@ export default function TermsPage() {
 
             <div className="legal-callout">
               <span className="lc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg></span>
-              <p>These Terms of Service govern your use of the Menos iT Consult website and any services provided by <strong>Menos iT Consult</strong>, Agona, Western Region, Ghana. By using our website or engaging our services, you agree to these terms.</p>
+              <p>These Terms of Service govern your use of the Menos iT Consult website and any services provided by <strong>Menos iT Consult</strong>, Accra, Greater Accra Region, Ghana. By using our website or engaging our services, you agree to these terms.</p>
             </div>
 
             <div className="legal-section" id="t1">
@@ -203,7 +203,7 @@ export default function TermsPage() {
               <p>If you have any questions about these terms, please contact us:</p>
               <ul>
                 <li><strong>Email:</strong> <a href="mailto:minnahmat50@gmail.com">minnahmat50@gmail.com</a></li>
-                <li><strong>Location:</strong> Agona, Western Region, Ghana</li>
+                <li><strong>Location:</strong> Accra, Greater Accra Region, Ghana</li>
                 <li><strong>Business hours:</strong> Monday – Friday, 9am – 5pm GMT</li>
               </ul>
             </div>

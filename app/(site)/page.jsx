@@ -41,7 +41,7 @@ export default function HomePage() {
         </div>
         <div className="container hero-content">
           <div className="hero-text">
-            <Reveal as="div" className="hero-badge">IT Consulting · Agona, Ghana</Reveal>
+            <Reveal as="div" className="hero-badge">IT Consulting · Accra, Ghana</Reveal>
             <Reveal as="h1">
               Empowering Your Business
               <br />
@@ -63,12 +63,12 @@ export default function HomePage() {
             <Reveal as="div" className="hero-stats">
               <div className="hstat">
                 <strong>2023</strong>
-                <p>Founded in Agona</p>
+                <p>Established in 2023</p>
               </div>
               <div className="hstat-div"></div>
               <div className="hstat">
-                <strong>Agona</strong>
-                <p>Western Region, Ghana</p>
+                <strong>Accra</strong>
+                <p>Greater Accra Region, Ghana</p>
               </div>
               <div className="hstat-div"></div>
               <div className="hstat">
@@ -143,7 +143,7 @@ export default function HomePage() {
             Technology that works for your business
           </Reveal>
           <Reveal as="p" className="section-sub">
-            Founded in 2023 and based in Agona, Western Ghana, Menos iT Consult helps
+            Founded in 2023 and based in Accra, Ghana, Menos iT Consult helps
             businesses make practical use of technology.
           </Reveal>
           <div className="preview-grid">

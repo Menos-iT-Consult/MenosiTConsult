@@ -315,7 +315,7 @@ export default function ProjectsView({ refreshSignal }) {
                 </div>
                 <div className="form-group flex-1">
                   <label>Location</label>
-                  <input type="text" id="prj-location" placeholder="Agona, Ghana" value={form.location} onChange={(e) => set('location', e.target.value)} />
+                  <input type="text" id="prj-location" placeholder="Accra, Ghana" value={form.location} onChange={(e) => set('location', e.target.value)} />
                 </div>
                 <div className="form-group flex-1 checkbox-group">
                   <label className="checkbox-label">

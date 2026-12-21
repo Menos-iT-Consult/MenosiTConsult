@@ -162,7 +162,7 @@ export default function CookiesPage() {
                     </tr>
                     <tr>
                       <td>Google Maps</td>
-                      <td>Embedded map on the Contact page showing our location in Agona.</td>
+                      <td>Embedded map on the Contact page showing our location in Accra.</td>
                       <td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td>
                     </tr>
                   </tbody>
@@ -199,7 +199,7 @@ export default function CookiesPage() {
               <p>If you have any questions about our use of cookies, please contact us:</p>
               <ul>
                 <li><strong>Email:</strong> <a href="mailto:menositsolutions@gmail.com">menositsolutions@gmail.com</a></li>
-                <li><strong>Location:</strong> Agona, Western Region, Ghana</li>
+                <li><strong>Location:</strong> Accra, Greater Accra Region, Ghana</li>
                 <li><strong>Business hours:</strong> Monday – Friday, 9am – 5pm GMT</li>
               </ul>
               <p>For broader questions about how we handle your personal data, please read our <Link href="/privacy">Privacy Policy</Link>.</p>

@@ -12,21 +12,21 @@ export const metadata = {
     absolute: 'Contact — Menos iT Consult',
   },
   description:
-    "Get in touch with Menos iT Consult. We're based in Agona, Ghana and available Monday to Friday, 9am to 5pm.",
+    "Get in touch with Menos iT Consult in Accra, Ghana. We're available Monday to Friday, 9am to 5pm.",
   alternates: { canonical: '/contact' },
   openGraph: {
     type: 'website',
     siteName: 'Menos iT Consult',
     title: 'Contact — Menos iT Consult',
     description:
-      'Contact Menos iT Consult in Agona, Ghana, to ask about IT consulting, network services, cybersecurity, cloud, or software development.',
+      'Contact Menos iT Consult in Accra, Ghana, to ask about IT consulting, network services, cybersecurity, cloud, or software development.',
     url: '/contact',
     images: ['/assets/logo-black.png'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Contact — Menos iT Consult',
-    description: 'Get in touch with Menos iT Consult in Agona, Ghana.',
+    description: 'Get in touch with Menos iT Consult in Accra, Ghana.',
     images: ['/assets/logo-black.png'],
   },
 };
@@ -62,7 +62,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <strong>Our Location</strong>
-                  <ContactText kind="location" fallback="Agona, Western Region, Ghana" />
+                  <ContactText kind="location" fallback="Accra, Greater Accra Region, Ghana" />
                 </div>
               </div>
               <div className="ci-item">
@@ -128,17 +128,17 @@ export default function ContactPage() {
           <Reveal className="find-us-head center">
             <div className="section-label">Find Us</div>
             <h2 className="section-title">
-              Based in <span className="highlight">Agona</span>, Western Region
+              Based in <span className="highlight">Accra</span>, Greater Accra Region
             </h2>
             <p className="section-sub">
-              Drop by during business hours or reach out and we&apos;ll come to you.
+              We&apos;re based in Accra. Contact us to confirm meeting arrangements before visiting.
             </p>
           </Reveal>
 
           <Reveal className="map-frame">
             <iframe
               title="Menos iT Consult location map"
-              src="https://maps.google.com/maps?q=4.8849265,-1.9586283&z=16&hl=en&output=embed"
+              src="https://maps.google.com/maps?q=Accra%2C%20Ghana&z=12&hl=en&output=embed"
               width="100%"
               height="460"
               style={{ border: 0 }}
@@ -165,26 +165,26 @@ export default function ContactPage() {
                 </span>
                 <div>
                   <strong>Menos iT Consult</strong>
-                  <ContactText kind="location" fallback="Agona, Western Region, Ghana" />
+                  <ContactText kind="location" fallback="Accra, Greater Accra Region, Ghana" />
                   <p className="map-card-hours">Mon – Fri · 9am – 5pm</p>
                 </div>
               </div>
               <div className="map-card-actions">
                 <a
                   className="btn btn-primary btn-sm"
-                  href="https://www.google.com/maps/dir/?api=1&destination=4.8849265,-1.9586283"
+                  href="https://www.google.com/maps/dir/?api=1&destination=Accra%2C%20Ghana"
                   target="_blank"
                   rel="noopener"
                 >
-                  Get Directions
+                  Directions to Accra
                 </a>
                 <a
                   className="btn btn-ghost btn-sm"
-                  href="https://www.google.com/maps/search/?api=1&query=4.8849265,-1.9586283"
+                  href="https://www.google.com/maps/search/?api=1&query=Accra%2C%20Ghana"
                   target="_blank"
                   rel="noopener"
                 >
-                  Open in Maps
+                  Open Accra Map
                 </a>
               </div>
             </div>
@@ -211,10 +211,10 @@ export default function ContactPage() {
                   ),
                 },
                 {
-                  q: 'Do you work with businesses outside of Agona?',
+                  q: 'Do you work with businesses outside of Accra?',
                   a: (
                     <p>
-                      Yes. While we&apos;re based in Agona, we serve clients across
+                      Yes. While we&apos;re based in Accra, we serve clients across
                       Ghana and can handle many services — consulting, cloud,
                       security audits, and data management — fully remotely.
                     </p>

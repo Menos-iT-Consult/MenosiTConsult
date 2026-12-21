@@ -75,8 +75,8 @@ export default function AboutPage() {
                 decisions.
               </Reveal>
               <Reveal as="p">
-                Based in Agona, Western Ghana, we understand the unique challenges facing
-                businesses in our region. Our approach pairs local context with
+                Based in Accra, we understand the needs of businesses in Ghana. Our
+                approach pairs local context with
                 technology options suited to each organisation&apos;s needs.
               </Reveal>
               <Reveal as="div" className="about-pillars">

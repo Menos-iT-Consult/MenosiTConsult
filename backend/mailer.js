@@ -130,7 +130,7 @@ function customerEmail(sub, ctx) {
       </div>
       <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;text-align:center">
         <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.8">
-          ${esc(ctx.location || 'Agona, Western Region, Ghana')}<br/>
+          ${esc(ctx.location || 'Accra, Greater Accra Region, Ghana')}<br/>
           ${ctx.phone ? `${esc(ctx.phone)} · ` : ''}<a href="${SITE_URL}" style="color:#64748b">${SITE_URL.replace('https://', '')}</a>
         </p>
       </div>
@@ -397,7 +397,7 @@ function welcomeEmail(sub, ctx = {}) {
         </div>
         <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;text-align:center">
           <p style="margin:0;font-size:12px;color:#94a3b8">
-            Menos iT Consult · Agona, Western Region, Ghana${phone ? ` · ${esc(phone)}` : ''}
+            Menos iT Consult · Accra, Greater Accra Region, Ghana${phone ? ` · ${esc(phone)}` : ''}
           </p>
         </div>
       </div>
@@ -410,7 +410,7 @@ function welcomeEmail(sub, ctx = {}) {
     "",
     "Browse our blog: " + SITE_URL + "/blog",
     "",
-    `Menos iT Consult | Agona, Ghana${phone ? ` | ${phone}` : ''}`,
+    `Menos iT Consult | Accra, Ghana${phone ? ` | ${phone}` : ''}`,
   ].join("\n");
   return { subject, html, text };
 }
