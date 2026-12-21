@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import BlogGrid from './BlogGrid';
 import { buildContactHref } from '@/lib/lead-attribution';
 
@@ -30,18 +31,19 @@ export const metadata = {
 export default function BlogPage() {
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span> Blog &amp; Insights
-          </Reveal>
-          <Reveal as="h1">Blog &amp; Insights</Reveal>
-          <Reveal as="p">
-            Practical IT advice, industry news, and tips written for small business
-            owners in Ghana.
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/digital-security.webp"
+        imageAlt="A digital security concept displayed on a computer screen."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> Blog &amp; Insights
+        </Reveal>
+        <Reveal as="h1">Blog &amp; Insights</Reveal>
+        <Reveal as="p">
+          Practical IT advice, industry news, and tips written for small business
+          owners in Ghana.
+        </Reveal>
+      </PageHero>
 
       <BlogGrid />
 

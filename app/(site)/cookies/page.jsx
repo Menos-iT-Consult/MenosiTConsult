@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import TocTracker from '@/app/components/TocTracker';
 
 export const metadata = {
@@ -29,17 +30,18 @@ export default function CookiesPage() {
   return (
     <>
       {/* PAGE HERO */}
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span>
-            <a href="#">Legal</a> <span>/</span>
-            Cookie Policy
-          </Reveal>
-          <Reveal as="h1">Cookie Policy</Reveal>
-          <Reveal as="p">What cookies we use, why we use them, and how you can control them.</Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/digital-security.webp"
+        imageAlt="A digital security concept displayed on a computer screen."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span>
+          <a href="#">Legal</a> <span>/</span>
+          Cookie Policy
+        </Reveal>
+        <Reveal as="h1">Cookie Policy</Reveal>
+        <Reveal as="p">What cookies we use, why we use them, and how you can control them.</Reveal>
+      </PageHero>
 
       <div className="container">
         <div className="legal-layout">

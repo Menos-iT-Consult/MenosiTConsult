@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import TocTracker from '@/app/components/TocTracker';
 import { buildContactHref } from '@/lib/lead-attribution';
 
@@ -30,17 +31,18 @@ export default function TermsPage() {
   return (
     <>
       {/* PAGE HERO */}
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span>
-            <a href="#">Legal</a> <span>/</span>
-            Terms of Service
-          </Reveal>
-          <Reveal as="h1">Terms of Service</Reveal>
-          <Reveal as="p">Please read these terms carefully before using our website or engaging our services.</Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/collaborative-planning.webp"
+        imageAlt="Colleagues reviewing project details together."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span>
+          <a href="#">Legal</a> <span>/</span>
+          Terms of Service
+        </Reveal>
+        <Reveal as="h1">Terms of Service</Reveal>
+        <Reveal as="p">Please read these terms carefully before using our website or engaging our services.</Reveal>
+      </PageHero>
 
       <div className="container">
         <div className="legal-layout">

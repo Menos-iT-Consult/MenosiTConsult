@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import TocTracker from '@/app/components/TocTracker';
 
 export const metadata = {
@@ -29,17 +30,18 @@ export default function PrivacyPage() {
   return (
     <>
       {/* PAGE HERO */}
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span>
-            <a href="#">Legal</a> <span>/</span>
-            Privacy Policy
-          </Reveal>
-          <Reveal as="h1">Privacy Policy</Reveal>
-          <Reveal as="p">How we collect, use, and protect your personal information.</Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/digital-security.webp"
+        imageAlt="A digital security concept displayed on a computer screen."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span>
+          <a href="#">Legal</a> <span>/</span>
+          Privacy Policy
+        </Reveal>
+        <Reveal as="h1">Privacy Policy</Reveal>
+        <Reveal as="p">How we collect, use, and protect your personal information.</Reveal>
+      </PageHero>
 
       <div className="container">
         <div className="legal-layout">

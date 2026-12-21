@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import PortfolioGrid from './PortfolioGrid';
 import { buildContactHref } from '@/lib/lead-attribution';
 
@@ -31,17 +32,18 @@ export default function PortfolioPage() {
   return (
     <>
       {/* PAGE HERO */}
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span> Portfolio
-          </Reveal>
-          <Reveal as="h1">Our Work</Reveal>
-          <Reveal as="p">
-            A selection of case studies published by Menos iT Consult.
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/collaborative-planning.webp"
+        imageAlt="Colleagues reviewing a project plan together."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> Portfolio
+        </Reveal>
+        <Reveal as="h1">Our Work</Reveal>
+        <Reveal as="p">
+          A selection of case studies published by Menos iT Consult.
+        </Reveal>
+      </PageHero>
 
       {/* PROJECT GRID */}
       <section className="section">

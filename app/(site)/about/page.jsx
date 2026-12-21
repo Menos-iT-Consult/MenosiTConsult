@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import TeamSection from './TeamSection';
 import { buildContactHref } from '@/lib/lead-attribution';
 
@@ -30,18 +31,19 @@ export default function AboutPage() {
   return (
     <>
       {/* PAGE HERO */}
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span> About
-          </Reveal>
-          <Reveal as="h1">About Menos iT Consult</Reveal>
-          <Reveal as="p">
-            Helping businesses in Ghana get the most out of their technology through
-            practical IT consulting and support.
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/business-teamwork.webp"
+        imageAlt="A business team collaborating around a table."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> About
+        </Reveal>
+        <Reveal as="h1">About Menos iT Consult</Reveal>
+        <Reveal as="p">
+          Helping businesses in Ghana get the most out of their technology through
+          practical IT consulting and support.
+        </Reveal>
+      </PageHero>
 
       {/* MISSION */}
       <section className="section">

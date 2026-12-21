@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import JsonLd from '@/app/components/JsonLd';
 import { buildContactHref } from '@/lib/lead-attribution';
 const { breadcrumbStructuredData } = require('../../../lib/seo');
@@ -36,31 +37,20 @@ export default function ServicesPage() {
           { name: 'Services', path: '/services' },
         ])}
       />
-      <section className="page-hero">
-          <div className="container services-hero-layout">
-            <div className="services-hero-copy">
-              <Reveal as="div" className="breadcrumb">
-                <Link href="/">Home</Link> <span>/</span> Services
-              </Reveal>
-              <Reveal as="h1">Our Services</Reveal>
-              <Reveal as="p">
-                Explore practical IT consulting and support services for businesses in
-                Agona and across Ghana, from network design and cybersecurity to cloud
-                solutions and software development.
-              </Reveal>
-            </div>
-            <figure className="services-hero-photo">
-              <img
-                src="/assets/main-site/digital-security.webp"
-                alt="A person shown with digital code and data visualisations."
-                width="1440"
-                height="960"
-                fetchPriority="high"
-              />
-              <figcaption>Illustrative stock photo · Pexels</figcaption>
-            </figure>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/digital-security.webp"
+        imageAlt="A digital security concept displayed on a computer screen."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> Services
+        </Reveal>
+        <Reveal as="h1">Our Services</Reveal>
+        <Reveal as="p">
+          Explore practical IT consulting and support services for businesses in
+          Agona and across Ghana, from network design and cybersecurity to cloud
+          solutions and software development.
+        </Reveal>
+      </PageHero>
 
       <nav className="srv-service-nav" aria-label="IT services">
         <div className="container">

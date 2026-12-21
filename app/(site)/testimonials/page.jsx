@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import TestimonialsGrid from './TestimonialsGrid';
 import { buildContactHref } from '@/lib/lead-attribution';
 
@@ -30,15 +31,16 @@ export const metadata = {
 export default function TestimonialsPage() {
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span> Testimonials
-          </Reveal>
-          <Reveal as="h1">What Our Clients Say</Reveal>
-          <Reveal as="p">Feedback published by clients about working with Menos iT Consult.</Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/collaborative-planning.webp"
+        imageAlt="Business colleagues sharing ideas during a meeting."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> Testimonials
+        </Reveal>
+        <Reveal as="h1">What Our Clients Say</Reveal>
+        <Reveal as="p">Feedback published by clients about working with Menos iT Consult.</Reveal>
+      </PageHero>
 
       {/* ALL TESTIMONIALS */}
       <section className="section">

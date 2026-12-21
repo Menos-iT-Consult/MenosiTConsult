@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { buildContactHref } from '@/lib/lead-attribution';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import NewsletterForm from '@/app/components/NewsletterForm';
 import JsonLd from '@/app/components/JsonLd';
 import { categoryMeta, fmtDate, markdownToHtml } from '@/lib/blog-format';
@@ -16,6 +17,7 @@ export default function PostView({ post }) {
   const html = markdownToHtml(post.content || '');
   const url = new URL(`/blog/${encodeURIComponent(post.slug)}`, MAIN_SITE_URL).href;
   const image = absolutePublicImageUrl(post.image);
+  const heroImage = image || '/assets/main-site/digital-security.webp';
   const description =
     post.excerpt || 'Practical IT tips and insights from Menos iT Consult.';
 
@@ -45,27 +47,26 @@ export default function PostView({ post }) {
           { name: post.title || 'Article', path: `/blog/${encodeURIComponent(post.slug)}` },
         ])}
       />
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span> <Link href="/blog">Blog</Link>{' '}
-            <span>/</span> Article
-          </Reveal>
-          <Reveal as="h1" id="postTitle">
-            {post.title || 'Untitled'}
-          </Reveal>
-          <Reveal as="p" id="postSubtitle">
-            {[meta.label, post.readTime, fmtDate(post.createdAt)].filter(Boolean).join(' · ')}
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc={heroImage}
+        imageAlt={post.title || 'Illustrative technology image'}
+        imageCaption={image ? 'Article cover image' : 'Representative stock photo · Pexels'}
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> <Link href="/blog">Blog</Link>{' '}
+          <span>/</span> Article
+        </Reveal>
+        <Reveal as="h1" id="postTitle">
+          {post.title || 'Untitled'}
+        </Reveal>
+        <Reveal as="p" id="postSubtitle">
+          {[meta.label, post.readTime, fmtDate(post.createdAt)].filter(Boolean).join(' · ')}
+        </Reveal>
+      </PageHero>
 
       <section className="section">
         <div className="container">
           <div className="blog-article">
-            {image ? (
-              <img src={image} alt={post.title || ''} className="post-hero-img" />
-            ) : null}
             <article
               className="post-content"
               id="postContent"

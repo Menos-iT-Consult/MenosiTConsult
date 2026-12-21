@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
+import PageHero from '@/app/components/PageHero';
 import ContactText from '@/app/components/ContactText';
 import ConfiguredContactItem from '@/app/components/ConfiguredContactItem';
 import NewsletterForm from '@/app/components/NewsletterForm';
@@ -33,17 +34,18 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
-          <Reveal as="div" className="breadcrumb">
-            <Link href="/">Home</Link> <span>/</span> Contact
-          </Reveal>
-          <Reveal as="h1">Get In Touch</Reveal>
-          <Reveal as="p">
-            Share a few details about your business and the technology challenge you want to address.
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        imageSrc="/assets/main-site/business-teamwork.webp"
+        imageAlt="Colleagues discussing a business project together."
+      >
+        <Reveal as="div" className="breadcrumb">
+          <Link href="/">Home</Link> <span>/</span> Contact
+        </Reveal>
+        <Reveal as="h1">Get In Touch</Reveal>
+        <Reveal as="p">
+          Share a few details about your business and the technology challenge you want to address.
+        </Reveal>
+      </PageHero>
 
       {/* CONTACT GRID */}
       <section className="section">
