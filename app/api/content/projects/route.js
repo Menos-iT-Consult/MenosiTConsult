@@ -6,8 +6,7 @@ const { requireDbResponse, noDbErrorResponse } = require('../../../../lib/api-he
 export async function GET() {
   if (!db.pool) return requireDbResponse();
   try {
-    const all = await db.getProjects();
-    const published = all.filter(p => p.status === 'published');
+    const published = await db.getPublishedProjects();
     published.sort((a, b) => (b.featured - a.featured) ||
       (new Date(b.createdAt) - new Date(a.createdAt)));
     return NextResponse.json(published);

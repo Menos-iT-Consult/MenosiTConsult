@@ -50,7 +50,7 @@ export default function PostView({ post }) {
       <PageHero
         imageSrc={heroImage}
         imageAlt={image ? post.title || 'Article cover image' : ''}
-        imageCaption={image ? 'Article cover image' : 'Representative stock photo · Pexels'}
+        imageCaption={image ? 'Article cover image' : 'Representative stock photo'}
       >
         <Reveal as="div" className="breadcrumb">
           <Link href="/">Home</Link> <span>/</span> <Link href="/blog">Blog</Link>{' '}

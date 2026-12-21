@@ -93,6 +93,88 @@
 .pf-more svg { width: 14px; height: 14px; }
 .pf-card:hover .pf-more { gap: 9px; }
 
+.case-study-container { max-width: 900px; }
+.case-study-block { margin-bottom: 42px; }
+.case-study-block > p {
+  color: var(--body);
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+.case-study-outcomes {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 0;
+}
+.case-study-outcomes li {
+  position: relative;
+  padding-left: 26px;
+  color: var(--body);
+}
+.case-study-outcomes li::before {
+  content: '';
+  position: absolute;
+  top: .55em;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+}
+.case-study-cta {
+  margin-top: 64px;
+  padding: clamp(24px, 5vw, 42px);
+  border-radius: 18px;
+  background: var(--blue-bg);
+}
+.case-study-cta h2 {
+  margin-bottom: 8px;
+  color: var(--dark);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+.case-study-cta p { margin-bottom: 22px; color: var(--muted); }
+
+.home-case-studies { background: #f8faff; }
+.home-case-study-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.home-case-study-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+}
+.home-case-study-card > img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}
+.home-case-study-card > div { padding: 22px; }
+.home-case-study-category {
+  margin-bottom: 7px;
+  color: var(--blue);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.home-case-study-card h3 {
+  margin-bottom: 10px;
+  color: var(--dark);
+  font-size: 1.02rem;
+  line-height: 1.4;
+}
+.home-case-study-card > div > p:not(.home-case-study-category) {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.65;
+}
+.home-case-study-card a { color: var(--blue); font-size: .85rem; font-weight: 700; }
+.home-case-study-more { margin-top: 30px; text-align: center; }
+
 /* ── featured case study (first card, spans 2 cols) ── */
 .pf-card.pf-featured {
   grid-column: span 2;
@@ -139,6 +221,7 @@
 @media (max-width: 1024px) {
   .pf-grid { grid-template-columns: repeat(2, 1fr); }
   .pf-card.pf-featured { grid-column: span 2; }
+  .home-case-study-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-stats-inner { grid-template-columns: repeat(2, 1fr); row-gap: 32px; }
   .pf-stat + .pf-stat { border-left: none; }
   .pf-stat:nth-child(odd) { border-right: 1px solid rgba(255,255,255,.12); }
@@ -148,6 +231,7 @@
   .pf-grid { grid-template-columns: 1fr; }
   .pf-card.pf-featured { grid-column: span 1; flex-direction: column; }
   .pf-card.pf-featured .pf-visual { width: 100%; height: 180px; }
+  .home-case-study-grid { grid-template-columns: 1fr; }
   .pf-stats-inner { grid-template-columns: 1fr 1fr; }
   .pf-steps { grid-template-columns: 1fr; }
 }

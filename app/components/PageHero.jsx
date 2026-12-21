@@ -4,7 +4,7 @@ export default function PageHero({
   children,
   imageSrc,
   imageAlt,
-  imageCaption = 'Representative stock photo · Pexels',
+  imageCaption = 'Representative stock photo',
 }) {
   return (
     <section className="page-hero page-hero--with-image">

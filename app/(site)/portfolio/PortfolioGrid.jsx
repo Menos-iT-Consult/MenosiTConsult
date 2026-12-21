@@ -4,17 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Reveal from '@/app/components/Reveal';
 import { buildContactHref } from '@/lib/lead-attribution';
+import { PROJECT_CATEGORY_LABELS } from '@/lib/project-display';
 
-const CAT_LABELS = {
-  network: 'Network',
-  security: 'Cybersecurity',
-  cloud: 'Cloud',
-  webdev: 'Web Dev',
-  softdev: 'Software Dev',
-  consult: 'Consulting',
-  support: 'IT Support',
-  data: 'Data',
-};
+const CAT_LABELS = PROJECT_CATEGORY_LABELS;
 const SERVICE_BY_CATEGORY = {
   network: 'Network Design & Implementation',
   security: 'Cybersecurity',
@@ -361,9 +353,15 @@ function ProjectCard({ p, injected = false }) {
         )}
         <div className="pf-card-foot">
           <span className="pf-year">{p.year || ''}</span>
-          <Link href={buildContactHref('project-card', SERVICE_BY_CATEGORY[p.category])} className="pf-more">
-            Similar project? {ARROW}
-          </Link>
+          {p.id ? (
+            <Link href={`/portfolio/${encodeURIComponent(String(p.id))}`} className="pf-more">
+              Read case study {ARROW}
+            </Link>
+          ) : (
+            <Link href={buildContactHref('project-card', SERVICE_BY_CATEGORY[p.category])} className="pf-more">
+              Similar project? {ARROW}
+            </Link>
+          )}
         </div>
       </div>
     </>

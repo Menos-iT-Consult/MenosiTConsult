@@ -59,6 +59,7 @@ export default function SiteFooter() {
               <li><Link href="/about">About Us</Link></li>
               <li><Link href="/portfolio">Portfolio</Link></li>
               <li><Link href="/blog">Blog</Link></li>
+              <li><Link href="/resources/ghana-small-business-it-checklist">IT readiness checklist</Link></li>
               <li><Link href="/careers">Careers</Link></li>
               <li><Link href="/testimonials">Testimonials</Link></li>
               <li><Link href={buildContactHref('site-footer')}>Contact</Link></li>

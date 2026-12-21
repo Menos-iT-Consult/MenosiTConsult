@@ -5,7 +5,10 @@ const { normalizeLeadSource } = require('../../lib/lead-attribution');
 const router    = express.Router();
 
 router.post('/', async (req, res) => {
-  const { firstName, lastName, email, phone, service, source, message, leadSource } = req.body;
+  const {
+    firstName, lastName, email, phone, service, source, message, leadSource,
+    newsletterOptIn,
+  } = req.body;
 
   if (!firstName || !lastName || !email || !message) {
     return res.status(400).json({ error: 'Please fill in all required fields.' });
@@ -47,13 +50,13 @@ router.post('/', async (req, res) => {
     }
   }
 
-  // 2) Auto-subscribe to the newsletter (best-effort — never fails the form).
-  //    New subscribers get first/last name captured so admin can personalise
-  //    tips with {{firstName}} / {{lastName}} / {{fullName}} etc.
-  try {
-    await db.addSubscriber(email, firstName, lastName);
-  } catch (err) {
-    console.warn('[contact] could not add to newsletter:', err.message || err);
+  // 2) Subscribe only when the visitor explicitly opts in.
+  if (newsletterOptIn === true) {
+    try {
+      await db.addSubscriber(email, firstName, lastName);
+    } catch (err) {
+      console.warn('[contact] could not add opted-in contact to newsletter:', err.message || err);
+    }
   }
 
   // 3) Notify — branded confirmation to the customer + new-lead alert to the

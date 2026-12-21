@@ -3,6 +3,7 @@ import Link from 'next/link';
 import TrustedLogos from '@/app/components/TrustedLogos';
 import ContactText from '@/app/components/ContactText';
 import FeaturedTestimonial from '@/app/components/FeaturedTestimonial';
+import FeaturedProjects from '@/app/components/FeaturedProjects';
 import { buildContactHref } from '@/lib/lead-attribution';
 
 export const metadata = {
@@ -86,7 +87,7 @@ export default function HomePage() {
               height="960"
               fetchPriority="high"
             />
-            <span className="hero-stock-note">Representative stock photo · Pexels</span>
+            <span className="hero-stock-note">Representative stock photo</span>
             <Link href="/services" className="hero-card hc-1">
               <div className="hc-icon">
                 <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -203,6 +204,17 @@ export default function HomePage() {
               </p>
               <span className="preview-link">See our work →</span>
             </Reveal>
+            <Reveal as={Link} href="/resources/ghana-small-business-it-checklist" className="preview-card preview-card--resource">
+              <div className="preview-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7 3h8l4 4v14H7z" />
+                  <path d="M15 3v5h5M10 13h6M10 17h6" />
+                </svg>
+              </div>
+              <h3>Small-business IT checklist</h3>
+              <p>Review practical steps for securing accounts, devices, data, and business continuity.</p>
+              <span className="preview-link">Get the free checklist →</span>
+            </Reveal>
             <Reveal as={Link} href={buildContactHref('home-contact')} className="preview-card preview-card--cta">
               <div className="preview-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -218,6 +230,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <FeaturedProjects />
       <FeaturedTestimonial />
 
       {/* CTA BAND */}

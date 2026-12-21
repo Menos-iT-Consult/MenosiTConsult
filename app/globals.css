@@ -9,6 +9,7 @@
 @import "./styles/legal.css";
 @import "./styles/page-transition.css";
 @import "./styles/careers.css";
+@import "./styles/resources.css";
 
 [role="alert"]:not(.academy-application-success) {
   position: fixed;
@@ -27,4 +28,18 @@
   background: #fff1f2;
   box-shadow: 0 16px 40px rgba(15, 23, 42, .2);
   color: #b91c1c;
+}
+
+.contact-form-feedback[role="alert"],
+.newsletter-feedback[role="alert"] {
+  position: static;
+  z-index: auto;
+  left: auto;
+  bottom: auto;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  margin: 0 0 16px;
+  transform: none;
+  box-shadow: none;
 }

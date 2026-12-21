@@ -391,7 +391,7 @@ export default function ServicesPage() {
                   height="960"
                   loading="lazy"
                 />
-                <figcaption>Illustrative stock photo · Pexels</figcaption>
+                <figcaption>Illustrative stock photo</figcaption>
               </figure>
               <div className="sc-icon">
                 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -414,7 +414,7 @@ export default function ServicesPage() {
                   height="960"
                   loading="lazy"
                 />
-                <figcaption>Illustrative stock photo · Pexels</figcaption>
+                <figcaption>Illustrative stock photo</figcaption>
               </figure>
               <div className="sc-icon">
                 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -437,7 +437,7 @@ export default function ServicesPage() {
                   height="960"
                   loading="lazy"
                 />
-                <figcaption>Illustrative stock photo · Pexels</figcaption>
+                <figcaption>Illustrative stock photo</figcaption>
               </figure>
               <div className="sc-icon">
                 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -453,6 +453,62 @@ export default function ServicesPage() {
               </Link>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      <section className="section srv-packages">
+        <div className="container">
+          <Reveal as="div" className="section-label">Ways to work together</Reveal>
+          <Reveal as="h2" className="section-title">Clear starting points, scoped to your business</Reveal>
+          <Reveal as="p" className="section-sub">
+            These example service bundles help frame a conversation. We confirm deliverables and quote fees after
+            understanding your systems, priorities, and requirements.
+          </Reveal>
+          <div className="srv-package-grid">
+            <article className="srv-package-card">
+              <span className="srv-package-kicker">Assess</span>
+              <h3>IT Foundations Review</h3>
+              <p>A practical starting point for businesses that want a clearer view of their current IT setup.</p>
+              <ul>
+                <li>Discovery conversation about your systems and goals</li>
+                <li>Review of agreed devices, accounts, and network setup</li>
+                <li>Prioritized recommendations and proposed next steps</li>
+              </ul>
+              <Link href={buildContactHref('service-package-foundations', 'IT Consulting')} className="btn btn-ghost">
+                Discuss an assessment
+              </Link>
+            </article>
+            <article className="srv-package-card srv-package-card--featured">
+              <span className="srv-package-kicker">Protect</span>
+              <h3>Security &amp; Continuity Plan</h3>
+              <p>For teams looking to improve everyday protection and prepare for disruptions.</p>
+              <ul>
+                <li>Review of access, update, and backup practices</li>
+                <li>Agreed improvements for selected systems</li>
+                <li>Practical recovery actions for your team</li>
+              </ul>
+              <Link href={buildContactHref('service-package-security', 'Cybersecurity')} className="btn btn-primary">
+                Discuss your priorities
+              </Link>
+            </article>
+            <article className="srv-package-card">
+              <span className="srv-package-kicker">Support</span>
+              <h3>Ongoing IT Support</h3>
+              <p>Support arrangements shaped around your team, working hours, and environment.</p>
+              <ul>
+                <li>Agreed support channels and service coverage</li>
+                <li>Routine maintenance and issue triage</li>
+                <li>Response expectations defined in the proposal</li>
+              </ul>
+              <Link href={buildContactHref('service-package-support', 'IT Support')} className="btn btn-ghost">
+                Discuss support needs
+              </Link>
+            </article>
+          </div>
+          <p className="srv-package-note">
+            No fixed prices are shown because scope, materials, coverage, and delivery requirements vary. A written
+            quote is provided for your review before any work begins.
+          </p>
         </div>
       </section>
 
@@ -479,7 +535,7 @@ function ServicePhoto({ src, alt, number }) {
     <Reveal as="figure" className="srv-detail-photo">
       <img src={src} alt={alt} width="1440" height="960" loading="lazy" />
       <span className="srv-num">{number}</span>
-      <figcaption>Illustrative stock photo · Pexels</figcaption>
+      <figcaption>Illustrative stock photo</figcaption>
     </Reveal>
   );
 }

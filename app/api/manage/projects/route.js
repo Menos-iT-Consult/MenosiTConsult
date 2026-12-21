@@ -43,6 +43,8 @@ export async function POST(request) {
       category: cleanStr(b.category).slice(0, 40),
       client: cleanStr(b.client).slice(0, 120),
       location: cleanStr(b.location).slice(0, 120),
+      challenge: cleanStr(b.challenge).slice(0, 4000),
+      solution: cleanStr(b.solution).slice(0, 4000),
       description: cleanStr(b.description).slice(0, 4000),
       image: cleanImage(b.image),
       outcomes: cleanOutcomes(b.outcomes, []),

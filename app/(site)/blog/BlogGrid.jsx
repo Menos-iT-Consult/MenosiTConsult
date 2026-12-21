@@ -167,7 +167,7 @@ export default function BlogGrid() {
           <Link href={postUrl(featured.slug)} id="featuredPost" className="blog-featured">
             <div className="bf-visual bf-visual--image">
               <img src={featured.image || categoryImage(featured.category)} alt="" loading="lazy" />
-              {!featured.image ? <span className="blog-stock-note">Illustrative stock photo · Pexels</span> : null}
+              {!featured.image ? <span className="blog-stock-note">Illustrative stock photo</span> : null}
             </div>
             <div className="bf-body">
               <span className="bf-cat">{meta.label}</span>
@@ -185,7 +185,7 @@ export default function BlogGrid() {
           <a href="#" id="featuredPost" className="blog-featured">
             <div className="bf-visual bf-visual--image">
               <img src={categoryImage(FALLBACK_FEATURED.cat)} alt="" loading="lazy" />
-              <span className="blog-stock-note">Illustrative stock photo · Pexels</span>
+              <span className="blog-stock-note">Illustrative stock photo</span>
             </div>
             <div className="bf-body">
               <span className="bf-cat">{FALLBACK_FEATURED.cat}</span>
@@ -228,7 +228,7 @@ export default function BlogGrid() {
                       <div className="bc-visual">
                         <img src={categoryImage(p.cat)} alt="" loading="lazy" />
                         <span className="bc-icon-overlay" aria-hidden="true">{p.icon}</span>
-                        <span className="blog-stock-note">Illustrative stock photo · Pexels</span>
+                        <span className="blog-stock-note">Illustrative stock photo</span>
                         <span className={`bc-cat ${p.cls}`}>{p.label}</span>
                       </div>
                       <div className="bc-body">
@@ -248,7 +248,7 @@ export default function BlogGrid() {
                       <Link href={postUrl(p.slug)} className="blog-card" data-cat={m.key} key={p.id || p.slug}>
                         <div className="bc-visual">
                           <img src={p.image || categoryImage(p.category)} alt="" loading="lazy" />
-                          {!p.image ? <span className="blog-stock-note">Illustrative stock photo · Pexels</span> : null}
+                          {!p.image ? <span className="blog-stock-note">Illustrative stock photo</span> : null}
                           <span className={`bc-cat ${m.cls}`}>{m.label}</span>
                         </div>
                         <div className="bc-body">

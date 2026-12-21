@@ -1,14 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Reveal from '@/app/components/Reveal';
 import { normalizeLeadSource, normalizeService } from '@/lib/lead-attribution';
 
 export default function ContactForm() {
-  const successRef = useRef(null);
   const [sending, setSending] = useState(false);
   const [service, setService] = useState('');
   const [leadSource, setLeadSource] = useState('');
+  const [feedback, setFeedback] = useState(null);
+
+  const today = new Date();
+  const minimumAssessmentDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -19,16 +26,45 @@ export default function ContactForm() {
   const submit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const success = successRef.current;
 
-    // Serialize BEFORE disabling anything: FormData omits disabled controls,
-    // so collecting values afterwards would always send an empty payload.
     const fd = new FormData(form);
     const payload = Object.fromEntries(
       [...fd.entries()].map(([k, v]) => [k, String(v).trim()])
     );
+    const assessmentDate = payload.assessmentDate || '';
+    const assessmentTime = payload.assessmentTime || '';
+    const newsletterOptIn = payload.newsletterOptIn === 'true';
+    delete payload.assessmentDate;
+    delete payload.assessmentTime;
+    delete payload.newsletterOptIn;
+
+    if (assessmentTime && !assessmentDate) {
+      setFeedback({ type: 'error', message: 'Choose a preferred assessment date for that time window.' });
+      return;
+    }
+    if (assessmentDate && !assessmentTime) {
+      setFeedback({ type: 'error', message: 'Choose a preferred assessment time window.' });
+      return;
+    }
+    if (assessmentDate) {
+      const weekday = new Date(`${assessmentDate}T12:00:00`).getDay();
+      if (assessmentDate < minimumAssessmentDate) {
+        setFeedback({ type: 'error', message: 'Choose today or a future date for your assessment request.' });
+        return;
+      }
+      if (weekday === 0 || weekday === 6) {
+        setFeedback({ type: 'error', message: 'Choose a weekday for your assessment request.' });
+        return;
+      }
+    }
+
+    if (assessmentDate && assessmentTime) {
+      payload.message = `${payload.message}\n\nPreferred IT assessment: ${assessmentDate}, ${assessmentTime} Accra time (GMT). This is a request, not a confirmed appointment.`;
+    }
+    payload.newsletterOptIn = newsletterOptIn;
 
     setSending(true);
+    setFeedback(null);
 
     try {
       const res = await fetch('/api/contact', {
@@ -39,23 +75,18 @@ export default function ContactForm() {
       const data = await res.json();
 
       if (res.ok) {
-        // Vanilla edge case: when the success box has no inner p/span/div,
-        // its textContent is replaced with the API message.
-        if (!success.querySelector('p, span, div')) {
-          success.textContent = data.message;
-        }
-        success.classList.add('show');
+        setFeedback({ type: 'success', message: data.message || 'Your enquiry has been received.' });
         form.reset();
         setService('');
         setLeadSource('');
-        setTimeout(() => success.classList.remove('show'), 7000);
       } else {
-        alert(data.error || 'Something went wrong. Please try again.');
+        setFeedback({ type: 'error', message: data.error || 'Something went wrong. Please try again.' });
       }
-    } catch {
-      alert(
-        'Could not reach the server. Please email us directly at minnahmat50@gmail.com'
-      );
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error.message || 'Could not reach the server. Please try again or email us at minnahmat50@gmail.com.',
+      });
     } finally {
       setSending(false);
     }
@@ -99,6 +130,21 @@ export default function ContactForm() {
         </select>
       </div>
       <div className="form-group">
+        <label htmlFor="cf-assessment-date">Preferred assessment date (optional)</label>
+        <input id="cf-assessment-date" name="assessmentDate" type="date" min={minimumAssessmentDate} disabled={sending} />
+      </div>
+      <div className="form-group">
+        <label htmlFor="cf-assessment-time">Preferred time window (Accra time, GMT)</label>
+        <select id="cf-assessment-time" name="assessmentTime" defaultValue="" disabled={sending}>
+          <option value="">Select a weekday time window</option>
+          <option value="09:00-11:00">9:00am–11:00am</option>
+          <option value="11:00-13:00">11:00am–1:00pm</option>
+          <option value="13:00-15:00">1:00pm–3:00pm</option>
+          <option value="15:00-17:00">3:00pm–5:00pm</option>
+        </select>
+        <small>We’ll contact you to confirm availability; this is a request, not a confirmed booking.</small>
+      </div>
+      <div className="form-group">
         <label htmlFor="cf-source">How did you hear about us?</label>
         <select id="cf-source" name="source" disabled={sending}>
           <option value="">Select an option</option>
@@ -108,6 +154,12 @@ export default function ContactForm() {
           <option>Our website</option>
           <option>Other</option>
         </select>
+      </div>
+      <div className="form-group checkbox-group">
+        <label className="checkbox-label" htmlFor="cf-newsletter">
+          <input id="cf-newsletter" type="checkbox" name="newsletterOptIn" value="true" disabled={sending} />
+          <span>Send me the Menos iT Consult newsletter and practical IT tips by email.</span>
+        </label>
       </div>
       <div className="form-group">
         <label htmlFor="cf-message">Message</label>
@@ -120,24 +172,18 @@ export default function ContactForm() {
           disabled={sending}
         />
       </div>
+      {feedback && (
+        <div
+          className={`contact-form-feedback contact-form-feedback--${feedback.type}`}
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {feedback.message}
+        </div>
+      )}
       <button type="submit" className="btn btn-primary btn-full" disabled={sending}>
         {sending ? 'Sending…' : 'Send Message'}
       </button>
-      <div className="form-success" id="formSuccess" ref={successRef}>
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{ width: 18, height: 18, flexShrink: 0 }}
-        >
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
-        </svg>
-        Your enquiry has been received.
-      </div>
     </Reveal>
   );
 }

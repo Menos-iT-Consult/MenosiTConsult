@@ -35,6 +35,8 @@ const EMPTY_FORM = {
   client: '',
   location: '',
   featured: false,
+  challenge: '',
+  solution: '',
   description: '',
   outcomes: '',
 };
@@ -101,6 +103,8 @@ export default function ProjectsView({ refreshSignal }) {
       client: p.client || '',
       location: p.location || '',
       featured: !!p.featured,
+      challenge: p.challenge || '',
+      solution: p.solution || '',
       description: p.description || '',
       outcomes: Array.isArray(p.outcomes) ? p.outcomes.join('\n') : '',
     });
@@ -124,6 +128,8 @@ export default function ProjectsView({ refreshSignal }) {
       client: form.client.trim(),
       location: form.location.trim(),
       featured: form.featured,
+      challenge: form.challenge.trim(),
+      solution: form.solution.trim(),
       description: form.description.trim(),
       outcomes: form.outcomes.split('\n').map((s) => s.trim()).filter(Boolean),
     };
@@ -325,8 +331,16 @@ export default function ProjectsView({ refreshSignal }) {
                 </div>
               </div>
               <div className="form-group">
-                <label>Description</label>
-                <textarea id="prj-description" rows="4" placeholder="What was done, and the outcome..." value={form.description} onChange={(e) => set('description', e.target.value)} />
+                <label>Client challenge</label>
+                <textarea id="prj-challenge" rows="3" maxLength={4000} placeholder="What problem, constraint, or goal did the client have?" value={form.challenge} onChange={(e) => set('challenge', e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Our approach</label>
+                <textarea id="prj-solution" rows="3" maxLength={4000} placeholder="What work did Menos iT Consult deliver?" value={form.solution} onChange={(e) => set('solution', e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Additional project details</label>
+                <textarea id="prj-description" rows="4" maxLength={4000} placeholder="Add context that helps explain the project." value={form.description} onChange={(e) => set('description', e.target.value)} />
               </div>
               <div className="form-group">
                 <label>Outcomes (one per line, max 8)</label>

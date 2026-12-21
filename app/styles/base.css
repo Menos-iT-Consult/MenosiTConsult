@@ -334,6 +334,22 @@ ul { list-style: none; }
 }
 .form-success svg  { stroke: #166534; flex-shrink: 0; }
 .form-success.show { display: flex; }
+.contact-form-feedback {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: .9rem;
+}
+.contact-form-feedback--error { border-color: #fecaca; background: #fff1f2; color: #b91c1c; }
+.contact-form-feedback--success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+.newsletter-feedback {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  font-size: .82rem;
+}
+.newsletter-feedback--done { color: #166534; }
+.newsletter-feedback--error { color: #b91c1c; }
 
 /* ── about card (shared by home + about page) ── */
 .about-grid {

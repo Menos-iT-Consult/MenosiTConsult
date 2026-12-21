@@ -37,6 +37,8 @@ export async function PUT(request, { params }) {
       category: cleanStr(b.category),
       client: cleanStr(b.client),
       location: cleanStr(b.location),
+      challenge: b.challenge === undefined ? existing.challenge : cleanStr(b.challenge).slice(0, 4000),
+      solution: b.solution === undefined ? existing.solution : cleanStr(b.solution).slice(0, 4000),
       description: cleanStr(b.description),
       image: b.image === undefined ? existing.image : cleanImage(b.image),
       outcomes: cleanOutcomes(b.outcomes, existing.outcomes),

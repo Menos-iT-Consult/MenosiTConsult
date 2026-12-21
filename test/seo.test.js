@@ -11,17 +11,27 @@ const {
 } = require('../lib/seo');
 
 test('main sitemap contains only published blog posts and public site routes', () => {
-  const entries = sitemapEntries('menositconsult.com', [
-    { slug: 'published-post', status: 'published', updatedAt: '2025-01-02T00:00:00.000Z' },
-    { slug: 'draft-post', status: 'draft' },
-    { slug: '', status: 'published' },
-  ]);
+  const entries = sitemapEntries(
+    'menositconsult.com',
+    [
+      { slug: 'published-post', status: 'published', updatedAt: '2025-01-02T00:00:00.000Z' },
+      { slug: 'draft-post', status: 'draft' },
+      { slug: '', status: 'published' },
+    ],
+    [
+      { id: 'published-project', status: 'published', updatedAt: '2025-01-03T00:00:00.000Z' },
+      { id: 'draft-project', status: 'draft' },
+    ]
+  );
   const urls = entries.map((entry) => entry.url);
 
   assert.ok(urls.includes(`${MAIN_SITE_URL}/services`));
   assert.ok(urls.includes(`${MAIN_SITE_URL}/careers`));
   assert.ok(urls.includes(`${MAIN_SITE_URL}/blog/published-post`));
+  assert.ok(urls.includes(`${MAIN_SITE_URL}/resources/ghana-small-business-it-checklist`));
+  assert.ok(urls.includes(`${MAIN_SITE_URL}/portfolio/published-project`));
   assert.ok(!urls.includes(`${MAIN_SITE_URL}/blog/draft-post`));
+  assert.ok(!urls.includes(`${MAIN_SITE_URL}/portfolio/draft-project`));
   assert.ok(!urls.some((url) => url.includes('/admin') || url.includes('/api/')));
 });
 

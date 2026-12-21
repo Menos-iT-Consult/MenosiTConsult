@@ -48,7 +48,7 @@ export default function CareersBoard() {
               height="960"
               fetchPriority="high"
             />
-            <figcaption>Representative stock photo · Pexels</figcaption>
+            <figcaption>Representative stock photo</figcaption>
           </figure>
         </div>
       </section>

@@ -188,6 +188,8 @@ function mapProject(r) {
     category: r.category,
     client: r.client,
     location: r.location,
+    challenge: r.challenge || '',
+    solution: r.solution || '',
     description: r.description,
     image: r.image || '',
     outcomes: Array.isArray(outcomes) ? outcomes : [],
@@ -274,6 +276,8 @@ async function initDb() {
     id text PRIMARY KEY,
     created_at timestamptz DEFAULT now(),
     title text, category text, client text, location text,
+    challenge text NOT NULL DEFAULT '',
+    solution text NOT NULL DEFAULT '',
     description text, outcomes jsonb DEFAULT '[]'::jsonb,
     year text, featured boolean DEFAULT false, status text DEFAULT 'published'
   );`);
@@ -325,6 +329,8 @@ async function initDb() {
   // image column migration for databases bootstrapped before images existed
   await q('ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS image text');
   await q('ALTER TABLE projects ADD COLUMN IF NOT EXISTS image text');
+  await q("ALTER TABLE projects ADD COLUMN IF NOT EXISTS challenge text NOT NULL DEFAULT ''");
+  await q("ALTER TABLE projects ADD COLUMN IF NOT EXISTS solution text NOT NULL DEFAULT ''");
   // name columns for newsletter subscribers (bootstrap before these existed)
   await q('ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS first_name text');
   await q('ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS last_name text');
@@ -538,6 +544,12 @@ async function getProjects() {
   const { rows } = await needPool().query('SELECT * FROM projects ORDER BY created_at DESC');
   return rows.map(mapProject);
 }
+async function getPublishedProjects() {
+  const { rows } = await needPool().query(
+    "SELECT * FROM projects WHERE status = 'published' ORDER BY created_at DESC"
+  );
+  return rows.map(mapProject);
+}
 async function getProject(id) {
   const { rows } = await needPool().query('SELECT * FROM projects WHERE id = $1', [id]);
   return rows[0] ? mapProject(rows[0]) : null;
@@ -545,11 +557,12 @@ async function getProject(id) {
 async function createProject(p) {
   const { rows } = await needPool().query(
     `INSERT INTO projects
-      (id, created_at, title, category, client, location, description, image, outcomes, year, featured, status)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+      (id, created_at, title, category, client, location, challenge, solution, description, image, outcomes, year, featured, status)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
     [
       p.id, p.createdAt || new Date().toISOString(), p.title, p.category || '',
-      p.client || '', p.location || '', p.description || '',
+      p.client || '', p.location || '', p.challenge || '', p.solution || '',
+      p.description || '',
       p.image || '',
       JSON.stringify(Array.isArray(p.outcomes) ? p.outcomes : []),
       p.year || '', !!p.featured, p.status || 'published',
@@ -560,12 +573,13 @@ async function createProject(p) {
 async function updateProject(id, p) {
   const { rows } = await needPool().query(
     `UPDATE projects
-        SET title=$1, category=$2, client=$3, location=$4, description=$5,
-            image=$6, outcomes=$7, year=$8, featured=$9, status=$10
-      WHERE id=$11 RETURNING *`,
+        SET title=$1, category=$2, client=$3, location=$4, challenge=$5,
+            solution=$6, description=$7, image=$8, outcomes=$9, year=$10,
+            featured=$11, status=$12
+      WHERE id=$13 RETURNING *`,
     [
       p.title, p.category || '', p.client || '', p.location || '',
-      p.description || '',
+      p.challenge || '', p.solution || '', p.description || '',
       p.image || '',
       JSON.stringify(Array.isArray(p.outcomes) ? p.outcomes : []),
       p.year || '', !!p.featured, p.status || 'published', id,
@@ -1034,7 +1048,7 @@ module.exports = {
   getMessages, getMessage, deleteMessage, markMessageRead, saveMessage, saveMessageFile,
   getSubscribers, addSubscriber, deleteSubscriber,
   getTestimonials, getTestimonial, createTestimonial, updateTestimonial, deleteTestimonial, setTestimonialStatus,
-  getProjects, getProject, createProject, updateProject, deleteProject, setProjectStatus,
+  getProjects, getPublishedProjects, getProject, createProject, updateProject, deleteProject, setProjectStatus,
   listCareerPostings, getCareerPosting, createCareerPosting, updateCareerPosting,
   setCareerPostingStatus, deleteCareerPosting, createCareerApplication,
   listCareerApplications, getCareerApplicationResume, setCareerApplicationStatus,

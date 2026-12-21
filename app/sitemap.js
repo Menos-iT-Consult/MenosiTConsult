@@ -9,10 +9,13 @@ export const revalidate = 0;
 export default async function sitemap() {
   const requestHeaders = await headers();
   const hostname = requestHeaders.get('host') || '';
-  const blogs =
+  const content =
     isAcademyRequest(hostname) || !db.pool
-      ? []
-      : await db.getPublishedBlogs();
+      ? { blogs: [], projects: [] }
+      : await Promise.all([
+          db.getPublishedBlogs(),
+          db.getPublishedProjects(),
+        ]).then(([blogs, projects]) => ({ blogs, projects }));
 
-  return sitemapEntries(hostname, blogs);
+  return sitemapEntries(hostname, content.blogs, content.projects);
 }

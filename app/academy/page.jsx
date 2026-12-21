@@ -173,7 +173,7 @@ export default async function AcademyWelcomePage() {
               <span>Explore · Learn · Grow</span>
               <strong>Build skills for what comes next.</strong>
             </div>
-            <figcaption className="academy-stock-caption">Representative stock footage · Pexels</figcaption>
+            <figcaption className="academy-stock-caption">Representative stock footage</figcaption>
           </figure>
         </div>
         <div className="academy-hero-bottom">

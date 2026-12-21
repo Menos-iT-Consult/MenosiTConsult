@@ -60,7 +60,7 @@ export default function AboutPage() {
                     height="960"
                     loading="lazy"
                   />
-                  <figcaption>Representative stock photo · Pexels</figcaption>
+                  <figcaption>Representative stock photo</figcaption>
                 </figure>
               </div>
             </Reveal>
