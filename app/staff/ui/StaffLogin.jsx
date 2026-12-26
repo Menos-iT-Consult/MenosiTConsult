@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import StaffPasswordInput from './StaffPasswordInput';
 
 export default function StaffLogin() {
   const [email, setEmail] = useState('');
@@ -39,7 +40,7 @@ export default function StaffLogin() {
         <p>Sign in to view your assigned work and update task progress.</p>
         <form onSubmit={submit}>
           <label>Email address<input autoComplete="username" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-          <label>Password<input autoComplete="current-password" type="password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          <label>Password<StaffPasswordInput autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
           {error && <p className="staff-form-error" role="alert">{error}</p>}
           <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>

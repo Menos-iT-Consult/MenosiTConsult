@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { StaffTaskTools } from './StaffTaskTools';
+import StaffPasswordInput from './StaffPasswordInput';
 
 const TABS = [
   ['tasks', 'My tasks'],
@@ -244,9 +245,9 @@ function Profile({ profile, refresh }) {
       </form>
       <form className="staff-tool-card staff-tool-form" onSubmit={changePassword}>
         <h2>Change password</h2>
-        <label>Current password<input type="password" autoComplete="current-password" required value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} /></label>
-        <label>New password<input type="password" autoComplete="new-password" minLength={8} maxLength={200} required value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} /></label>
-        <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} maxLength={200} required value={passwords.confirmPassword} onChange={(event) => setPasswords({ ...passwords, confirmPassword: event.target.value })} /></label>
+        <label>Current password<StaffPasswordInput autoComplete="current-password" required value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} /></label>
+        <label>New password<StaffPasswordInput autoComplete="new-password" minLength={8} maxLength={200} required value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} /></label>
+        <label>Confirm new password<StaffPasswordInput autoComplete="new-password" minLength={8} maxLength={200} required value={passwords.confirmPassword} onChange={(event) => setPasswords({ ...passwords, confirmPassword: event.target.value })} /></label>
         <button className="staff-tool-button" type="submit" disabled={busy === 'password'}>{busy === 'password' ? 'Changing…' : 'Change password'}</button>
       </form>
     </div>
@@ -259,6 +260,7 @@ function EmptyPanel({ title, text }) {
 
 export default function StaffPortalDashboard() {
   const [tab, setTab] = useState('tasks');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [profile, setProfile] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
@@ -295,6 +297,15 @@ export default function StaffPortalDashboard() {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
+
   async function signOut() {
     try {
       const response = await fetch('/api/staff/auth/logout', { method: 'POST', credentials: 'same-origin' });
@@ -311,40 +322,67 @@ export default function StaffPortalDashboard() {
   return (
     <main className="staff-dashboard">
       <header className="staff-dashboard-header">
-        <a className="staff-brand" href="/">
+        <a className="staff-brand" href="/" aria-label="Menos iT Consult staff portal">
           <img src="/assets/logo-black.png" alt="" />
           <span>Menos iT Consult <small>Staff Portal</small></span>
         </a>
+        <button
+          type="button"
+          className={`staff-menu-toggle${menuOpen ? ' is-open' : ''}`}
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          aria-controls="staff-portal-navigation"
+          onClick={() => setMenuOpen((current) => !current)}
+        >
+          <span aria-hidden="true"><i /><i /><i /></span>
+        </button>
         <button type="button" className="staff-signout" onClick={signOut}>Sign out</button>
       </header>
-      <section className="staff-dashboard-content">
-        <div className="staff-welcome">
-          <div>
-            <p className="staff-eyebrow">YOUR WORKSPACE</p>
-            <h1>{profile ? `Hello, ${profile.name.split(' ')[0]}` : 'Staff workspace'}</h1>
-            <p>{profile?.teams?.length ? `Team: ${profile.teams.join(', ')}` : 'Your tasks, team updates, and company tools.'}</p>
+      {menuOpen && <button type="button" className="staff-sidebar-backdrop" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
+      <div className="staff-dashboard-layout">
+        <aside id="staff-portal-navigation" className={`staff-sidebar${menuOpen ? ' is-open' : ''}`}>
+          <p className="staff-sidebar-heading">Workspace</p>
+          <nav className="staff-tool-nav" aria-label="Staff portal tools">
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={tab === id ? 'is-active' : ''}
+                aria-current={tab === id ? 'page' : undefined}
+                onClick={() => {
+                  setTab(id);
+                  setMenuOpen(false);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <section className="staff-dashboard-content">
+          <div className="staff-welcome">
+            <div>
+              <p className="staff-eyebrow">YOUR WORKSPACE</p>
+              <h1>{profile ? `Hello, ${profile.name.split(' ')[0]}` : 'Staff workspace'}</h1>
+              <p>{profile?.teams?.length ? `Team: ${profile.teams.join(', ')}` : 'Your tasks, team updates, and company tools.'}</p>
+            </div>
+            <div className="staff-task-count"><strong>{outstanding}</strong><span>open {outstanding === 1 ? 'task' : 'tasks'}</span></div>
           </div>
-          <div className="staff-task-count"><strong>{outstanding}</strong><span>open {outstanding === 1 ? 'task' : 'tasks'}</span></div>
-        </div>
-        <nav className="staff-tool-tabs" aria-label="Staff portal tools">
-          {TABS.map(([id, label]) => (
-            <button key={id} type="button" className={tab === id ? 'is-active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
-          ))}
-        </nav>
-        {error && <p className="staff-form-error staff-inline-error" role="alert">{error}</p>}
-        {loading ? <div className="staff-empty">Loading your workspace…</div> : !profile ? (
-          <EmptyPanel title="Portal unavailable" text="We couldn’t load your staff profile. Reload the page or contact your administrator." />
-        ) : (
-          <section className="staff-tool-panel" aria-label={selectedTab}>
-            {tab === 'tasks' && (tasks.length ? <StaffTasks tasks={tasks} refresh={load} /> : <EmptyPanel title="You’re all caught up" text="New assignments from your administrator will appear here." />)}
-            {tab === 'announcements' && <Announcements items={announcements} />}
-            {tab === 'calendar' && <Calendar items={calendar} />}
-            {tab === 'leave' && <LeaveRequests requests={leaveRequests} refresh={load} />}
-            {tab === 'documents' && <Documents items={documents} />}
-            {tab === 'profile' && <Profile profile={profile} refresh={load} />}
-          </section>
-        )}
-      </section>
+          {error && <p className="staff-form-error staff-inline-error" role="alert">{error}</p>}
+          {loading ? <div className="staff-empty">Loading your workspace…</div> : !profile ? (
+            <EmptyPanel title="Portal unavailable" text="We couldn’t load your staff profile. Reload the page or contact your administrator." />
+          ) : (
+            <section className="staff-tool-panel" aria-label={selectedTab}>
+              {tab === 'tasks' && (tasks.length ? <StaffTasks tasks={tasks} refresh={load} /> : <EmptyPanel title="You’re all caught up" text="New assignments from your administrator will appear here." />)}
+              {tab === 'announcements' && <Announcements items={announcements} />}
+              {tab === 'calendar' && <Calendar items={calendar} />}
+              {tab === 'leave' && <LeaveRequests requests={leaveRequests} refresh={load} />}
+              {tab === 'documents' && <Documents items={documents} />}
+              {tab === 'profile' && <Profile profile={profile} refresh={load} />}
+            </section>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

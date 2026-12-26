@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import StaffPasswordInput from './StaffPasswordInput';
 
 export default function StaffSetup({ token }) {
   const [password, setPassword] = useState('');
@@ -41,8 +42,8 @@ export default function StaffSetup({ token }) {
         <h1>Set up your account</h1>
         <p>Create a password to activate your staff portal access.</p>
         <form onSubmit={submit}>
-          <label>Password<input autoComplete="new-password" type="password" minLength={8} maxLength={200} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-          <label>Confirm password<input autoComplete="new-password" type="password" minLength={8} maxLength={200} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
+          <label>Password<StaffPasswordInput autoComplete="new-password" minLength={8} maxLength={200} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          <label>Confirm password<StaffPasswordInput autoComplete="new-password" minLength={8} maxLength={200} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
           {!token && <p className="staff-form-error" role="alert">This setup link is missing its invitation token. Ask your administrator to resend the invitation.</p>}
           {error && <p className="staff-form-error" role="alert">{error}</p>}
           <button type="submit" disabled={busy || !token}>{busy ? 'Activating…' : 'Activate account'}</button>
