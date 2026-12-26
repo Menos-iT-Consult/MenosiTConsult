@@ -49,6 +49,7 @@ function noDbError() {
 const fs   = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { newId } = require('../lib/manage-helpers');
 const DATA_DIR = (() => {
   const candidates = [
     path.join(__dirname, 'data'),
