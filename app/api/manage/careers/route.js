@@ -9,7 +9,7 @@ const { newId } = require('../../../../lib/manage-helpers');
 export async function GET(request) {
   if (!(await requireAuth(request))) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
   try {
-    return NextResponse.json(await db.listCareerPostings());
+    return NextResponse.json(await db.listCareerPostings({ includeApplicationCounts: true }));
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

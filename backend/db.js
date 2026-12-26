@@ -615,6 +615,9 @@ function mapCareerPosting(row) {
     deadline: row.deadline ? String(row.deadline).slice(0, 10) : '',
     status: row.status,
     closedAt: iso(row.closed_at),
+    ...(row.application_count !== undefined
+      ? { applicationCount: Number(row.application_count) }
+      : {}),
   };
 }
 
@@ -634,12 +637,22 @@ function mapCareerApplication(row) {
   };
 }
 
-async function listCareerPostings({ publicOnly = false } = {}) {
-  const sql = publicOnly
-    ? `SELECT * FROM career_postings
-        WHERE status = 'published' AND (deadline IS NULL OR deadline >= CURRENT_DATE)
-        ORDER BY created_at DESC`
-    : 'SELECT * FROM career_postings ORDER BY created_at DESC';
+async function listCareerPostings({ publicOnly = false, includeApplicationCounts = false } = {}) {
+  const select = includeApplicationCounts
+    ? `SELECT posting.*, COALESCE(application_counts.application_count, 0)::int AS application_count
+         FROM career_postings posting
+         LEFT JOIN (
+           SELECT posting_id, COUNT(*)::int AS application_count
+             FROM career_applications
+            GROUP BY posting_id
+         ) application_counts ON application_counts.posting_id = posting.id`
+    : 'SELECT * FROM career_postings';
+  const where = publicOnly
+    ? includeApplicationCounts
+      ? 'WHERE posting.status = \'published\' AND (posting.deadline IS NULL OR posting.deadline >= CURRENT_DATE)'
+      : "WHERE status = 'published' AND (deadline IS NULL OR deadline >= CURRENT_DATE)"
+    : '';
+  const sql = `${select} ${where} ORDER BY ${includeApplicationCounts ? 'posting.' : ''}created_at DESC`;
   const { rows } = await needPool().query(sql);
   return rows.map(mapCareerPosting);
 }

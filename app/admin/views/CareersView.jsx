@@ -34,6 +34,7 @@ export default function CareersView() {
   const [tab, setTab] = useState('postings');
   const [postings, setPostings] = useState(null);
   const [applications, setApplications] = useState(null);
+  const [applicationFilter, setApplicationFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState('');
   const [form, setForm] = useState(EMPTY_POSTING);
@@ -181,11 +182,54 @@ export default function CareersView() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not delete application.');
       setApplications((current) => current.filter((item) => item.id !== application.id));
+      setPostings((current) => current
+        ? current.map((posting) => posting.id === application.postingId
+          ? { ...posting, applicationCount: Math.max(0, (posting.applicationCount || 0) - 1) }
+          : posting)
+        : current);
+      if (applications?.filter((item) => item.postingId === application.postingId).length === 1) {
+        setApplicationFilter('all');
+      }
       toast('Application and any uploaded resume deleted.');
     } catch (error) {
       if (!(error && error.auth)) toast(error.message || 'Could not delete application.', 'error');
     }
   }
+
+  const groupedApplications = (() => {
+    if (!applications) return [];
+    const groups = new Map();
+
+    applications.forEach((application) => {
+      const postingId = application.postingId || '';
+      if (!groups.has(postingId)) {
+        groups.set(postingId, {
+          postingId,
+          postingTitle: application.postingTitle || 'Other opportunities',
+          applications: [],
+        });
+      }
+      groups.get(postingId).applications.push(application);
+    });
+
+    return [...groups.values()]
+      .filter((group) => applicationFilter === 'all' || group.postingId === applicationFilter)
+      .map((group) => ({
+        ...group,
+        applications: group.applications.sort(
+          (a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
+        ),
+      }))
+      .sort((a, b) => a.postingTitle.localeCompare(b.postingTitle));
+  })();
+  const totalApplicationCount = applications?.length || 0;
+  const applicationCountsByPosting = new Map();
+  applications?.forEach((application) => {
+    applicationCountsByPosting.set(
+      application.postingId,
+      (applicationCountsByPosting.get(application.postingId) || 0) + 1
+    );
+  });
 
   return (
     <section className="section" id="section-careers">
@@ -200,24 +244,27 @@ export default function CareersView() {
       </div>
       <div className="action-btns" role="tablist" aria-label="Careers management">
         <button className={`btn btn-sm ${tab === 'postings' ? 'btn-primary' : 'btn-secondary'}`} role="tab" aria-selected={tab === 'postings'} type="button" onClick={() => setTab('postings')}>Job postings</button>
-        <button className={`btn btn-sm ${tab === 'applications' ? 'btn-primary' : 'btn-secondary'}`} role="tab" aria-selected={tab === 'applications'} type="button" onClick={() => setTab('applications')}>Applications</button>
+        <button className={`btn btn-sm ${tab === 'applications' ? 'btn-primary' : 'btn-secondary'}`} role="tab" aria-selected={tab === 'applications'} type="button" onClick={() => setTab('applications')}>
+          Applications{applications ? ` (${totalApplicationCount})` : ''}
+        </button>
       </div>
 
       {tab === 'postings' ? (
         <div className="table-wrap">
           <table className="data-table">
             <thead>
-              <tr><th>Opportunity</th><th>Type</th><th>Location</th><th>Deadline</th><th>Status</th><th>Actions</th></tr>
+              <tr><th>Opportunity</th><th>Type</th><th>Applicants</th><th>Location</th><th>Deadline</th><th>Status</th><th>Actions</th></tr>
             </thead>
             <tbody>
               {postings === null ? (
-                <tr><td colSpan="6" className="empty-row">Loading opportunities…</td></tr>
+                <tr><td colSpan="7" className="empty-row">Loading opportunities…</td></tr>
               ) : postings.length === 0 ? (
-                <tr><td colSpan="6" className="empty-row">No career opportunities yet.</td></tr>
+                <tr><td colSpan="7" className="empty-row">No career opportunities yet.</td></tr>
               ) : postings.map((posting) => (
                 <tr key={posting.id}>
                   <td><strong>{posting.title}</strong>{posting.department && <><br /><small>{posting.department}</small></>}</td>
                   <td>{posting.type === 'internship' ? 'Internship' : 'Job'}</td>
+                  <td><span className="career-applicant-count">{posting.applicationCount || 0}</span></td>
                   <td>{posting.location}</td>
                   <td>{displayDate(posting.deadline)}</td>
                   <td><span className={`status-pill ${posting.status === 'published' ? 'pill-published' : 'pill-draft'}`}>{posting.status}</span></td>
@@ -244,31 +291,62 @@ export default function CareersView() {
       ) : (
         <div className="ap-stack">
           <p className="muted-text">Candidate information and optional resumes are retained for up to 12 months after a role closes.</p>
-          {applications === null ? <p>Loading applications…</p> : applications.length ? applications.map((application) => (
-            <article className="ap-card" key={application.id}>
-              <div className="ap-card-heading">
-                <div>
-                  <h4>{application.name}</h4>
-                  <p>{application.postingTitle} · Submitted {displayDate(application.submittedAt)}</p>
-                </div>
+          {applications === null ? <p>Loading applications…</p> : applications.length ? (
+            <>
+              <label className="career-applicant-filter">
+                Filter applicants by job
                 <select
-                  aria-label={`Application status for ${application.name}`}
-                  value={application.status}
-                  onChange={(event) => updateApplicationStatus(application, event.target.value)}
+                  value={applicationFilter}
+                  onChange={(event) => setApplicationFilter(event.target.value)}
                 >
-                  {APPLICATION_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  <option value="all">All jobs ({totalApplicationCount})</option>
+                  {(postings || []).map((posting) => (
+                    <option key={posting.id} value={posting.id}>
+                      {posting.title} ({applicationCountsByPosting.get(posting.id) || 0})
+                    </option>
+                  ))}
                 </select>
-              </div>
-              <p><a href={`mailto:${encodeURIComponent(application.email)}`}>{application.email}</a>{application.phone ? ` · ${application.phone}` : ''}</p>
-              {application.coverLetter && <details><summary>Cover letter or message</summary><p style={{ whiteSpace: 'pre-wrap' }}>{application.coverLetter}</p></details>}
-              <div className="action-btns">
-                {application.hasResume && (
-                  <a className="btn btn-sm btn-secondary" href={`/api/manage/careers/applications/${encodeURIComponent(application.id)}/resume`}>Download resume ({application.resumeFilename})</a>
-                )}
-                <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteApplication(application)}>Delete application</button>
-              </div>
-            </article>
-          )) : <div className="empty-row">No applications received yet.</div>}
+              </label>
+              {groupedApplications.map((group) => (
+                <section className="career-applicant-group" key={group.postingId || 'unassigned'}>
+                  <header className="career-applicant-group-heading">
+                    <h4>{group.postingTitle}</h4>
+                    <span>{group.applications.length} {group.applications.length === 1 ? 'applicant' : 'applicants'}</span>
+                  </header>
+                  {group.applications.map((application, index) => (
+                    <article className="ap-card career-applicant-card" key={application.id}>
+                      <div className="career-applicant-number" aria-label={`Applicant ${index + 1}`}>
+                        {index + 1}
+                      </div>
+                      <div className="career-applicant-details">
+                        <div className="ap-card-heading">
+                          <div>
+                            <h4>{application.name}</h4>
+                            <p>Applicant #{index + 1} · Submitted {displayDate(application.submittedAt)}</p>
+                          </div>
+                          <select
+                            aria-label={`Application status for ${application.name}`}
+                            value={application.status}
+                            onChange={(event) => updateApplicationStatus(application, event.target.value)}
+                          >
+                            {APPLICATION_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                          </select>
+                        </div>
+                        <p><a href={`mailto:${encodeURIComponent(application.email)}`}>{application.email}</a>{application.phone ? ` · ${application.phone}` : ''}</p>
+                        {application.coverLetter && <details><summary>Cover letter or message</summary><p style={{ whiteSpace: 'pre-wrap' }}>{application.coverLetter}</p></details>}
+                        <div className="action-btns">
+                          {application.hasResume && (
+                            <a className="btn btn-sm btn-secondary" href={`/api/manage/careers/applications/${encodeURIComponent(application.id)}/resume`}>Download resume ({application.resumeFilename})</a>
+                          )}
+                          <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteApplication(application)}>Delete application</button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              ))}
+            </>
+          ) : <div className="empty-row">No applications received yet.</div>}
         </div>
       )}
 
