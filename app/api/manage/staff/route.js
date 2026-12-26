@@ -11,11 +11,12 @@ const { newId } = require('../../../../lib/manage-helpers');
 export async function GET(request) {
   if (!(await requireAuth(request))) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
   try {
-    const [accounts, tasks] = await Promise.all([
+    const [accounts, tasks, teams] = await Promise.all([
       db.listStaffPortalAccounts(),
       db.listStaffTasks(),
+      db.listStaffTeams(),
     ]);
-    return NextResponse.json({ accounts, tasks });
+    return NextResponse.json({ accounts, tasks, teams });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

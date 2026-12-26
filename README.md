@@ -424,7 +424,10 @@ subdomain. Set `STAFF_SITE_URL=https://staff.menositconsult.com` so staff
 invitation and task emails link to the separate staff portal. Staff accounts
 are invited from Admin → Staff Portal; the one-time setup link expires after
 7 days. Staff sign in at `https://staff.menositconsult.com`, where they can
-review assigned tasks and update their status.
+review and discuss assigned tasks, share task files, track time, read team
+announcements, view deadlines and events, request leave, download shared
+documents, and manage their profile and password. Administrators can create
+staff teams and assign tasks, announcements, and events to a team.
 
 ### Academy homepage media
 

@@ -9,6 +9,15 @@ const {
   validateStaffTask,
 } = require('../lib/staff-portal');
 const { isStaffHostname, getStaffSiteUrl } = require('../lib/staff-site-url');
+const {
+  validateStaffAnnouncement,
+  validateStaffCalendarEvent,
+  validateStaffDocument,
+  validateStaffFile,
+  validateStaffLeaveRequest,
+  validateStaffProfile,
+  validateStaffTeam,
+} = require('../lib/staff-portal-tools');
 
 test('staff invitation tokens are random, hashed, and expire after seven days', () => {
   const now = new Date('2026-12-26T00:00:00.000Z');
@@ -28,15 +37,17 @@ test('staff account invitations normalize and validate identity fields', () => {
   assert.match(validateStaffAccount({ name: 'Ama', email: 'bad' }).error, /email/);
 });
 
-test('staff task validation requires an active assignee, bounded content, and valid due date', () => {
+test('staff task validation accepts exactly one staff or team assignee and bounds content and due dates', () => {
   assert.deepEqual(validateStaffTask({
     staffId: 'staff-1',
+    teamId: '',
     title: 'Review proposal',
     description: 'Prepare feedback on the proposal.',
     dueDate: '2027-01-31',
   }), {
     task: {
       staffId: 'staff-1',
+      teamId: '',
       title: 'Review proposal',
       description: 'Prepare feedback on the proposal.',
       dueDate: '2027-01-31',
@@ -51,6 +62,48 @@ test('staff task validation requires an active assignee, bounded content, and va
   }).error, /valid task due date/);
   assert.equal(isStaffTaskStatus('in_progress'), true);
   assert.equal(isStaffTaskStatus('cancelled'), false);
+  assert.match(validateStaffTask({
+    staffId: 'staff-1',
+    teamId: 'team-1',
+    title: 'Duplicate assignee',
+    description: 'Choose only one assignee.',
+  }).error, /one staff member or one team/);
+  assert.equal(validateStaffTask({
+    staffId: '',
+    teamId: 'team-1',
+    title: 'Team check',
+    description: 'Validate assignment to a team.',
+  }).task.teamId, 'team-1');
+});
+
+test('staff teams require a name and deduplicate valid members', () => {
+  assert.deepEqual(validateStaffTeam({
+    name: '  Support ',
+    memberIds: ['staff-1', 'staff-1', 'staff-2'],
+  }).team, {
+    name: 'Support',
+    description: '',
+    memberIds: ['staff-1', 'staff-2'],
+  });
+  assert.match(validateStaffTeam({ name: '' }).error, /team name/);
+});
+
+test('staff announcements, leave, events, profiles, and files validate bounds', () => {
+  assert.equal(validateStaffAnnouncement({ title: 'Notice', body: 'Office closes Friday', published: true }).announcement.published, true);
+  assert.match(validateStaffLeaveRequest({
+    startDate: '2027-03-10',
+    endDate: '2027-03-08',
+    reason: 'Personal leave',
+  }).error, /valid leave/);
+  assert.match(validateStaffCalendarEvent({
+    title: 'Team meeting',
+    startDate: '2027-02-30',
+  }).error, /valid event dates/);
+  assert.match(validateStaffProfile({ name: '', phone: '' }).error, /name/);
+  assert.equal(validateStaffDocument({ title: 'Policy', category: 'HR' }).document.category, 'HR');
+  assert.match(validateStaffFile('report.exe', 'application/octet-stream', 100).error, /Use a PDF/);
+  assert.equal(validateStaffFile('report.pdf', 'application/pdf', 100).file.name, 'report.pdf');
+  assert.match(validateStaffFile('large.pdf', 'application/pdf', 4 * 1024 * 1024).error, /3 MB/);
 });
 
 test('staff host routing recognizes its production domain and local development hosts', () => {

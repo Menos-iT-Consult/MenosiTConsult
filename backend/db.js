@@ -349,6 +349,7 @@ async function initDb() {
     id text PRIMARY KEY,
     name text NOT NULL,
     email text NOT NULL UNIQUE,
+    phone text NOT NULL DEFAULT '',
     password_hash text,
     status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'disabled')),
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -363,9 +364,24 @@ async function initDb() {
     created_at timestamptz NOT NULL DEFAULT now()
   );`);
   await q('CREATE INDEX IF NOT EXISTS staff_portal_invitations_staff_idx ON staff_portal_invitations (staff_id, created_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_teams (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE UNIQUE INDEX IF NOT EXISTS staff_teams_name_unique_idx ON staff_teams (LOWER(name))');
+  await q(`CREATE TABLE IF NOT EXISTS staff_team_members (
+    team_id text NOT NULL REFERENCES staff_teams(id) ON DELETE CASCADE,
+    staff_id text NOT NULL REFERENCES staff_portal_accounts(id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (team_id, staff_id)
+  );`);
   await q(`CREATE TABLE IF NOT EXISTS staff_tasks (
     id text PRIMARY KEY,
-    staff_id text NOT NULL REFERENCES staff_portal_accounts(id) ON DELETE RESTRICT,
+    staff_id text REFERENCES staff_portal_accounts(id) ON DELETE RESTRICT,
+    team_id text REFERENCES staff_teams(id) ON DELETE RESTRICT,
     title text NOT NULL,
     description text NOT NULL,
     due_date date,
@@ -374,7 +390,106 @@ async function initDb() {
     updated_at timestamptz NOT NULL DEFAULT now(),
     completed_at timestamptz
   );`);
+  await q('ALTER TABLE staff_portal_accounts ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT \'\'');
+  await q('ALTER TABLE staff_tasks ADD COLUMN IF NOT EXISTS team_id text REFERENCES staff_teams(id) ON DELETE RESTRICT');
+  await q('ALTER TABLE staff_tasks ALTER COLUMN staff_id DROP NOT NULL');
+  await q(`DO $$ BEGIN
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+       WHERE conname = 'staff_tasks_one_assignee_check'
+         AND conrelid = 'staff_tasks'::regclass
+    ) THEN
+      ALTER TABLE staff_tasks ADD CONSTRAINT staff_tasks_one_assignee_check
+        CHECK ((staff_id IS NOT NULL) <> (team_id IS NOT NULL));
+    END IF;
+  END $$;`);
   await q('CREATE INDEX IF NOT EXISTS staff_tasks_staff_idx ON staff_tasks (staff_id, created_at DESC)');
+  await q('CREATE INDEX IF NOT EXISTS staff_tasks_team_idx ON staff_tasks (team_id, created_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_task_comments (
+    id text PRIMARY KEY,
+    task_id text NOT NULL REFERENCES staff_tasks(id) ON DELETE CASCADE,
+    author_type text NOT NULL CHECK (author_type IN ('staff', 'admin')),
+    author_staff_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL,
+    author_name text NOT NULL,
+    body text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_task_comments_task_idx ON staff_task_comments (task_id, created_at)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_task_attachments (
+    id text PRIMARY KEY,
+    task_id text NOT NULL REFERENCES staff_tasks(id) ON DELETE CASCADE,
+    uploaded_by_staff_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL,
+    uploaded_by_admin text NOT NULL DEFAULT '',
+    file_name text NOT NULL,
+    content_type text NOT NULL,
+    byte_size integer NOT NULL CHECK (byte_size > 0 AND byte_size <= 3145728),
+    file_bytes bytea NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_task_attachments_task_idx ON staff_task_attachments (task_id, created_at)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_time_entries (
+    id text PRIMARY KEY,
+    staff_id text NOT NULL REFERENCES staff_portal_accounts(id) ON DELETE RESTRICT,
+    task_id text NOT NULL REFERENCES staff_tasks(id) ON DELETE CASCADE,
+    started_at timestamptz NOT NULL DEFAULT now(),
+    ended_at timestamptz,
+    note text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (ended_at IS NULL OR ended_at >= started_at)
+  );`);
+  await q('CREATE UNIQUE INDEX IF NOT EXISTS staff_time_entries_one_running_idx ON staff_time_entries (staff_id) WHERE ended_at IS NULL');
+  await q('CREATE INDEX IF NOT EXISTS staff_time_entries_task_idx ON staff_time_entries (task_id, started_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_announcements (
+    id text PRIMARY KEY,
+    title text NOT NULL,
+    body text NOT NULL,
+    team_id text REFERENCES staff_teams(id) ON DELETE CASCADE,
+    published boolean NOT NULL DEFAULT false,
+    created_by text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_announcements_published_idx ON staff_announcements (published, created_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_leave_requests (
+    id text PRIMARY KEY,
+    staff_id text NOT NULL REFERENCES staff_portal_accounts(id) ON DELETE RESTRICT,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    reason text NOT NULL,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    reviewer text NOT NULL DEFAULT '',
+    review_note text NOT NULL DEFAULT '',
+    reviewed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (end_date >= start_date)
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_leave_requests_staff_idx ON staff_leave_requests (staff_id, created_at DESC)');
+  await q('CREATE INDEX IF NOT EXISTS staff_leave_requests_status_dates_idx ON staff_leave_requests (status, start_date, end_date)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_documents (
+    id text PRIMARY KEY,
+    title text NOT NULL,
+    category text NOT NULL DEFAULT 'General',
+    file_name text NOT NULL,
+    content_type text NOT NULL,
+    byte_size integer NOT NULL CHECK (byte_size > 0 AND byte_size <= 3145728),
+    file_bytes bytea NOT NULL,
+    uploaded_by text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_documents_created_idx ON staff_documents (created_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_calendar_events (
+    id text PRIMARY KEY,
+    title text NOT NULL,
+    details text NOT NULL DEFAULT '',
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    all_day boolean NOT NULL DEFAULT true,
+    team_id text REFERENCES staff_teams(id) ON DELETE CASCADE,
+    created_by text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (end_date >= start_date)
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_calendar_events_dates_idx ON staff_calendar_events (start_date, end_date)');
   await q(`CREATE TABLE IF NOT EXISTS staff_portal_login_attempts (
     key_hash text PRIMARY KEY,
     attempts int NOT NULL DEFAULT 0,
@@ -785,9 +900,11 @@ function mapStaffPortalAccount(row) {
     id: row.id,
     name: row.name,
     email: row.email,
+    phone: row.phone || '',
     status: row.status,
     createdAt: iso(row.created_at),
     taskCount: Number(row.task_count || 0),
+    teams: Array.isArray(row.team_names) ? row.team_names : [],
   };
 }
 
@@ -796,8 +913,11 @@ function mapStaffTask(row) {
   return {
     id: row.id,
     staffId: row.staff_id,
+    teamId: row.team_id || '',
     staffName: row.staff_name || '',
     staffEmail: row.staff_email || '',
+    teamName: row.team_name || '',
+    assigneeName: row.assignee_name || row.staff_name || row.team_name || '',
     title: row.title,
     description: row.description,
     dueDate: row.due_date ? String(row.due_date).slice(0, 10) : '',
@@ -805,14 +925,22 @@ function mapStaffTask(row) {
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
     completedAt: iso(row.completed_at),
+    timeSeconds: Number(row.time_seconds || 0),
+    timerStartedAt: iso(row.timer_started_at),
   };
 }
 
 async function listStaffPortalAccounts() {
   const { rows } = await needPool().query(
-    `SELECT account.*, COUNT(task.id)::int AS task_count
+    `SELECT account.*, COUNT(DISTINCT task.id)::int AS task_count,
+            COALESCE(ARRAY_AGG(DISTINCT team.name) FILTER (WHERE team.id IS NOT NULL), '{}') AS team_names
        FROM staff_portal_accounts account
-       LEFT JOIN staff_tasks task ON task.staff_id = account.id
+       LEFT JOIN staff_tasks task ON task.staff_id = account.id OR EXISTS (
+         SELECT 1 FROM staff_team_members assigned_team
+          WHERE assigned_team.team_id = task.team_id AND assigned_team.staff_id = account.id
+       )
+       LEFT JOIN staff_team_members membership ON membership.staff_id = account.id
+       LEFT JOIN staff_teams team ON team.id = membership.team_id
       GROUP BY account.id
       ORDER BY account.created_at DESC`
   );
@@ -932,38 +1060,96 @@ async function setStaffPortalAccountStatus(id, status) {
 
 async function listStaffTasks() {
   const { rows } = await needPool().query(
-    `SELECT task.*, account.name AS staff_name, account.email AS staff_email
+    `SELECT task.*, account.name AS staff_name, account.email AS staff_email,
+            team.name AS team_name, COALESCE(account.name, team.name) AS assignee_name,
+            duration.time_seconds
        FROM staff_tasks task
-       JOIN staff_portal_accounts account ON account.id = task.staff_id
+       LEFT JOIN staff_portal_accounts account ON account.id = task.staff_id
+       LEFT JOIN staff_teams team ON team.id = task.team_id
+       LEFT JOIN LATERAL (
+         SELECT FLOOR(COALESCE(SUM(
+           CASE WHEN ended_at IS NULL THEN EXTRACT(EPOCH FROM (now() - started_at))
+                ELSE EXTRACT(EPOCH FROM (ended_at - started_at)) END
+         ), 0))::int AS time_seconds
+           FROM staff_time_entries WHERE task_id = task.id
+       ) duration ON true
       ORDER BY task.created_at DESC`
   );
   return rows.map(mapStaffTask);
 }
 
-async function createStaffTask({ id, staffId, title, description, dueDate }) {
+async function createStaffTask({ id, staffId, teamId, title, description, dueDate }) {
   const { rows } = await needPool().query(
-    `INSERT INTO staff_tasks (id, staff_id, title, description, due_date)
-     SELECT $1, account.id, $3, $4, NULLIF($5, '')::date
+    `INSERT INTO staff_tasks (id, staff_id, team_id, title, description, due_date)
+     SELECT $1, account.id, NULL, $4, $5, NULLIF($6, '')::date
        FROM staff_portal_accounts account
-      WHERE account.id = $2 AND account.status = 'active'
+      WHERE account.id = $2 AND account.status = 'active' AND $3 = ''
+     UNION ALL
+     SELECT $1, NULL, team.id, $4, $5, NULLIF($6, '')::date
+       FROM staff_teams team
+      WHERE team.id = $3 AND $2 = ''
+        AND EXISTS (
+          SELECT 1 FROM staff_team_members membership
+          JOIN staff_portal_accounts member ON member.id = membership.staff_id
+          WHERE membership.team_id = team.id AND member.status = 'active'
+        )
      RETURNING *`,
-    [id, staffId, title, description, dueDate || '']
+    [id, staffId || '', teamId || '', title, description, dueDate || '']
   );
   if (!rows[0]) return null;
-  const { rows: staffRows } = await needPool().query(
-    `SELECT name AS staff_name, email AS staff_email
-       FROM staff_portal_accounts WHERE id = $1`,
-    [staffId]
+  const { rows: assigneeRows } = await needPool().query(
+    `SELECT account.name AS staff_name, account.email AS staff_email, team.name AS team_name,
+            COALESCE(account.name, team.name) AS assignee_name
+       FROM staff_tasks task
+       LEFT JOIN staff_portal_accounts account ON account.id = task.staff_id
+       LEFT JOIN staff_teams team ON team.id = task.team_id
+      WHERE task.id = $1`,
+    [id]
   );
-  return mapStaffTask({ ...rows[0], ...staffRows[0] });
+  return mapStaffTask({ ...rows[0], ...assigneeRows[0] });
+}
+
+async function getStaffTaskAssignees(taskId) {
+  const { rows } = await needPool().query(
+    `SELECT account.id, account.name, account.email
+       FROM staff_tasks task
+       JOIN staff_portal_accounts account ON account.status = 'active'
+      WHERE task.id = $1
+        AND (task.staff_id = account.id OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = account.id
+        ))
+      ORDER BY account.name`,
+    [taskId]
+  );
+  return rows.map((row) => ({ id: row.id, name: row.name, email: row.email }));
 }
 
 async function listAssignedStaffTasks(staffId) {
   const { rows } = await needPool().query(
-    `SELECT task.*, account.name AS staff_name, account.email AS staff_email
+    `SELECT task.*, assignee.name AS staff_name, assignee.email AS staff_email,
+            team.name AS team_name, COALESCE(assignee.name, team.name) AS assignee_name,
+            duration.time_seconds, running.started_at AS timer_started_at
        FROM staff_tasks task
-       JOIN staff_portal_accounts account ON account.id = task.staff_id
+       LEFT JOIN staff_portal_accounts assignee ON assignee.id = task.staff_id
+       LEFT JOIN staff_teams team ON team.id = task.team_id
+       LEFT JOIN LATERAL (
+         SELECT FLOOR(COALESCE(SUM(
+           CASE WHEN ended_at IS NULL THEN EXTRACT(EPOCH FROM (now() - started_at))
+                ELSE EXTRACT(EPOCH FROM (ended_at - started_at)) END
+         ), 0))::int AS time_seconds
+           FROM staff_time_entries WHERE task_id = task.id
+       ) duration ON true
+       LEFT JOIN LATERAL (
+         SELECT started_at FROM staff_time_entries
+          WHERE task_id = task.id AND staff_id = $1 AND ended_at IS NULL
+          LIMIT 1
+       ) running ON true
       WHERE task.staff_id = $1
+         OR EXISTS (
+           SELECT 1 FROM staff_team_members membership
+            WHERE membership.team_id = task.team_id AND membership.staff_id = $1
+         )
       ORDER BY CASE task.status
         WHEN 'pending' THEN 0
         WHEN 'in_progress' THEN 1
@@ -979,7 +1165,11 @@ async function updateAssignedStaffTaskStatus(staffId, taskId, status) {
     `UPDATE staff_tasks
         SET status = $3, updated_at = now(),
             completed_at = CASE WHEN $3 = 'completed' THEN COALESCE(completed_at, now()) ELSE NULL END
-      WHERE id = $1 AND staff_id = $2
+      WHERE id = $1
+        AND (staff_id = $2 OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = staff_tasks.team_id AND membership.staff_id = $2
+        ))
       RETURNING *`,
     [taskId, staffId, status]
   );
@@ -1039,6 +1229,527 @@ async function clearStaffPortalLoginAttempts(keys) {
     'DELETE FROM staff_portal_login_attempts WHERE key_hash = ANY($1::text[])',
     [keys.map(({ keyHash }) => keyHash)]
   );
+}
+
+function mapStaffTeam(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description || '',
+    members: Array.isArray(row.members) ? row.members : [],
+    memberCount: Number(row.member_count || 0),
+    createdAt: iso(row.created_at),
+  };
+}
+
+function mapStaffComment(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    taskId: row.task_id,
+    authorType: row.author_type,
+    authorName: row.author_name,
+    body: row.body,
+    createdAt: iso(row.created_at),
+  };
+}
+
+function mapStaffFile(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title || '',
+    category: row.category || '',
+    fileName: row.file_name,
+    contentType: row.content_type,
+    byteSize: Number(row.byte_size),
+    uploadedBy: row.uploaded_by_staff_name || row.uploaded_by || 'Staff',
+    createdAt: iso(row.created_at),
+  };
+}
+
+function mapStaffAnnouncement(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    teamId: row.team_id || '',
+    teamName: row.team_name || '',
+    published: Boolean(row.published),
+    createdBy: row.created_by,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+  };
+}
+
+function mapStaffLeaveRequest(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    staffId: row.staff_id,
+    staffName: row.staff_name || '',
+    staffEmail: row.staff_email || '',
+    startDate: String(row.start_date).slice(0, 10),
+    endDate: String(row.end_date).slice(0, 10),
+    reason: row.reason,
+    status: row.status,
+    reviewer: row.reviewer || '',
+    reviewNote: row.review_note || '',
+    reviewedAt: iso(row.reviewed_at),
+    createdAt: iso(row.created_at),
+  };
+}
+
+function mapStaffCalendarEvent(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    details: row.details || '',
+    startDate: String(row.start_date).slice(0, 10),
+    endDate: String(row.end_date || row.start_date).slice(0, 10),
+    allDay: row.all_day !== false,
+    teamName: row.team_name || '',
+    staffName: row.staff_name || '',
+  };
+}
+
+async function listStaffTeams() {
+  const { rows } = await needPool().query(
+    `SELECT team.*,
+            COUNT(membership.staff_id)::int AS member_count,
+            COALESCE(
+              JSON_AGG(JSON_BUILD_OBJECT(
+                'id', account.id, 'name', account.name, 'email', account.email, 'status', account.status
+              ) ORDER BY account.name) FILTER (WHERE account.id IS NOT NULL),
+              '[]'::json
+            ) AS members
+       FROM staff_teams team
+       LEFT JOIN staff_team_members membership ON membership.team_id = team.id
+       LEFT JOIN staff_portal_accounts account ON account.id = membership.staff_id
+      GROUP BY team.id
+      ORDER BY LOWER(team.name), team.created_at`
+  );
+  return rows.map(mapStaffTeam);
+}
+
+async function saveStaffTeam({ id, name, description, memberIds }) {
+  return withTransaction(async (client) => {
+    const { rows: validMembers } = await client.query(
+      `SELECT COUNT(*)::int AS count
+         FROM staff_portal_accounts
+        WHERE id = ANY($1::text[]) AND status = 'active'`,
+      [memberIds]
+    );
+    if (Number(validMembers[0].count) !== memberIds.length) return null;
+    const { rows } = await client.query(
+      `INSERT INTO staff_teams (id, name, description)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name, description = EXCLUDED.description, updated_at = now()
+       RETURNING *`,
+      [id, name, description]
+    );
+    await client.query('DELETE FROM staff_team_members WHERE team_id = $1', [id]);
+    if (memberIds.length) {
+      await client.query(
+        `INSERT INTO staff_team_members (team_id, staff_id)
+         SELECT $1, member_id FROM UNNEST($2::text[]) AS members(member_id)`,
+        [id, memberIds]
+      );
+    }
+    return mapStaffTeam(rows[0]);
+  });
+}
+
+async function deleteStaffTeam(id) {
+  const { rowCount } = await needPool().query('DELETE FROM staff_teams WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
+async function getStaffPortalProfile(id) {
+  const { rows } = await needPool().query(
+    `SELECT account.id, account.name, account.email, account.phone, account.status,
+            COALESCE(ARRAY_AGG(DISTINCT team.name) FILTER (WHERE team.id IS NOT NULL), '{}') AS teams
+       FROM staff_portal_accounts account
+       LEFT JOIN staff_team_members membership ON membership.staff_id = account.id
+       LEFT JOIN staff_teams team ON team.id = membership.team_id
+      WHERE account.id = $1
+      GROUP BY account.id`,
+    [id]
+  );
+  return rows[0] ? {
+    id: rows[0].id,
+    name: rows[0].name,
+    email: rows[0].email,
+    phone: rows[0].phone || '',
+    status: rows[0].status,
+    teams: rows[0].teams || [],
+  } : null;
+}
+
+async function updateStaffPortalProfile(id, { name, phone }) {
+  const { rows } = await needPool().query(
+    `UPDATE staff_portal_accounts
+        SET name = $2, phone = $3, updated_at = now()
+      WHERE id = $1 AND status = 'active'
+      RETURNING id, name, email, phone, status`,
+    [id, name, phone]
+  );
+  return rows[0] || null;
+}
+
+async function getStaffPortalPasswordHash(id) {
+  const { rows } = await needPool().query(
+    `SELECT password_hash FROM staff_portal_accounts
+      WHERE id = $1 AND status = 'active'`,
+    [id]
+  );
+  return rows[0]?.password_hash || null;
+}
+
+async function updateStaffPortalPassword(id, passwordHash) {
+  const { rowCount } = await needPool().query(
+    `UPDATE staff_portal_accounts
+        SET password_hash = $2, updated_at = now()
+      WHERE id = $1 AND status = 'active'`,
+    [id, passwordHash]
+  );
+  return rowCount > 0;
+}
+
+async function canStaffAccessTask(staffId, taskId) {
+  const { rows } = await needPool().query(
+    `SELECT 1 FROM staff_tasks task
+      WHERE task.id = $2
+        AND (task.staff_id = $1 OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = $1
+        ))
+      LIMIT 1`,
+    [staffId, taskId]
+  );
+  return Boolean(rows[0]);
+}
+
+async function listStaffTaskComments(taskId) {
+  const { rows } = await needPool().query(
+    `SELECT * FROM staff_task_comments WHERE task_id = $1 ORDER BY created_at ASC`,
+    [taskId]
+  );
+  return rows.map(mapStaffComment);
+}
+
+async function addStaffTaskComment({ id, taskId, staffId, authorName, body }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_task_comments (id, task_id, author_type, author_staff_id, author_name, body)
+     SELECT $1, task.id, 'staff', account.id, account.name, $4
+       FROM staff_tasks task
+       JOIN staff_portal_accounts account ON account.id = $3 AND account.status = 'active'
+      WHERE task.id = $2
+        AND (task.staff_id = account.id OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = account.id
+        ))
+     RETURNING *`,
+    [id, taskId, staffId, body]
+  );
+  return mapStaffComment(rows[0]);
+}
+
+async function addAdminStaffTaskComment({ id, taskId, authorName, body }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_task_comments (id, task_id, author_type, author_name, body)
+     SELECT $1, task.id, 'admin', $3, $4 FROM staff_tasks task
+      WHERE task.id = $2
+     RETURNING *`,
+    [id, taskId, authorName, body]
+  );
+  return mapStaffComment(rows[0]);
+}
+
+async function listStaffTaskAttachments(taskId) {
+  const { rows } = await needPool().query(
+    `SELECT attachment.id, attachment.task_id, attachment.file_name,
+            attachment.content_type, attachment.byte_size, attachment.created_at,
+            CASE WHEN uploaded_by_staff_id IS NULL THEN 'Administrator' ELSE account.name END AS uploaded_by_staff_name
+       FROM staff_task_attachments attachment
+       LEFT JOIN staff_portal_accounts account ON account.id = attachment.uploaded_by_staff_id
+      WHERE task_id = $1 ORDER BY created_at ASC`,
+    [taskId]
+  );
+  return rows.map(mapStaffFile);
+}
+
+async function addStaffTaskAttachment({ id, taskId, staffId, fileName, contentType, bytes }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_task_attachments
+       (id, task_id, uploaded_by_staff_id, file_name, content_type, byte_size, file_bytes)
+     SELECT $1, task.id, account.id, $4, $5, $6, $7
+       FROM staff_tasks task
+       JOIN staff_portal_accounts account ON account.id = $3 AND account.status = 'active'
+      WHERE task.id = $2
+        AND (task.staff_id = account.id OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = account.id
+        ))
+     RETURNING id, task_id, file_name, content_type, byte_size, created_at`,
+    [id, taskId, staffId, fileName, contentType, bytes.length, bytes]
+  );
+  return mapStaffFile(rows[0]);
+}
+
+async function addAdminStaffTaskAttachment({ id, taskId, adminName, fileName, contentType, bytes }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_task_attachments
+       (id, task_id, uploaded_by_admin, file_name, content_type, byte_size, file_bytes)
+     SELECT $1, task.id, $3, $4, $5, $6, $7 FROM staff_tasks task
+      WHERE task.id = $2
+     RETURNING id, task_id, file_name, content_type, byte_size, created_at`,
+    [id, taskId, adminName, fileName, contentType, bytes.length, bytes]
+  );
+  return mapStaffFile(rows[0]);
+}
+
+async function getStaffTaskAttachment(taskId, attachmentId, staffId = '') {
+  const { rows } = await needPool().query(
+    `SELECT attachment.id, attachment.file_name, attachment.content_type,
+            attachment.byte_size, attachment.file_bytes
+       FROM staff_task_attachments attachment
+       JOIN staff_tasks task ON task.id = attachment.task_id
+      WHERE attachment.task_id = $1 AND attachment.id = $2
+        AND ($3 = '' OR task.staff_id = $3 OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = $3
+        ))
+      LIMIT 1`,
+    [taskId, attachmentId, staffId]
+  );
+  return rows[0] || null;
+}
+
+async function startStaffTaskTimer({ id, staffId, taskId }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_time_entries (id, staff_id, task_id)
+     SELECT $1, account.id, task.id
+       FROM staff_portal_accounts account
+       JOIN staff_tasks task ON task.id = $3 AND task.status <> 'completed'
+      WHERE account.id = $2 AND account.status = 'active'
+        AND (task.staff_id = account.id OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = account.id
+        ))
+     RETURNING *`,
+    [id, staffId, taskId]
+  );
+  return rows[0] || null;
+}
+
+async function stopStaffTaskTimer({ staffId, taskId, note }) {
+  const { rows } = await needPool().query(
+    `UPDATE staff_time_entries SET ended_at = now(), note = $3
+      WHERE staff_id = $1 AND task_id = $2 AND ended_at IS NULL
+      RETURNING *`,
+    [staffId, taskId, note]
+  );
+  return rows[0] || null;
+}
+
+async function getStaffRunningTimer(staffId) {
+  const { rows } = await needPool().query(
+    `SELECT id, task_id, started_at FROM staff_time_entries
+      WHERE staff_id = $1 AND ended_at IS NULL LIMIT 1`,
+    [staffId]
+  );
+  return rows[0] ? {
+    id: rows[0].id,
+    taskId: rows[0].task_id,
+    startedAt: iso(rows[0].started_at),
+  } : null;
+}
+
+async function listStaffAnnouncements(staffId = '') {
+  const { rows } = await needPool().query(
+    `SELECT announcement.*, team.name AS team_name
+       FROM staff_announcements announcement
+       LEFT JOIN staff_teams team ON team.id = announcement.team_id
+      WHERE $1 = '' OR announcement.published = true
+        AND (announcement.team_id IS NULL OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = announcement.team_id AND membership.staff_id = $1
+        ))
+      ORDER BY announcement.published DESC, announcement.created_at DESC`,
+    [staffId]
+  );
+  return rows.map(mapStaffAnnouncement);
+}
+
+async function createStaffAnnouncement({ id, title, body, teamId, published, createdBy }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_announcements (id, title, body, team_id, published, created_by)
+     SELECT $1, $2, $3, NULLIF($4, ''), $5, $6
+      WHERE $4 = '' OR EXISTS (SELECT 1 FROM staff_teams WHERE id = $4)
+     RETURNING *`,
+    [id, title, body, teamId || '', published, createdBy]
+  );
+  return mapStaffAnnouncement(rows[0]);
+}
+
+async function setStaffAnnouncementPublished(id, published) {
+  const { rows } = await needPool().query(
+    `UPDATE staff_announcements
+        SET published = $2, updated_at = now()
+      WHERE id = $1 RETURNING *`,
+    [id, published]
+  );
+  return mapStaffAnnouncement(rows[0]);
+}
+
+async function deleteStaffAnnouncement(id) {
+  const { rowCount } = await needPool().query('DELETE FROM staff_announcements WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
+async function createStaffLeaveRequest({ id, staffId, startDate, endDate, reason }) {
+  return withTransaction(async (client) => {
+    const { rows: accountRows } = await client.query(
+      `SELECT id FROM staff_portal_accounts
+        WHERE id = $1 AND status = 'active' FOR UPDATE`,
+      [staffId]
+    );
+    if (!accountRows[0]) return null;
+    const { rows: overlaps } = await client.query(
+      `SELECT 1 FROM staff_leave_requests
+        WHERE staff_id = $1 AND status IN ('pending', 'approved')
+          AND daterange(start_date, end_date, '[]') && daterange($2::date, $3::date, '[]')
+        LIMIT 1`,
+      [staffId, startDate, endDate]
+    );
+    if (overlaps[0]) return null;
+    const { rows } = await client.query(
+      `INSERT INTO staff_leave_requests (id, staff_id, start_date, end_date, reason)
+       VALUES ($1, $2, $3::date, $4::date, $5)
+       RETURNING *`,
+      [id, staffId, startDate, endDate, reason]
+    );
+    return mapStaffLeaveRequest(rows[0]);
+  });
+}
+
+async function listStaffLeaveRequests(staffId = '') {
+  const { rows } = await needPool().query(
+    `SELECT leave_request.*, account.name AS staff_name, account.email AS staff_email
+       FROM staff_leave_requests leave_request
+       JOIN staff_portal_accounts account ON account.id = leave_request.staff_id
+      WHERE $1 = '' OR leave_request.staff_id = $1
+      ORDER BY CASE leave_request.status WHEN 'pending' THEN 0 ELSE 1 END,
+               leave_request.start_date DESC, leave_request.created_at DESC`,
+    [staffId]
+  );
+  return rows.map(mapStaffLeaveRequest);
+}
+
+async function reviewStaffLeaveRequest(id, status, reviewer, reviewNote) {
+  const { rows } = await needPool().query(
+    `UPDATE staff_leave_requests
+        SET status = $2, reviewer = $3, review_note = $4, reviewed_at = now()
+      WHERE id = $1 AND status = 'pending'
+      RETURNING *`,
+    [id, status, reviewer, reviewNote]
+  );
+  return mapStaffLeaveRequest(rows[0]);
+}
+
+async function listStaffDocuments() {
+  const { rows } = await needPool().query(
+    `SELECT id, title, category, file_name, content_type, byte_size, uploaded_by, created_at
+       FROM staff_documents ORDER BY created_at DESC`
+  );
+  return rows.map(mapStaffFile);
+}
+
+async function createStaffDocument({ id, title, category, fileName, contentType, bytes, uploadedBy }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_documents
+       (id, title, category, file_name, content_type, byte_size, file_bytes, uploaded_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING id, title, category, file_name, content_type, byte_size, uploaded_by, created_at`,
+    [id, title, category, fileName, contentType, bytes.length, bytes, uploadedBy]
+  );
+  return mapStaffFile(rows[0]);
+}
+
+async function getStaffDocumentFile(id) {
+  const { rows } = await needPool().query(
+    `SELECT id, title, file_name, content_type, byte_size, file_bytes
+       FROM staff_documents WHERE id = $1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
+async function deleteStaffDocument(id) {
+  const { rowCount } = await needPool().query('DELETE FROM staff_documents WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
+async function createStaffCalendarEvent({ id, title, details, startDate, endDate, allDay, teamId, createdBy }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_calendar_events
+       (id, title, details, start_date, end_date, all_day, team_id, created_by)
+     SELECT $1, $2, $3, $4::date, COALESCE(NULLIF($5, '')::date, $4::date), $6, NULLIF($7, ''), $8
+      WHERE $7 = '' OR EXISTS (SELECT 1 FROM staff_teams WHERE id = $7)
+     RETURNING *`,
+    [id, title, details, startDate, endDate || '', allDay, teamId || '', createdBy]
+  );
+  return rows[0] || null;
+}
+
+async function deleteStaffCalendarEvent(id) {
+  const { rowCount } = await needPool().query(
+    'DELETE FROM staff_calendar_events WHERE id = $1',
+    [id]
+  );
+  return rowCount > 0;
+}
+
+async function listStaffCalendarItems(staffId = '') {
+  const { rows } = await needPool().query(
+    `SELECT 'event' AS kind, event.id, event.title, event.details, event.start_date,
+            event.end_date, event.all_day, team.name AS team_name, '' AS staff_name
+       FROM staff_calendar_events event
+       LEFT JOIN staff_teams team ON team.id = event.team_id
+      WHERE $1 = '' OR event.team_id IS NULL OR EXISTS (
+        SELECT 1 FROM staff_team_members membership
+         WHERE membership.team_id = event.team_id AND membership.staff_id = $1
+      )
+     UNION ALL
+     SELECT 'task' AS kind, task.id, task.title, task.description AS details,
+            task.due_date AS start_date, task.due_date AS end_date, true AS all_day,
+            team.name AS team_name, COALESCE(assignee.name, team.name) AS staff_name
+       FROM staff_tasks task
+       LEFT JOIN staff_portal_accounts assignee ON assignee.id = task.staff_id
+       LEFT JOIN staff_teams team ON team.id = task.team_id
+      WHERE task.due_date IS NOT NULL AND task.status <> 'completed'
+        AND ($1 = '' OR task.staff_id = $1 OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = $1
+        ))
+     UNION ALL
+     SELECT 'leave' AS kind, leave_request.id,
+            account.name || ' — Leave' AS title, '' AS details,
+            leave_request.start_date, leave_request.end_date, true AS all_day,
+            '' AS team_name, account.name AS staff_name
+       FROM staff_leave_requests leave_request
+       JOIN staff_portal_accounts account ON account.id = leave_request.staff_id
+      WHERE leave_request.status = 'approved'
+     ORDER BY start_date, title`,
+    [staffId]
+  );
+  return rows.map(mapStaffCalendarEvent);
 }
 
 async function createCareerApplication(application) {
@@ -1400,5 +2111,16 @@ module.exports = {
   createStaffPortalInvitation, rotateStaffPortalInvitation, acceptStaffPortalInvitation,
   setStaffPortalAccountStatus, listStaffTasks, createStaffTask, listAssignedStaffTasks,
   updateAssignedStaffTaskStatus, reserveStaffPortalLoginAttempts, clearStaffPortalLoginAttempts,
+  listStaffTeams, saveStaffTeam, deleteStaffTeam, getStaffPortalProfile,
+  updateStaffPortalProfile, getStaffPortalPasswordHash, updateStaffPortalPassword,
+  canStaffAccessTask, getStaffTaskAssignees, listStaffTaskComments,
+  addStaffTaskComment, addAdminStaffTaskComment, listStaffTaskAttachments,
+  addStaffTaskAttachment, addAdminStaffTaskAttachment, getStaffTaskAttachment,
+  startStaffTaskTimer, stopStaffTaskTimer, getStaffRunningTimer,
+  listStaffAnnouncements, createStaffAnnouncement, setStaffAnnouncementPublished,
+  deleteStaffAnnouncement, createStaffLeaveRequest, listStaffLeaveRequests,
+  reviewStaffLeaveRequest, listStaffDocuments, createStaffDocument,
+  getStaffDocumentFile, deleteStaffDocument, createStaffCalendarEvent,
+  deleteStaffCalendarEvent, listStaffCalendarItems,
   getAdmin, updateAdminPassword,
 };

@@ -10,6 +10,11 @@
 .staff-card-heading {
   display: flex;
   align-items: center;
+}
+
+.staff-admin .staff-task-row {
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
@@ -179,6 +184,244 @@
   font-size: 10px;
 }
 
+.staff-admin-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #dce6ee;
+}
+
+.staff-admin-tabs button {
+  flex: 0 0 auto;
+  padding: 9px 12px;
+  border-radius: 8px 8px 0 0;
+  color: #63798d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.staff-admin-tabs button.is-active {
+  background: #e5f4fb;
+  color: #0878ae;
+  box-shadow: inset 0 -2px #0878ae;
+}
+
+.staff-admin-form {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.staff-admin-form label {
+  display: grid;
+  gap: 6px;
+  color: #34495e;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.staff-admin-form textarea {
+  resize: vertical;
+}
+
+.staff-member-picker {
+  display: grid;
+  gap: 9px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+
+.staff-member-picker legend {
+  padding: 0 5px;
+  color: #52677b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.staff-member-picker label,
+.staff-checkbox-label {
+  display: flex !important;
+  align-items: center;
+  gap: 9px !important;
+  font-weight: 500 !important;
+}
+
+.staff-member-picker input[type="checkbox"],
+.staff-checkbox-label input[type="checkbox"] {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+}
+
+.staff-member-picker label span {
+  display: grid;
+}
+
+.staff-member-picker small {
+  color: #718396;
+  font-size: 10px;
+}
+
+.staff-inline-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.staff-danger-button {
+  color: #b42318 !important;
+}
+
+.staff-admin .staff-tool-list {
+  display: grid;
+  gap: 11px;
+}
+
+.staff-admin .staff-tool-card {
+  padding: 14px;
+  border: 1px solid #e6edf3;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.staff-admin .staff-tool-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.staff-admin .staff-tool-card-heading h4,
+.staff-admin .staff-tool-card-heading h4 small {
+  color: #263d52;
+  font-size: 13px;
+}
+
+.staff-admin .staff-tool-card-heading h4 small {
+  display: block;
+  margin-top: 3px;
+  color: #718396;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.staff-admin .staff-tool-card p {
+  margin: 7px 0;
+  color: #52677b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.staff-admin .staff-pre-wrap {
+  white-space: pre-wrap;
+}
+
+.staff-admin .staff-task-tools {
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #edf1f5;
+}
+
+.staff-admin .staff-task-time,
+.staff-admin .staff-tool-muted {
+  color: #718396;
+  font-size: 11px;
+}
+
+.staff-admin .staff-task-discussion {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #edf1f5;
+}
+
+.staff-admin .staff-task-discussion summary {
+  color: #0878ae;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.staff-admin .staff-task-discussion label {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+  color: #52677b;
+  font-size: 11px;
+}
+
+.staff-admin .staff-task-discussion textarea,
+.staff-admin .staff-task-discussion input[type="file"] {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #d7e2eb;
+  border-radius: 7px;
+  background: #fff;
+  font: inherit;
+}
+
+.staff-admin .staff-task-tool-actions,
+.staff-admin .staff-tool-form {
+  display: grid;
+  gap: 9px;
+}
+
+.staff-admin .staff-tool-button {
+  display: inline-flex;
+  width: fit-content;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: #0878ae;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.staff-admin .staff-attachment-link {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  color: #0878ae;
+  font-size: 11px;
+}
+
+.staff-admin .staff-attachment-link small {
+  color: #7c8e9d;
+}
+
+.staff-admin .staff-calendar-item {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid #edf1f5;
+}
+
+.staff-admin .staff-calendar-date {
+  min-width: 120px;
+  color: #0878ae;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.staff-admin .staff-calendar-details h4 {
+  margin: 3px 0;
+  color: #263d52;
+  font-size: 12px;
+}
+
 @media (max-width: 850px) {
   .staff-admin-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -198,6 +441,10 @@
   .staff-task-row {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .staff-admin-tabs {
+    margin-right: -10px;
   }
 }
 :root {

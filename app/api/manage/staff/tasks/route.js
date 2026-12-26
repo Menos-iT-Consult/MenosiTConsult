@@ -15,15 +15,25 @@ export async function POST(request) {
     const validated = validateStaffTask(body);
     if (validated.error) return NextResponse.json({ error: validated.error }, { status: 400 });
     const task = await db.createStaffTask({ id: newId('staff-task'), ...validated.task });
-    if (!task) return NextResponse.json({ error: 'Choose an active staff member.' }, { status: 400 });
+    if (!task) return NextResponse.json({ error: 'Choose an active staff member or a team with active members.' }, { status: 400 });
 
-    const email = await mailer.sendStaffTaskAssignmentEmail({
-      to: task.staffEmail,
-      name: task.staffName,
+    const assignees = await db.getStaffTaskAssignees(task.id);
+    const deliveries = await Promise.all(assignees.map((staff) => mailer.sendStaffTaskAssignmentEmail({
+      to: staff.email,
+      name: staff.name,
       task,
       portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
-    });
-    return NextResponse.json({ task, emailSent: email.ok, emailError: email.error }, { status: 201 });
+    })));
+    const emailsSent = deliveries.filter((delivery) => delivery.ok).length;
+    const emailErrors = deliveries.filter((delivery) => !delivery.ok);
+    return NextResponse.json({
+      task,
+      emailsSent,
+      emailSent: assignees.length > 0 && emailsSent === assignees.length,
+      emailError: emailErrors.length
+        ? `${emailErrors.length} of ${assignees.length} assignment emails could not be sent.`
+        : '',
+    }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;
