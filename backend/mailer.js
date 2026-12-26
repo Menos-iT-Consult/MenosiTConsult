@@ -245,6 +245,74 @@ async function sendContactEmails(sub) {
   return result;
 }
 
+async function sendCareerApplicationConfirmation(application, transport = undefined) {
+  let transporter;
+  try {
+    transporter = transport === undefined ? getTransporter() : transport;
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    console.error('Career application confirmation email setup error:', error);
+    return { configured: false, ok: false, error: message };
+  }
+  if (!transporter) {
+    return { configured: false, ok: false, error: 'SMTP not configured' };
+  }
+
+  const name = String(application.name || '').trim();
+  const firstName = name.split(/\s+/)[0] || 'Applicant';
+  const postingTitle = String(application.postingTitle || 'the opportunity')
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .trim();
+  const subject = `Application received: ${postingTitle} — Menos iT Consult`;
+  const greeting = `Hello ${firstName},`;
+  const text = [
+    greeting,
+    '',
+    `Thank you for applying for ${postingTitle} at Menos iT Consult.`,
+    'We have received your application. Our team will review it and contact you if there is an update.',
+    '',
+    'This email confirms receipt only; it is not an offer of employment or internship.',
+    '',
+    SITE_URL,
+  ].join('\n');
+  const html = `
+  <div style="font-family:Inter,system-ui,Segoe UI,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;background:#f1f5f9;padding:24px 12px">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0">
+      <div style="background:linear-gradient(135deg,#0077b6,#005b8c);padding:26px 32px;text-align:center">
+        <p style="color:#ffffff;margin:0;font-size:19px;font-weight:700">Menos <span style="color:#b8e6fc">iT</span> Consult</p>
+      </div>
+      <div style="padding:32px">
+        <h2 style="margin:0 0 14px;font-size:21px">${esc(greeting)}</h2>
+        <p style="margin:0 0 16px;line-height:1.7;font-size:15px;color:#334155">
+          Thank you for applying for <strong>${esc(postingTitle)}</strong> at Menos iT Consult.
+          We have received your application. Our team will review it and contact you if there is an update.
+        </p>
+        <p style="margin:0;line-height:1.7;font-size:13px;color:#64748b">
+          This email confirms receipt only; it is not an offer of employment or internship.
+        </p>
+      </div>
+      <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;text-align:center">
+        <a href="${SITE_URL}" style="color:#64748b;font-size:12px">${esc(SITE_URL.replace('https://', ''))}</a>
+      </div>
+    </div>
+  </div>`;
+
+  try {
+    await transporter.sendMail({
+      from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+      to: application.email,
+      subject,
+      text,
+      html,
+    });
+    return { configured: true, ok: true, error: '' };
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    console.error('Career application confirmation email error:', error);
+    return { configured: true, ok: false, error: message };
+  }
+}
+
 // ── newsletter tip broadcast (Admin > Newsletter > "Send Email Tip") ───────
 function tipEmail({ subject, message }, ctx) {
   const paragraphs = esc(message)
@@ -541,6 +609,7 @@ async function sendAcademyNotificationEmail({
 
 module.exports = {
   sendContactEmails,
+  sendCareerApplicationConfirmation,
   sendWelcomeEmail,
   resolveContactContext,
   getMainFromAddress,

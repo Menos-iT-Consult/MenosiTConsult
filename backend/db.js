@@ -712,20 +712,29 @@ async function purgeExpiredCareerApplications() {
 
 async function createCareerApplication(application) {
   const { rows } = await needPool().query(
-    `INSERT INTO career_applications
-      (id, posting_id, name, email, phone, cover_letter, resume_filename, resume_content_type, resume_bytes)
-     SELECT $1, posting.id, $3,$4,$5,$6,$7,$8,$9
-       FROM career_postings posting
-      WHERE posting.id=$2 AND posting.status='published'
-        AND (posting.deadline IS NULL OR posting.deadline >= CURRENT_DATE)
-     RETURNING id`,
+    `WITH eligible_posting AS (
+       SELECT id, title FROM career_postings
+        WHERE id=$2 AND status='published'
+          AND (deadline IS NULL OR deadline >= CURRENT_DATE)
+     ),
+     inserted_application AS (
+       INSERT INTO career_applications
+         (id, posting_id, name, email, phone, cover_letter, resume_filename, resume_content_type, resume_bytes)
+       SELECT $1, posting.id, $3,$4,$5,$6,$7,$8,$9
+         FROM eligible_posting posting
+       RETURNING id, posting_id
+     )
+     SELECT inserted_application.id, eligible_posting.title AS posting_title
+       FROM inserted_application
+       JOIN eligible_posting ON eligible_posting.id = inserted_application.posting_id`,
     [
       application.id, application.postingId, application.name, application.email,
       application.phone, application.coverLetter, application.resumeFilename || null,
       application.resumeContentType || null, application.resumeBytes || null,
     ]
   );
-  return rows.length > 0;
+  if (!rows.length) return null;
+  return { id: rows[0].id, postingTitle: rows[0].posting_title };
 }
 
 async function listCareerApplications() {

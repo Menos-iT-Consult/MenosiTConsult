@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 const db = require('../../../../backend/db');
+const mailer = require('../../../../backend/mailer');
 const { noDbErrorResponse, requireDbResponse } = require('../../../../lib/api-helpers');
 const {
   MAX_RESUME_BYTES,
@@ -74,9 +75,25 @@ export async function POST(request) {
     if (!created) {
       return NextResponse.json({ error: 'This opportunity is no longer accepting applications.' }, { status: 409 });
     }
+
+    const confirmation = await mailer.sendCareerApplicationConfirmation({
+      name: validated.application.name,
+      email: validated.application.email,
+      postingTitle: created.postingTitle,
+    });
+    if (!confirmation.ok) {
+      console.warn(
+        '[careers] application saved but confirmation email was not sent:',
+        confirmation.error
+      );
+    }
+
     return NextResponse.json({
       success: true,
-      message: 'Your application has been submitted. Thank you for your interest.',
+      message: confirmation.ok
+        ? 'Your application has been submitted. A confirmation email has been sent.'
+        : 'Your application has been submitted, but we could not send a confirmation email. Please check your email address and contact us if needed.',
+      confirmationEmailSent: confirmation.ok,
     }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
