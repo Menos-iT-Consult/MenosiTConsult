@@ -9,6 +9,10 @@
     {
       "path": "/api/cron/careers-retention",
       "schedule": "15 8 * * *"
+    },
+    {
+      "path": "/api/cron/staff-notifications",
+      "schedule": "30 8 * * *"
     }
   ]
 }

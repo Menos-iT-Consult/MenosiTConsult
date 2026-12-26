@@ -29,6 +29,16 @@ export async function PATCH(request) {
     if (validated.error) return NextResponse.json({ error: validated.error }, { status: 400 });
     const profile = await db.updateStaffPortalProfile(session.staff.id, validated.profile);
     if (!profile) return NextResponse.json({ error: 'Staff profile is unavailable.' }, { status: 404 });
+    await db.recordStaffAuditLog({
+      actorType: 'staff',
+      actorId: session.staff.id,
+      actorName: session.staff.name,
+      action: 'profile.updated',
+      entityType: 'staff_account',
+      entityId: session.staff.id,
+      summary: `${session.staff.name} updated their profile.`,
+      metadata: { nameChanged: session.staff.name !== profile.name },
+    });
     return NextResponse.json(profile);
   } catch (error) {
     const noDb = noDbErrorResponse(error);

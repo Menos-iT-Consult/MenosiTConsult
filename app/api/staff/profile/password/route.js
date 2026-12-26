@@ -25,6 +25,15 @@ export async function POST(request) {
     if (!await db.updateStaffPortalPassword(session.staff.id, bcrypt.hashSync(newPassword, 12))) {
       return NextResponse.json({ error: 'Staff account is unavailable.' }, { status: 404 });
     }
+    await db.recordStaffAuditLog({
+      actorType: 'staff',
+      actorId: session.staff.id,
+      actorName: session.staff.name,
+      action: 'password.changed',
+      entityType: 'staff_account',
+      entityId: session.staff.id,
+      summary: `${session.staff.name} changed their portal password.`,
+    });
     return NextResponse.json({ success: true });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

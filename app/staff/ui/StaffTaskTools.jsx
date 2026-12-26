@@ -31,6 +31,7 @@ function TaskTools({ task, admin, onRefresh, timerBlocked = false }) {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const base = admin
     ? `/api/manage/staff/tasks/${encodeURIComponent(task.id)}`
     : `/api/staff/tasks/${encodeURIComponent(task.id)}`;
@@ -58,6 +59,7 @@ function TaskTools({ task, admin, onRefresh, timerBlocked = false }) {
     event.preventDefault();
     setBusy('comment');
     setError('');
+    setNotice('');
     try {
       const saved = await requestJson(`${base}/comments`, {
         method: 'POST',
@@ -66,6 +68,9 @@ function TaskTools({ task, admin, onRefresh, timerBlocked = false }) {
       }, admin);
       setComments((current) => [...current, saved]);
       setComment('');
+      if (saved.emailErrors) {
+        setNotice(`${saved.emailErrors} notification email${saved.emailErrors === 1 ? '' : 's'} failed and will be retried automatically.`);
+      }
     } catch (requestError) {
       setError(requestError.message || 'Could not post the comment.');
     } finally {
@@ -148,6 +153,7 @@ function TaskTools({ task, admin, onRefresh, timerBlocked = false }) {
       </div>
       {task.teamName && <p className="staff-team-task-note">Shared team task · any assigned team member can update its status.</p>}
       {error && <p className="staff-form-error" role="alert">{error}</p>}
+      {notice && <p className="staff-form-error" role="status">{notice}</p>}
       <details className="staff-task-discussion" onToggle={(event) => event.currentTarget.open && loadDiscussion()}>
         <summary>Comments & attachments</summary>
         {busy === 'load' && <p className="staff-tool-muted">Loading discussion…</p>}

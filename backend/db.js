@@ -382,8 +382,11 @@ async function initDb() {
     id text PRIMARY KEY,
     staff_id text REFERENCES staff_portal_accounts(id) ON DELETE RESTRICT,
     team_id text REFERENCES staff_teams(id) ON DELETE RESTRICT,
+    owner_staff_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL,
     title text NOT NULL,
     description text NOT NULL,
+    category text NOT NULL DEFAULT 'General',
+    priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high')),
     due_date date,
     status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -392,6 +395,9 @@ async function initDb() {
   );`);
   await q('ALTER TABLE staff_portal_accounts ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT \'\'');
   await q('ALTER TABLE staff_tasks ADD COLUMN IF NOT EXISTS team_id text REFERENCES staff_teams(id) ON DELETE RESTRICT');
+  await q('ALTER TABLE staff_tasks ADD COLUMN IF NOT EXISTS owner_staff_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL');
+  await q('ALTER TABLE staff_tasks ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT \'General\'');
+  await q('ALTER TABLE staff_tasks ADD COLUMN IF NOT EXISTS priority text NOT NULL DEFAULT \'normal\'');
   await q('ALTER TABLE staff_tasks ALTER COLUMN staff_id DROP NOT NULL');
   await q(`DO $$ BEGIN
     IF NOT EXISTS (
@@ -405,6 +411,17 @@ async function initDb() {
   END $$;`);
   await q('CREATE INDEX IF NOT EXISTS staff_tasks_staff_idx ON staff_tasks (staff_id, created_at DESC)');
   await q('CREATE INDEX IF NOT EXISTS staff_tasks_team_idx ON staff_tasks (team_id, created_at DESC)');
+  await q('CREATE INDEX IF NOT EXISTS staff_tasks_due_priority_idx ON staff_tasks (due_date, priority, status)');
+  await q(`DO $$ BEGIN
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+       WHERE conname = 'staff_tasks_priority_check'
+         AND conrelid = 'staff_tasks'::regclass
+    ) THEN
+      ALTER TABLE staff_tasks ADD CONSTRAINT staff_tasks_priority_check
+        CHECK (priority IN ('low', 'normal', 'high'));
+    END IF;
+  END $$;`);
   await q(`CREATE TABLE IF NOT EXISTS staff_task_comments (
     id text PRIMARY KEY,
     task_id text NOT NULL REFERENCES staff_tasks(id) ON DELETE CASCADE,
@@ -490,6 +507,38 @@ async function initDb() {
     CHECK (end_date >= start_date)
   );`);
   await q('CREATE INDEX IF NOT EXISTS staff_calendar_events_dates_idx ON staff_calendar_events (start_date, end_date)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_notifications (
+    id text PRIMARY KEY,
+    staff_id text NOT NULL REFERENCES staff_portal_accounts(id) ON DELETE CASCADE,
+    type text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL DEFAULT '',
+    href text NOT NULL DEFAULT '/staff/portal',
+    dedupe_key text NOT NULL UNIQUE,
+    read_at timestamptz,
+    email_sent_at timestamptz,
+    email_claimed_at timestamptz,
+    email_attempts int NOT NULL DEFAULT 0,
+    email_error text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('ALTER TABLE staff_notifications ADD COLUMN IF NOT EXISTS email_claimed_at timestamptz');
+  await q('CREATE INDEX IF NOT EXISTS staff_notifications_inbox_idx ON staff_notifications (staff_id, created_at DESC)');
+  await q('CREATE INDEX IF NOT EXISTS staff_notifications_email_claim_idx ON staff_notifications (email_claimed_at, created_at) WHERE email_sent_at IS NULL');
+  await q(`CREATE TABLE IF NOT EXISTS staff_audit_logs (
+    id text PRIMARY KEY,
+    actor_type text NOT NULL CHECK (actor_type IN ('admin', 'staff', 'system')),
+    actor_id text NOT NULL DEFAULT '',
+    actor_name text NOT NULL,
+    action text NOT NULL,
+    entity_type text NOT NULL,
+    entity_id text NOT NULL,
+    summary text NOT NULL,
+    metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_audit_logs_created_idx ON staff_audit_logs (created_at DESC)');
+  await q('CREATE INDEX IF NOT EXISTS staff_audit_logs_entity_idx ON staff_audit_logs (entity_type, entity_id, created_at DESC)');
   await q(`CREATE TABLE IF NOT EXISTS staff_portal_login_attempts (
     key_hash text PRIMARY KEY,
     attempts int NOT NULL DEFAULT 0,
@@ -914,12 +963,16 @@ function mapStaffTask(row) {
     id: row.id,
     staffId: row.staff_id,
     teamId: row.team_id || '',
+    ownerStaffId: row.owner_staff_id || '',
+    ownerName: row.owner_name || row.staff_name || '',
     staffName: row.staff_name || '',
     staffEmail: row.staff_email || '',
     teamName: row.team_name || '',
     assigneeName: row.assignee_name || row.staff_name || row.team_name || '',
     title: row.title,
     description: row.description,
+    category: row.category || 'General',
+    priority: row.priority || 'normal',
     dueDate: row.due_date ? String(row.due_date).slice(0, 10) : '',
     status: row.status,
     createdAt: iso(row.created_at),
@@ -1061,11 +1114,13 @@ async function setStaffPortalAccountStatus(id, status) {
 async function listStaffTasks() {
   const { rows } = await needPool().query(
     `SELECT task.*, account.name AS staff_name, account.email AS staff_email,
-            team.name AS team_name, COALESCE(account.name, team.name) AS assignee_name,
+            team.name AS team_name, owner.name AS owner_name,
+            COALESCE(account.name, team.name) AS assignee_name,
             duration.time_seconds
        FROM staff_tasks task
        LEFT JOIN staff_portal_accounts account ON account.id = task.staff_id
        LEFT JOIN staff_teams team ON team.id = task.team_id
+       LEFT JOIN staff_portal_accounts owner ON owner.id = task.owner_staff_id
        LEFT JOIN LATERAL (
          SELECT FLOOR(COALESCE(SUM(
            CASE WHEN ended_at IS NULL THEN EXTRACT(EPOCH FROM (now() - started_at))
@@ -1078,31 +1133,124 @@ async function listStaffTasks() {
   return rows.map(mapStaffTask);
 }
 
-async function createStaffTask({ id, staffId, teamId, title, description, dueDate }) {
+async function getStaffPortalOverview() {
   const { rows } = await needPool().query(
-    `INSERT INTO staff_tasks (id, staff_id, team_id, title, description, due_date)
-     SELECT $1, account.id, NULL, $4, $5, NULLIF($6, '')::date
+    `SELECT
+       (SELECT COUNT(*)::int FROM staff_portal_accounts WHERE status = 'active') AS active_staff,
+       (SELECT COUNT(*)::int FROM staff_tasks WHERE status <> 'completed') AS open_tasks,
+       (SELECT COUNT(*)::int FROM staff_tasks
+         WHERE status <> 'completed' AND due_date < CURRENT_DATE) AS overdue_tasks,
+       (SELECT COUNT(*)::int FROM staff_tasks
+         WHERE status <> 'completed' AND due_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 7) AS due_next_week,
+       (SELECT COUNT(*)::int FROM staff_leave_requests WHERE status = 'pending') AS pending_leave,
+       (SELECT COUNT(*)::int FROM staff_teams) AS team_count,
+       (SELECT COALESCE(SUM(
+         CASE WHEN ended_at IS NULL THEN EXTRACT(EPOCH FROM (now() - started_at))
+              ELSE EXTRACT(EPOCH FROM (ended_at - started_at)) END
+       ), 0)::bigint FROM staff_time_entries) AS tracked_seconds`
+  );
+  const row = rows[0];
+  return {
+    activeStaff: Number(row.active_staff),
+    openTasks: Number(row.open_tasks),
+    overdueTasks: Number(row.overdue_tasks),
+    dueNextWeek: Number(row.due_next_week),
+    pendingLeave: Number(row.pending_leave),
+    teamCount: Number(row.team_count),
+    trackedSeconds: Number(row.tracked_seconds),
+  };
+}
+
+async function listStaffWorkload() {
+  const { rows } = await needPool().query(
+    `WITH assigned_tasks AS (
+       SELECT task.staff_id, task.id, task.status, task.due_date
+         FROM staff_tasks task
+        WHERE task.staff_id IS NOT NULL
+       UNION ALL
+       SELECT membership.staff_id, task.id, task.status, task.due_date
+         FROM staff_tasks task
+         JOIN staff_team_members membership ON membership.team_id = task.team_id
+     ), task_times AS (
+       SELECT task_id, FLOOR(SUM(
+         CASE WHEN ended_at IS NULL THEN EXTRACT(EPOCH FROM (now() - started_at))
+              ELSE EXTRACT(EPOCH FROM (ended_at - started_at)) END
+       ))::bigint AS tracked_seconds
+         FROM staff_time_entries
+        GROUP BY task_id
+     )
+     SELECT account.id, account.name,
+            COUNT(assigned.id) FILTER (WHERE assigned.status <> 'completed')::int AS open_tasks,
+            COUNT(assigned.id) FILTER (
+              WHERE assigned.status <> 'completed' AND assigned.due_date < CURRENT_DATE
+            )::int AS overdue_tasks,
+            COUNT(assigned.id) FILTER (
+              WHERE assigned.status <> 'completed'
+                AND assigned.due_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 7
+            )::int AS due_next_week,
+            COALESCE(SUM(task_times.tracked_seconds) FILTER (WHERE assigned.id IS NOT NULL), 0)::bigint AS tracked_seconds
+       FROM staff_portal_accounts account
+       LEFT JOIN assigned_tasks assigned ON assigned.staff_id = account.id
+       LEFT JOIN task_times ON task_times.task_id = assigned.id
+      WHERE account.status = 'active'
+      GROUP BY account.id
+      ORDER BY open_tasks DESC, overdue_tasks DESC, LOWER(account.name)`
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    openTasks: Number(row.open_tasks),
+    overdueTasks: Number(row.overdue_tasks),
+    dueNextWeek: Number(row.due_next_week),
+    trackedSeconds: Number(row.tracked_seconds),
+  }));
+}
+
+async function createStaffTask({
+  id,
+  staffId,
+  teamId,
+  ownerStaffId,
+  title,
+  description,
+  category,
+  priority,
+  dueDate,
+}) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_tasks
+       (id, staff_id, team_id, owner_staff_id, title, description, category, priority, due_date)
+     SELECT $1, account.id, NULL, account.id, $4, $5, $8, $7, NULLIF($6, '')::date
        FROM staff_portal_accounts account
       WHERE account.id = $2 AND account.status = 'active' AND $3 = ''
      UNION ALL
-     SELECT $1, NULL, team.id, $4, $5, NULLIF($6, '')::date
+     SELECT $1, NULL, team.id, owner.id, $4, $5, $8, $7, NULLIF($6, '')::date
        FROM staff_teams team
+       JOIN staff_portal_accounts owner ON owner.id = $9 AND owner.status = 'active'
+       JOIN staff_team_members membership ON membership.team_id = team.id AND membership.staff_id = owner.id
       WHERE team.id = $3 AND $2 = ''
-        AND EXISTS (
-          SELECT 1 FROM staff_team_members membership
-          JOIN staff_portal_accounts member ON member.id = membership.staff_id
-          WHERE membership.team_id = team.id AND member.status = 'active'
-        )
      RETURNING *`,
-    [id, staffId || '', teamId || '', title, description, dueDate || '']
+    [
+      id,
+      staffId || '',
+      teamId || '',
+      title,
+      description,
+      dueDate || '',
+      priority || 'normal',
+      category || 'General',
+      ownerStaffId || '',
+    ]
   );
   if (!rows[0]) return null;
   const { rows: assigneeRows } = await needPool().query(
-    `SELECT account.name AS staff_name, account.email AS staff_email, team.name AS team_name,
+    `SELECT account.name AS staff_name, account.email AS staff_email,
+            team.name AS team_name, owner.name AS owner_name,
             COALESCE(account.name, team.name) AS assignee_name
        FROM staff_tasks task
        LEFT JOIN staff_portal_accounts account ON account.id = task.staff_id
        LEFT JOIN staff_teams team ON team.id = task.team_id
+       LEFT JOIN staff_portal_accounts owner ON owner.id = task.owner_staff_id
       WHERE task.id = $1`,
     [id]
   );
@@ -1125,14 +1273,282 @@ async function getStaffTaskAssignees(taskId) {
   return rows.map((row) => ({ id: row.id, name: row.name, email: row.email }));
 }
 
+async function getStaffNotificationRecipients(teamId = '') {
+  const { rows } = await needPool().query(
+    `SELECT account.id, account.name, account.email
+       FROM staff_portal_accounts account
+      WHERE account.status = 'active'
+        AND ($1 = '' OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = $1 AND membership.staff_id = account.id
+        ))
+      ORDER BY account.name`,
+    [teamId]
+  );
+  return rows.map((row) => ({ id: row.id, name: row.name, email: row.email }));
+}
+
+async function listStaffTaskReminderCandidates() {
+  const { rows } = await needPool().query(
+    `SELECT task.id AS task_id, task.title, task.due_date, task.priority,
+            account.id AS staff_id, account.name, account.email
+       FROM staff_tasks task
+       JOIN staff_portal_accounts account ON account.status = 'active'
+      WHERE task.status <> 'completed'
+        AND task.due_date <= CURRENT_DATE + 1
+        AND (task.staff_id = account.id OR EXISTS (
+          SELECT 1 FROM staff_team_members membership
+           WHERE membership.team_id = task.team_id AND membership.staff_id = account.id
+        ))
+      ORDER BY task.due_date, task.title, account.name`
+  );
+  return rows.map((row) => ({
+    taskId: row.task_id,
+    title: row.title,
+    dueDate: String(row.due_date).slice(0, 10),
+    priority: row.priority,
+    staffId: row.staff_id,
+    name: row.name,
+    email: row.email,
+  }));
+}
+
+async function listStaffWeeklyTaskSummaries() {
+  const { rows } = await needPool().query(
+    `WITH assigned_tasks AS (
+       SELECT task.staff_id, task.id, task.status, task.due_date
+         FROM staff_tasks task WHERE task.staff_id IS NOT NULL
+       UNION ALL
+       SELECT membership.staff_id, task.id, task.status, task.due_date
+         FROM staff_tasks task
+         JOIN staff_team_members membership ON membership.team_id = task.team_id
+     )
+     SELECT account.id, account.name, account.email,
+            COUNT(assigned.id) FILTER (WHERE assigned.status <> 'completed')::int AS open_tasks,
+            COUNT(assigned.id) FILTER (
+              WHERE assigned.status <> 'completed' AND assigned.due_date < CURRENT_DATE
+            )::int AS overdue_tasks,
+            COUNT(assigned.id) FILTER (
+              WHERE assigned.status <> 'completed'
+                AND assigned.due_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 7
+            )::int AS due_next_week
+       FROM staff_portal_accounts account
+       LEFT JOIN assigned_tasks assigned ON assigned.staff_id = account.id
+      WHERE account.status = 'active'
+      GROUP BY account.id
+      ORDER BY account.name`
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    openTasks: Number(row.open_tasks),
+    overdueTasks: Number(row.overdue_tasks),
+    dueNextWeek: Number(row.due_next_week),
+  }));
+}
+
+async function createStaffNotifications(notifications) {
+  if (!Array.isArray(notifications) || !notifications.length) return [];
+  const rowsToInsert = notifications.map((notification) => ({
+    id: notification.id || newId('staff-notification'),
+    staffId: notification.staffId,
+    type: notification.type,
+    title: notification.title,
+    body: notification.body || '',
+    href: notification.href || '/staff/portal',
+    dedupeKey: notification.dedupeKey || newId('staff-notification-key'),
+  }));
+  const { rows } = await needPool().query(
+    `WITH input AS (
+       SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[],
+                            $5::text[], $6::text[], $7::text[])
+         AS item(id, staff_id, type, title, body, href, dedupe_key)
+     ), inserted AS (
+       INSERT INTO staff_notifications (id, staff_id, type, title, body, href, dedupe_key)
+       SELECT item.id, account.id, item.type, item.title, item.body, item.href, item.dedupe_key
+         FROM input item
+         JOIN staff_portal_accounts account ON account.id = item.staff_id AND account.status = 'active'
+       ON CONFLICT (dedupe_key) DO NOTHING
+       RETURNING *
+     )
+     SELECT inserted.*, account.name, account.email
+       FROM inserted
+       JOIN staff_portal_accounts account ON account.id = inserted.staff_id
+      ORDER BY inserted.created_at`,
+    [
+      rowsToInsert.map((item) => item.id),
+      rowsToInsert.map((item) => item.staffId),
+      rowsToInsert.map((item) => item.type),
+      rowsToInsert.map((item) => item.title),
+      rowsToInsert.map((item) => item.body),
+      rowsToInsert.map((item) => item.href),
+      rowsToInsert.map((item) => item.dedupeKey),
+    ]
+  );
+  return rows.map(mapStaffNotification);
+}
+
+async function listStaffNotifications(staffId, limit = 100) {
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
+  const { rows } = await needPool().query(
+    `SELECT notification.*, account.name, account.email
+       FROM staff_notifications notification
+       JOIN staff_portal_accounts account ON account.id = notification.staff_id
+      WHERE notification.staff_id = $1
+      ORDER BY notification.created_at DESC
+      LIMIT $2`,
+    [staffId, safeLimit]
+  );
+  const { rows: unread } = await needPool().query(
+    'SELECT COUNT(*)::int AS count FROM staff_notifications WHERE staff_id = $1 AND read_at IS NULL',
+    [staffId]
+  );
+  return { notifications: rows.map(mapStaffNotification), unreadCount: Number(unread[0].count) };
+}
+
+async function markStaffNotificationRead(staffId, notificationId = '') {
+  const { rowCount } = await needPool().query(
+    `UPDATE staff_notifications SET read_at = COALESCE(read_at, now())
+      WHERE staff_id = $1 AND ($2 = '' OR id = $2) AND read_at IS NULL`,
+    [staffId, notificationId]
+  );
+  return rowCount;
+}
+
+async function claimPendingStaffNotificationEmails(limit = 100) {
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `WITH pending AS (
+         SELECT notification.id
+           FROM staff_notifications notification
+           JOIN staff_portal_accounts account ON account.id = notification.staff_id
+          WHERE notification.email_sent_at IS NULL
+            AND notification.email_attempts < 5
+             AND (notification.email_claimed_at IS NULL
+               OR notification.email_claimed_at < now() - interval '15 minutes')
+            AND account.status = 'active'
+          ORDER BY notification.created_at
+          LIMIT $1
+          FOR UPDATE OF notification SKIP LOCKED
+       ), claimed AS (
+         UPDATE staff_notifications notification
+            SET email_attempts = notification.email_attempts + 1,
+                email_claimed_at = now(),
+                email_error = ''
+           FROM pending
+          WHERE notification.id = pending.id
+          RETURNING notification.*
+       )
+       SELECT claimed.*, account.name, account.email
+         FROM claimed
+         JOIN staff_portal_accounts account ON account.id = claimed.staff_id
+        ORDER BY claimed.created_at`,
+      [safeLimit]
+    );
+    return rows.map(mapStaffNotification);
+  });
+}
+
+async function claimStaffNotificationEmailsByIds(ids) {
+  if (!Array.isArray(ids) || !ids.length) return [];
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `WITH claimed AS (
+         UPDATE staff_notifications notification
+            SET email_attempts = notification.email_attempts + 1,
+                email_claimed_at = now(),
+                email_error = ''
+           FROM staff_portal_accounts account
+          WHERE notification.id = ANY($1::text[])
+            AND notification.staff_id = account.id
+            AND notification.email_sent_at IS NULL
+            AND notification.email_attempts < 5
+            AND (notification.email_claimed_at IS NULL
+              OR notification.email_claimed_at < now() - interval '15 minutes')
+            AND account.status = 'active'
+          RETURNING notification.*
+       )
+       SELECT claimed.*, account.name, account.email
+         FROM claimed
+         JOIN staff_portal_accounts account ON account.id = claimed.staff_id
+        ORDER BY claimed.created_at`,
+      [ids]
+    );
+    return rows.map(mapStaffNotification);
+  });
+}
+
+async function setStaffNotificationEmailResult(id, sent, error = '') {
+  const { rowCount } = await needPool().query(
+    `UPDATE staff_notifications
+        SET email_sent_at = CASE WHEN $2 THEN now() ELSE email_sent_at END,
+            email_claimed_at = NULL,
+            email_error = CASE WHEN $2 THEN '' ELSE LEFT($3, 1000) END
+      WHERE id = $1`,
+    [id, sent, error]
+  );
+  return rowCount > 0;
+}
+
+async function recordStaffAuditLog({
+  id,
+  actorType,
+  actorId = '',
+  actorName,
+  action,
+  entityType,
+  entityId,
+  summary,
+  metadata = {},
+}) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_audit_logs
+       (id, actor_type, actor_id, actor_name, action, entity_type, entity_id, summary, metadata)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+     RETURNING *`,
+    [
+      id || newId('staff-audit'),
+      actorType,
+      actorId,
+      actorName,
+      action,
+      entityType,
+      entityId,
+      summary,
+      JSON.stringify(metadata),
+    ]
+  );
+  return mapStaffAuditLog(rows[0]);
+}
+
+async function listStaffAuditLogs(limit = 100, search = '') {
+  const safeLimit = Math.max(1, Math.min(500, Number(limit) || 100));
+  const query = String(search || '').trim();
+  const { rows } = await needPool().query(
+    `SELECT * FROM staff_audit_logs
+      WHERE $1 = '' OR summary ILIKE '%' || $1 || '%'
+        OR actor_name ILIKE '%' || $1 || '%'
+        OR action ILIKE '%' || $1 || '%'
+        OR entity_type ILIKE '%' || $1 || '%'
+      ORDER BY created_at DESC
+      LIMIT $2`,
+    [query, safeLimit]
+  );
+  return rows.map(mapStaffAuditLog);
+}
+
 async function listAssignedStaffTasks(staffId) {
   const { rows } = await needPool().query(
     `SELECT task.*, assignee.name AS staff_name, assignee.email AS staff_email,
-            team.name AS team_name, COALESCE(assignee.name, team.name) AS assignee_name,
+            team.name AS team_name, owner.name AS owner_name,
+            COALESCE(assignee.name, team.name) AS assignee_name,
             duration.time_seconds, running.started_at AS timer_started_at
        FROM staff_tasks task
        LEFT JOIN staff_portal_accounts assignee ON assignee.id = task.staff_id
        LEFT JOIN staff_teams team ON team.id = task.team_id
+       LEFT JOIN staff_portal_accounts owner ON owner.id = task.owner_staff_id
        LEFT JOIN LATERAL (
          SELECT FLOOR(COALESCE(SUM(
            CASE WHEN ended_at IS NULL THEN EXTRACT(EPOCH FROM (now() - started_at))
@@ -1284,6 +1700,40 @@ function mapStaffAnnouncement(row) {
   };
 }
 
+function mapStaffNotification(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    staffId: row.staff_id,
+    type: row.type,
+    title: row.title,
+    body: row.body,
+    href: row.href,
+    readAt: iso(row.read_at),
+    createdAt: iso(row.created_at),
+    name: row.name || '',
+    email: row.email || '',
+    dedupeKey: row.dedupe_key || '',
+    emailAttempts: Number(row.email_attempts || 0),
+  };
+}
+
+function mapStaffAuditLog(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    actorType: row.actor_type,
+    actorId: row.actor_id,
+    actorName: row.actor_name,
+    action: row.action,
+    entityType: row.entity_type,
+    entityId: row.entity_id,
+    summary: row.summary,
+    metadata: row.metadata || {},
+    createdAt: iso(row.created_at),
+  };
+}
+
 function mapStaffLeaveRequest(row) {
   if (!row) return null;
   return {
@@ -1338,6 +1788,13 @@ async function listStaffTeams() {
 
 async function saveStaffTeam({ id, name, description, memberIds }) {
   return withTransaction(async (client) => {
+    const { rows: previousMembers } = await client.query(
+      `SELECT account.id, account.name, account.email, account.status
+         FROM staff_team_members membership
+         JOIN staff_portal_accounts account ON account.id = membership.staff_id
+        WHERE membership.team_id = $1`,
+      [id]
+    );
     const { rows: validMembers } = await client.query(
       `SELECT COUNT(*)::int AS count
          FROM staff_portal_accounts
@@ -1361,7 +1818,20 @@ async function saveStaffTeam({ id, name, description, memberIds }) {
         [id, memberIds]
       );
     }
-    return mapStaffTeam(rows[0]);
+    const { rows: currentMembers } = await client.query(
+      `SELECT id, name, email, status FROM staff_portal_accounts
+        WHERE id = ANY($1::text[])`,
+      [memberIds]
+    );
+    const currentMemberIds = new Set(currentMembers.map((member) => member.id));
+    const previousMemberIds = new Set(previousMembers.map((member) => member.id));
+    return {
+      ...mapStaffTeam(rows[0]),
+      membershipChanges: {
+        added: currentMembers.filter((member) => !previousMemberIds.has(member.id)),
+        removed: previousMembers.filter((member) => !currentMemberIds.has(member.id)),
+      },
+    };
   });
 }
 
@@ -2109,8 +2579,13 @@ module.exports = {
   getSettings, getSetting, setSetting, upsertSettings,
   listStaffPortalAccounts, getStaffPortalAccount, getStaffPortalAuthByEmail,
   createStaffPortalInvitation, rotateStaffPortalInvitation, acceptStaffPortalInvitation,
-  setStaffPortalAccountStatus, listStaffTasks, createStaffTask, listAssignedStaffTasks,
-  updateAssignedStaffTaskStatus, reserveStaffPortalLoginAttempts, clearStaffPortalLoginAttempts,
+  setStaffPortalAccountStatus, listStaffTasks, getStaffPortalOverview, listStaffWorkload, createStaffTask,
+  getStaffNotificationRecipients, listStaffTaskReminderCandidates,
+  listStaffWeeklyTaskSummaries, createStaffNotifications, listStaffNotifications,
+  markStaffNotificationRead, claimPendingStaffNotificationEmails, claimStaffNotificationEmailsByIds,
+  setStaffNotificationEmailResult, recordStaffAuditLog, listStaffAuditLogs,
+  listAssignedStaffTasks, updateAssignedStaffTaskStatus,
+  reserveStaffPortalLoginAttempts, clearStaffPortalLoginAttempts,
   listStaffTeams, saveStaffTeam, deleteStaffTeam, getStaffPortalProfile,
   updateStaffPortalProfile, getStaffPortalPasswordHash, updateStaffPortalPassword,
   canStaffAccessTask, getStaffTaskAssignees, listStaffTaskComments,

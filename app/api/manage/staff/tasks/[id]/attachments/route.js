@@ -39,6 +39,15 @@ export async function POST(request, { params }) {
       bytes: Buffer.from(await file.arrayBuffer()),
     });
     if (!attachment) return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: 'task.attachment_added',
+      entityType: 'task',
+      entityId: taskId,
+      summary: 'Administrator uploaded an attachment to a staff task.',
+      metadata: { attachmentId: attachment.id },
+    });
     return NextResponse.json(attachment, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

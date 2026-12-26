@@ -11,12 +11,14 @@ const { newId } = require('../../../../lib/manage-helpers');
 export async function GET(request) {
   if (!(await requireAuth(request))) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
   try {
-    const [accounts, tasks, teams] = await Promise.all([
+    const [accounts, tasks, teams, overview, workload] = await Promise.all([
       db.listStaffPortalAccounts(),
       db.listStaffTasks(),
       db.listStaffTeams(),
+      db.getStaffPortalOverview(),
+      db.listStaffWorkload(),
     ]);
-    return NextResponse.json({ accounts, tasks, teams });
+    return NextResponse.json({ accounts, tasks, teams, overview, workload });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;
@@ -53,6 +55,15 @@ export async function POST(request) {
       to: account.email,
       name: account.name,
       setupUrl,
+    });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: 'staff.invited',
+      entityType: 'staff_account',
+      entityId: account.id,
+      summary: `Invited ${account.name} to the staff portal.`,
+      metadata: { emailSent: email.ok },
     });
     return NextResponse.json({ account, emailSent: email.ok, emailError: email.error }, { status: 201 });
   } catch (error) {

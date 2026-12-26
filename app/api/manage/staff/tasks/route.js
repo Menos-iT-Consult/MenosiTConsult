@@ -6,6 +6,7 @@ const { requireAuth } = require('../../../../../lib/require-auth');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 const { validateStaffTask } = require('../../../../../lib/staff-portal');
 const { getStaffSiteUrl } = require('../../../../../lib/staff-site-url');
+const { createAndSendStaffNotifications } = require('../../../../../lib/staff-notification-delivery');
 const { newId } = require('../../../../../lib/manage-helpers');
 
 export async function POST(request) {
@@ -18,21 +19,37 @@ export async function POST(request) {
     if (!task) return NextResponse.json({ error: 'Choose an active staff member or a team with active members.' }, { status: 400 });
 
     const assignees = await db.getStaffTaskAssignees(task.id);
-    const deliveries = await Promise.all(assignees.map((staff) => mailer.sendStaffTaskAssignmentEmail({
-      to: staff.email,
-      name: staff.name,
-      task,
-      portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
-    })));
-    const emailsSent = deliveries.filter((delivery) => delivery.ok).length;
-    const emailErrors = deliveries.filter((delivery) => !delivery.ok);
+    const portalUrl = new URL('/staff/portal', getStaffSiteUrl(request)).toString();
+    const delivery = await createAndSendStaffNotifications({
+      db,
+      mailer,
+      portalUrl,
+      notifications: assignees.map((staff) => ({
+        staffId: staff.id,
+        type: 'task_assigned',
+        title: `New task: ${task.title}`,
+        body: `${task.priority.toUpperCase()} priority · ${task.category}\nDue: ${task.dueDate || 'No due date'}\nLead: ${task.ownerName || staff.name}\n\n${task.description}`,
+        href: '/staff/portal',
+        dedupeKey: `task-assigned:${task.id}:${staff.id}`,
+      })),
+    });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: 'task.assigned',
+      entityType: 'task',
+      entityId: task.id,
+      summary: `Assigned “${task.title}” to ${task.assigneeName}.`,
+      metadata: { priority: task.priority, category: task.category, ownerStaffId: task.ownerStaffId },
+    });
     return NextResponse.json({
       task,
-      emailsSent,
-      emailSent: assignees.length > 0 && emailsSent === assignees.length,
-      emailError: emailErrors.length
-        ? `${emailErrors.length} of ${assignees.length} assignment emails could not be sent.`
+      emailsSent: delivery.emailsSent,
+      emailSent: assignees.length > 0 && delivery.emailsSent === assignees.length,
+      emailError: delivery.emailErrors
+        ? `${delivery.emailErrors} of ${assignees.length} assignment emails could not be sent.`
         : '',
+      notificationsCreated: delivery.notificationsCreated,
     }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

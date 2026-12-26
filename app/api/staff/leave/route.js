@@ -32,6 +32,15 @@ export async function POST(request) {
       ...validated.leave,
     });
     if (!leave) return NextResponse.json({ error: 'This date range overlaps another pending or approved leave request.' }, { status: 409 });
+    await db.recordStaffAuditLog({
+      actorType: 'staff',
+      actorId: session.staff.id,
+      actorName: session.staff.name,
+      action: 'leave.requested',
+      entityType: 'leave_request',
+      entityId: leave.id,
+      summary: `${session.staff.name} requested leave from ${leave.startDate} to ${leave.endDate}.`,
+    });
     return NextResponse.json(leave, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

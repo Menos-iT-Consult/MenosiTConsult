@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 
 const db = require('../../../../../backend/db');
+const mailer = require('../../../../../backend/mailer');
 const { requireAuth } = require('../../../../../lib/require-auth');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 const { validateStaffDocument, validateStaffFile } = require('../../../../../lib/staff-portal-tools');
+const { createAndSendStaffNotifications } = require('../../../../../lib/staff-notification-delivery');
+const { getStaffSiteUrl } = require('../../../../../lib/staff-site-url');
 const { newId } = require('../../../../../lib/manage-helpers');
 
 export async function GET(request) {
@@ -42,7 +45,30 @@ export async function POST(request) {
       bytes,
       uploadedBy: 'Administrator',
     });
-    return NextResponse.json(document, { status: 201 });
+    const recipients = await db.getStaffNotificationRecipients();
+    const delivery = await createAndSendStaffNotifications({
+      db,
+      mailer,
+      portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
+      notifications: recipients.map((staff) => ({
+        staffId: staff.id,
+        type: 'document_shared',
+        title: `New shared document: ${document.title}`,
+        body: `${document.category} · ${document.fileName}`,
+        href: '/staff/portal',
+        dedupeKey: `shared-document:${document.id}:${staff.id}`,
+      })),
+    });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: 'document.shared',
+      entityType: 'document',
+      entityId: document.id,
+      summary: `Shared document “${document.title}”.`,
+      metadata: { category: document.category, byteSize: document.byteSize },
+    });
+    return NextResponse.json({ ...document, emailErrors: delivery.emailErrors }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

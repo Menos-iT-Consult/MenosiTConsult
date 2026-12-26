@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 
 const db = require('../../../../../backend/db');
+const mailer = require('../../../../../backend/mailer');
 const { requireAuth } = require('../../../../../lib/require-auth');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 const { validateStaffCalendarEvent } = require('../../../../../lib/staff-portal-tools');
+const { createAndSendStaffNotifications } = require('../../../../../lib/staff-notification-delivery');
+const { getStaffSiteUrl } = require('../../../../../lib/staff-site-url');
 const { newId } = require('../../../../../lib/manage-helpers');
 
 export async function GET(request) {
@@ -30,7 +33,30 @@ export async function POST(request) {
       createdBy: 'Administrator',
     });
     if (!event) return NextResponse.json({ error: 'The selected team was not found.' }, { status: 400 });
-    return NextResponse.json(event, { status: 201 });
+    const recipients = await db.getStaffNotificationRecipients(event.team_id || '');
+    const delivery = await createAndSendStaffNotifications({
+      db,
+      mailer,
+      portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
+      notifications: recipients.map((staff) => ({
+        staffId: staff.id,
+        type: 'calendar_event',
+        title: `Calendar event: ${event.title}`,
+        body: `Event scheduled from ${String(event.start_date).slice(0, 10)} to ${String(event.end_date).slice(0, 10)}.${event.details ? `\n${event.details}` : ''}`,
+        href: '/staff/portal',
+        dedupeKey: `calendar-event:${event.id}:${staff.id}`,
+      })),
+    });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: 'calendar_event.created',
+      entityType: 'calendar_event',
+      entityId: event.id,
+      summary: `Created calendar event “${event.title}”.`,
+      metadata: { teamId: event.team_id || '', startDate: String(event.start_date).slice(0, 10) },
+    });
+    return NextResponse.json({ ...event, emailErrors: delivery.emailErrors }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

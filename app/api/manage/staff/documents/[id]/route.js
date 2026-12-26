@@ -9,6 +9,14 @@ export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
     if (!await db.deleteStaffDocument(id)) return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: 'document.deleted',
+      entityType: 'document',
+      entityId: id,
+      summary: 'Deleted a shared staff document.',
+    });
     return NextResponse.json({ success: true });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

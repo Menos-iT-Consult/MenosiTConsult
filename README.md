@@ -115,8 +115,9 @@ initialized with a legacy default, reset that account's password immediately.
 > the ignored local `backend/.env` file is not deployed. The Academy schema and
 > starter data are created automatically on the first Academy request, or can
 > be prepared with `node backend/migrate-academy.js`.
-> Vercel runs career-application retention cleanup daily; configure `CRON_SECRET`
-> so the scheduled job can delete applications more than 12 months after a role closes.
+> Vercel runs career-application retention cleanup and staff notification delivery
+> daily; configure `CRON_SECRET` for both scheduled jobs. The staff job sends due
+> task reminders, retries notification emails, and sends weekly summaries on Mondays.
 >
 > The default visible senders are `support@menositconsult.com` for main-site
 > email and `academy@menositconsult.com` for Academy email. Set `SMTP_FROM` and
@@ -427,7 +428,9 @@ are invited from Admin → Staff Portal; the one-time setup link expires after
 review and discuss assigned tasks, share task files, track time, read team
 announcements, view deadlines and events, request leave, download shared
 documents, and manage their profile and password. Administrators can create
-staff teams and assign tasks, announcements, and events to a team.
+staff teams and assign tasks, announcements, and events to a team. The portal
+also includes in-app notifications, task priorities and due-date filters, a
+per-staff workload overview, and an activity log for administrative and staff actions.
 
 ### Academy homepage media
 

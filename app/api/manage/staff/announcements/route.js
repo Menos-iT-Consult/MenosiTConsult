@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 
 const db = require('../../../../../backend/db');
+const mailer = require('../../../../../backend/mailer');
 const { requireAuth } = require('../../../../../lib/require-auth');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
 const { validateStaffAnnouncement } = require('../../../../../lib/staff-portal-tools');
+const { createAndSendStaffNotifications } = require('../../../../../lib/staff-notification-delivery');
+const { getStaffSiteUrl } = require('../../../../../lib/staff-site-url');
 const { newId } = require('../../../../../lib/manage-helpers');
 
 export async function GET(request) {
@@ -30,7 +33,32 @@ export async function POST(request) {
       createdBy: 'Administrator',
     });
     if (!announcement) return NextResponse.json({ error: 'The selected team was not found.' }, { status: 400 });
-    return NextResponse.json(announcement, { status: 201 });
+    const recipients = announcement.published
+      ? await db.getStaffNotificationRecipients(announcement.teamId)
+      : [];
+    const delivery = await createAndSendStaffNotifications({
+      db,
+      mailer,
+      portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
+      notifications: recipients.map((staff) => ({
+        staffId: staff.id,
+        type: 'announcement',
+        title: `Announcement: ${announcement.title}`,
+        body: announcement.body,
+        href: '/staff/portal',
+        dedupeKey: `announcement:${announcement.id}:${announcement.updatedAt}:${staff.id}`,
+      })),
+    });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: announcement.published ? 'announcement.published' : 'announcement.created',
+      entityType: 'announcement',
+      entityId: announcement.id,
+      summary: `${announcement.published ? 'Published' : 'Created a draft of'} announcement “${announcement.title}”.`,
+      metadata: { teamId: announcement.teamId },
+    });
+    return NextResponse.json({ ...announcement, emailErrors: delivery.emailErrors }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

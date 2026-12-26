@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 
 const db = require('../../../../../../backend/db');
+const mailer = require('../../../../../../backend/mailer');
 const { requireAuth } = require('../../../../../../lib/require-auth');
 const { noDbErrorResponse } = require('../../../../../../lib/api-helpers');
+const { createAndSendStaffNotifications } = require('../../../../../../lib/staff-notification-delivery');
+const { getStaffSiteUrl } = require('../../../../../../lib/staff-site-url');
 
 export async function PATCH(request, { params }) {
   if (!(await requireAuth(request))) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
@@ -16,7 +19,30 @@ export async function PATCH(request, { params }) {
     const { id } = await params;
     const requestRow = await db.reviewStaffLeaveRequest(id, body.status, 'Administrator', reviewNote);
     if (!requestRow) return NextResponse.json({ error: 'Pending leave request not found.' }, { status: 404 });
-    return NextResponse.json(requestRow);
+    const staff = await db.getStaffPortalAccount(requestRow.staffId);
+    const delivery = await createAndSendStaffNotifications({
+      db,
+      mailer,
+      portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
+      notifications: staff ? [{
+        staffId: staff.id,
+        type: 'leave_decision',
+        title: `Leave request ${requestRow.status}`,
+        body: `Your leave request for ${requestRow.startDate} to ${requestRow.endDate} was ${requestRow.status}.${reviewNote ? `\nAdmin note: ${reviewNote}` : ''}`,
+        href: '/staff/portal',
+        dedupeKey: `leave-decision:${requestRow.id}:${requestRow.status}`,
+      }] : [],
+    });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: `leave.${requestRow.status}`,
+      entityType: 'leave_request',
+      entityId: requestRow.id,
+      summary: `${requestRow.status === 'approved' ? 'Approved' : 'Rejected'} leave for ${staff?.name || requestRow.staffId} (${requestRow.startDate} to ${requestRow.endDate}).`,
+      metadata: { hasReviewNote: Boolean(reviewNote) },
+    });
+    return NextResponse.json({ ...requestRow, emailSent: delivery.emailsSent > 0, emailErrors: delivery.emailErrors });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

@@ -14,6 +14,14 @@ export async function PATCH(request, { params }) {
     const { id } = await params;
     const account = await db.setStaffPortalAccountStatus(id, body.status);
     if (!account) return NextResponse.json({ error: 'Staff account not found or cannot be updated.' }, { status: 404 });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: body.status === 'disabled' ? 'staff.disabled' : 'staff.enabled',
+      entityType: 'staff_account',
+      entityId: id,
+      summary: `${body.status === 'disabled' ? 'Disabled' : 'Enabled'} the staff account for ${account.name}.`,
+    });
     return NextResponse.json(account);
   } catch (error) {
     const noDb = noDbErrorResponse(error);

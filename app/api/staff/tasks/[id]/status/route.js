@@ -16,6 +16,16 @@ export async function PATCH(request, { params }) {
     const { id } = await params;
     const task = await db.updateAssignedStaffTaskStatus(result.staff.id, id, body.status);
     if (!task) return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
+    await db.recordStaffAuditLog({
+      actorType: 'staff',
+      actorId: result.staff.id,
+      actorName: result.staff.name,
+      action: 'task.status_updated',
+      entityType: 'task',
+      entityId: id,
+      summary: `${result.staff.name} changed “${task.title}” to ${task.status.replace('_', ' ')}.`,
+      metadata: { status: task.status },
+    });
     return NextResponse.json(task);
   } catch (error) {
     const noDb = noDbErrorResponse(error);

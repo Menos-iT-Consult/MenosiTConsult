@@ -9,6 +9,14 @@ export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
     if (!await db.deleteStaffCalendarEvent(id)) return NextResponse.json({ error: 'Calendar event not found.' }, { status: 404 });
+    await db.recordStaffAuditLog({
+      actorType: 'admin',
+      actorName: 'Administrator',
+      action: 'calendar_event.deleted',
+      entityType: 'calendar_event',
+      entityId: id,
+      summary: 'Deleted a staff calendar event.',
+    });
     return NextResponse.json({ success: true });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

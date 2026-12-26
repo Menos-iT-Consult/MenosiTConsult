@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 
 const db = require('../../../../../../backend/db');
+const mailer = require('../../../../../../backend/mailer');
 const { noDbErrorResponse } = require('../../../../../../lib/api-helpers');
 const { validateStaffComment } = require('../../../../../../lib/staff-portal-tools');
 const { requireStaffSession } = require('../../../../../../lib/staff-portal-auth');
+const { createAndSendStaffNotifications } = require('../../../../../../lib/staff-notification-delivery');
+const { getStaffSiteUrl } = require('../../../../../../lib/staff-site-url');
 const { newId } = require('../../../../../../lib/manage-helpers');
 
 export async function GET(request, { params }) {
@@ -37,7 +40,31 @@ export async function POST(request, { params }) {
       body: validated.body,
     });
     if (!comment) return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
-    return NextResponse.json(comment, { status: 201 });
+    const recipients = (await db.getStaffTaskAssignees(taskId)).filter((staff) => staff.id !== session.staff.id);
+    const delivery = await createAndSendStaffNotifications({
+      db,
+      mailer,
+      portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
+      notifications: recipients.map((staff) => ({
+        staffId: staff.id,
+        type: 'task_comment',
+        title: `New comment on ${comment.taskTitle || 'a shared task'}`,
+        body: `${session.staff.name} commented: ${validated.body}`,
+        href: '/staff/portal',
+        dedupeKey: `task-comment:${comment.id}:${staff.id}`,
+      })),
+    });
+    await db.recordStaffAuditLog({
+      actorType: 'staff',
+      actorId: session.staff.id,
+      actorName: session.staff.name,
+      action: 'task.comment_added',
+      entityType: 'task',
+      entityId: taskId,
+      summary: `${session.staff.name} commented on a task.`,
+      metadata: { commentId: comment.id },
+    });
+    return NextResponse.json({ ...comment, emailErrors: delivery.emailErrors }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

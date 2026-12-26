@@ -41,15 +41,21 @@ test('staff task validation accepts exactly one staff or team assignee and bound
   assert.deepEqual(validateStaffTask({
     staffId: 'staff-1',
     teamId: '',
+    ownerStaffId: '',
     title: 'Review proposal',
     description: 'Prepare feedback on the proposal.',
+    category: 'General',
+    priority: 'normal',
     dueDate: '2027-01-31',
   }), {
     task: {
       staffId: 'staff-1',
       teamId: '',
+      ownerStaffId: '',
       title: 'Review proposal',
       description: 'Prepare feedback on the proposal.',
+      category: 'General',
+      priority: 'normal',
       dueDate: '2027-01-31',
     },
   });
@@ -71,9 +77,21 @@ test('staff task validation accepts exactly one staff or team assignee and bound
   assert.equal(validateStaffTask({
     staffId: '',
     teamId: 'team-1',
+    ownerStaffId: 'staff-1',
     title: 'Team check',
     description: 'Validate assignment to a team.',
   }).task.teamId, 'team-1');
+  assert.match(validateStaffTask({
+    teamId: 'team-1',
+    title: 'Team check',
+    description: 'Choose the accountable team lead.',
+  }).error, /task lead/);
+  assert.match(validateStaffTask({
+    staffId: 'staff-1',
+    title: 'Bad priority',
+    description: 'Priority is validated.',
+    priority: 'urgent',
+  }).error, /priority/);
 });
 
 test('staff teams require a name and deduplicate valid members', () => {

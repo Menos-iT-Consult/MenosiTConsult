@@ -640,6 +640,34 @@ async function sendStaffTaskAssignmentEmail({
   }
 }
 
+async function sendStaffPortalNotificationEmail({
+  to,
+  name,
+  title,
+  message,
+  portalUrl,
+  transporter = getTransporter(),
+}) {
+  if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+  const safeName = esc(name || 'there');
+  const safeMessage = esc(message || '').replace(/\n/g, '<br>');
+  const safeUrl = esc(portalUrl);
+  const subject = String(title || 'Staff portal update').replace(/[\r\n]/g, ' ').trim();
+  try {
+    await transporter.sendMail({
+      from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+      to,
+      subject,
+      text: `Hello ${name || 'there'},\n\n${message || ''}\n\nOpen your staff portal: ${portalUrl}`,
+      html: `<p>Hello ${safeName},</p><p>${safeMessage}</p><p><a href="${safeUrl}">Open your staff portal</a></p>`,
+    });
+    return { ok: true, error: '' };
+  } catch (error) {
+    console.error('Staff portal notification email error:', error);
+    return { ok: false, error: error?.message || String(error) };
+  }
+}
+
 async function sendAcademyNotificationEmail({
   to,
   subject,
@@ -679,6 +707,7 @@ module.exports = {
   sendInstructorInvitationEmail,
   sendStaffPortalInvitationEmail,
   sendStaffTaskAssignmentEmail,
+  sendStaffPortalNotificationEmail,
 };
 
 

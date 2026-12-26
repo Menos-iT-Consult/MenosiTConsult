@@ -6,7 +6,15 @@ import { toast } from '../ui';
 import { AdminTaskTools } from '../../staff/ui/StaffTaskTools';
 
 const EMPTY_INVITE = { name: '', email: '' };
-const EMPTY_TASK = { assignee: '', title: '', description: '', dueDate: '' };
+const EMPTY_TASK = {
+  assignee: '',
+  ownerStaffId: '',
+  title: '',
+  description: '',
+  category: 'General',
+  priority: 'normal',
+  dueDate: '',
+};
 
 function formatDate(value) {
   if (!value) return 'No due date';
@@ -20,15 +28,27 @@ async function readJson(response, fallback) {
   return data;
 }
 
+function notificationEmailWarning(errors) {
+  return errors ? ` ${errors} notification email${errors === 1 ? '' : 's'} failed; they will be retried automatically.` : '';
+}
+
 export default function StaffPortalView() {
   const [accounts, setAccounts] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [teams, setTeams] = useState([]);
+  const [overview, setOverview] = useState(null);
+  const [workload, setWorkload] = useState([]);
   const [tab, setTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [invite, setInvite] = useState(EMPTY_INVITE);
   const [task, setTask] = useState(EMPTY_TASK);
   const [busy, setBusy] = useState('');
+  const [accountSearch, setAccountSearch] = useState('');
+  const [taskSearch, setTaskSearch] = useState('');
+  const [taskStatus, setTaskStatus] = useState('');
+  const [taskPriority, setTaskPriority] = useState('');
+  const [taskTeam, setTaskTeam] = useState('');
+  const [taskDue, setTaskDue] = useState('');
 
   async function loadData() {
     setLoading(true);
@@ -38,6 +58,8 @@ export default function StaffPortalView() {
       setAccounts(data.accounts);
       setTasks(data.tasks);
       setTeams(data.teams);
+      setOverview(data.overview);
+      setWorkload(data.workload);
     } catch (error) {
       if (!(error && error.auth)) toast(error.message || 'Could not load staff portal data.', 'error');
     } finally {
@@ -138,6 +160,23 @@ export default function StaffPortalView() {
 
   const activeAccounts = accounts.filter((account) => account.status === 'active');
   const activeTeams = teams.filter((team) => team.members.some((member) => member.status === 'active'));
+  const selectedTeamId = task.assignee.startsWith('team:') ? task.assignee.slice(5) : '';
+  const selectedTeam = activeTeams.find((team) => team.id === selectedTeamId);
+  const visibleAccounts = accounts.filter((account) =>
+    `${account.name} ${account.email} ${account.status}`.toLowerCase().includes(accountSearch.trim().toLowerCase())
+  );
+  const today = new Date().toISOString().slice(0, 10);
+  const week = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const visibleTasks = tasks.filter((item) =>
+    (!taskStatus || item.status === taskStatus) &&
+    (!taskPriority || item.priority === taskPriority) &&
+    (!taskTeam || item.teamId === taskTeam) &&
+    (!taskDue ||
+      (taskDue === 'overdue' && item.dueDate && item.dueDate < today && item.status !== 'completed') ||
+      (taskDue === 'week' && item.dueDate && item.dueDate >= today && item.dueDate <= week && item.status !== 'completed') ||
+      (taskDue === 'none' && !item.dueDate)) &&
+    `${item.title} ${item.assigneeName} ${item.ownerName} ${item.category}`.toLowerCase().includes(taskSearch.trim().toLowerCase())
+  );
 
   return (
     <section className="staff-admin">
@@ -158,10 +197,43 @@ export default function StaffPortalView() {
           ['leave', 'Leave requests'],
           ['documents', 'Shared documents'],
           ['calendar', 'Team calendar'],
+          ['activity', 'Activity log'],
         ].map(([id, label]) => (
           <button key={id} type="button" className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </nav>
+
+      {tab === 'overview' && overview && (
+        <>
+        <div className="staff-summary-grid" aria-label="Staff portal overview">
+          <div><strong>{overview.activeStaff}</strong><span>Active staff</span></div>
+          <div><strong>{overview.openTasks}</strong><span>Open tasks</span></div>
+          <div className={overview.overdueTasks ? 'is-warning' : ''}><strong>{overview.overdueTasks}</strong><span>Overdue tasks</span></div>
+          <div><strong>{overview.dueNextWeek}</strong><span>Due this week</span></div>
+          <div><strong>{overview.pendingLeave}</strong><span>Leave awaiting review</span></div>
+          <div><strong>{Math.floor(overview.trackedSeconds / 3600)}h</strong><span>Time tracked</span></div>
+        </div>
+        <section className="staff-admin-card staff-workload-card">
+          <div className="staff-card-heading"><h3>Workload by staff member</h3><span>{workload.length} active staff</span></div>
+          {!workload.length ? <p className="staff-help">Active staff workload will appear here.</p> : (
+            <div className="staff-table-wrap">
+              <table className="staff-table">
+                <thead><tr><th>Staff member</th><th>Open tasks</th><th>Overdue</th><th>Due this week</th><th>Time tracked</th></tr></thead>
+                <tbody>{workload.map((member) => (
+                  <tr key={member.id}>
+                    <td>{member.name}</td>
+                    <td>{member.openTasks}</td>
+                    <td>{member.overdueTasks}</td>
+                    <td>{member.dueNextWeek}</td>
+                    <td>{Math.floor(member.trackedSeconds / 3600)}h {Math.floor((member.trackedSeconds % 3600) / 60)}m</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        </>
+      )}
 
       {tab === 'overview' && <>
       <div className="staff-admin-grid">
@@ -183,7 +255,7 @@ export default function StaffPortalView() {
           <h3>Assign a task</h3>
           <label>
             Assign to
-            <select required value={task.assignee} onChange={(event) => setTask({ ...task, assignee: event.target.value })}>
+            <select required value={task.assignee} onChange={(event) => setTask({ ...task, assignee: event.target.value, ownerStaffId: '' })}>
               <option value="">Choose staff member or team</option>
               <optgroup label="Staff">
                 {activeAccounts.map((account) => <option key={account.id} value={`staff:${account.id}`}>{account.name} — {account.email}</option>)}
@@ -202,13 +274,36 @@ export default function StaffPortalView() {
             <textarea required maxLength={4000} rows={4} value={task.description} onChange={(event) => setTask({ ...task, description: event.target.value })} />
           </label>
           <label>
+            Category
+            <input required maxLength={80} value={task.category} onChange={(event) => setTask({ ...task, category: event.target.value })} />
+          </label>
+          <label>
+            Priority
+            <select value={task.priority} onChange={(event) => setTask({ ...task, priority: event.target.value })}>
+              <option value="low">Low</option>
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          {selectedTeam && (
+            <label>
+              Task lead
+              <select required value={task.ownerStaffId} onChange={(event) => setTask({ ...task, ownerStaffId: event.target.value })}>
+                <option value="">Choose a lead accountable for this team task</option>
+                {selectedTeam.members.filter((member) => member.status === 'active').map((member) => (
+                  <option key={member.id} value={member.id}>{member.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
             Due date <span className="staff-optional">(optional)</span>
             <input type="date" value={task.dueDate} onChange={(event) => setTask({ ...task, dueDate: event.target.value })} />
           </label>
-          <button className="btn btn-primary" type="submit" disabled={!activeAccounts.length || busy === 'task'}>
+          <button className="btn btn-primary" type="submit" disabled={(!activeAccounts.length && !activeTeams.length) || busy === 'task'}>
             {busy === 'task' ? 'Assigning…' : 'Assign task & email staff'}
           </button>
-          {!activeAccounts.length && <p className="staff-help">Activate a staff account before assigning a task.</p>}
+          {!activeAccounts.length && !activeTeams.length && <p className="staff-help">Activate a staff account or create an active team before assigning a task.</p>}
         </form>
       </div>
 
@@ -217,14 +312,15 @@ export default function StaffPortalView() {
           <h3>Staff accounts</h3>
           <span>{accounts.length} total</span>
         </div>
+        <label className="staff-filter-search">Search staff<input type="search" value={accountSearch} onChange={(event) => setAccountSearch(event.target.value)} placeholder="Name, email, or status" /></label>
         {loading ? <p className="staff-help">Loading staff accounts…</p> : accounts.length === 0 ? (
           <p className="staff-help">No staff accounts yet. Send the first invitation above.</p>
-        ) : (
+        ) : visibleAccounts.length ? (
           <div className="staff-table-wrap">
             <table className="staff-table">
               <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Tasks</th><th>Actions</th></tr></thead>
               <tbody>
-                {accounts.map((account) => (
+                {visibleAccounts.map((account) => (
                   <tr key={account.id}>
                     <td>{account.name}</td>
                     <td>{account.email}</td>
@@ -244,7 +340,7 @@ export default function StaffPortalView() {
               </tbody>
             </table>
           </div>
-        )}
+        ) : <p className="staff-help">No staff match that search.</p>}
       </section>
 
       <section className="staff-admin-card">
@@ -252,15 +348,23 @@ export default function StaffPortalView() {
           <h3>Assigned tasks</h3>
           <span>{tasks.length} total</span>
         </div>
+        <div className="staff-filter-bar">
+          <label>Search<input type="search" value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="Task, assignee, category" /></label>
+          <label>Status<select value={taskStatus} onChange={(event) => setTaskStatus(event.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select></label>
+          <label>Priority<select value={taskPriority} onChange={(event) => setTaskPriority(event.target.value)}><option value="">All priorities</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select></label>
+          <label>Team<select value={taskTeam} onChange={(event) => setTaskTeam(event.target.value)}><option value="">All teams</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Due date<select value={taskDue} onChange={(event) => setTaskDue(event.target.value)}><option value="">Any due date</option><option value="overdue">Overdue</option><option value="week">Due this week</option><option value="none">No due date</option></select></label>
+        </div>
         {loading ? <p className="staff-help">Loading tasks…</p> : tasks.length === 0 ? (
           <p className="staff-help">Tasks you assign will appear here.</p>
-        ) : (
+        ) : visibleTasks.length ? (
           <div className="staff-task-list">
-            {tasks.map((item) => (
+            {visibleTasks.map((item) => (
               <article className="staff-task-row" key={item.id}>
                 <div>
                   <h4>{item.title}</h4>
-                  <p>{item.assigneeName || item.staffName} {item.staffEmail ? `· ${item.staffEmail}` : ''} · Due {formatDate(item.dueDate)}</p>
+                  <p>{item.assigneeName || item.staffName} {item.staffEmail ? `· ${item.staffEmail}` : ''} · Lead: {item.ownerName || 'Not set'} · Due {formatDate(item.dueDate)}</p>
+                  <p>Category: {item.category} · Priority: {item.priority}</p>
                   {item.timeSeconds > 0 && <p>Tracked time: {Math.floor(item.timeSeconds / 3600)}h {Math.floor((item.timeSeconds % 3600) / 60)}m</p>}
                   <p className="staff-task-description">{item.description}</p>
                 </div>
@@ -269,7 +373,7 @@ export default function StaffPortalView() {
               </article>
             ))}
           </div>
-        )}
+        ) : <p className="staff-help">No tasks match those filters.</p>}
       </section>
       </>}
       {tab === 'teams' && <StaffTeamsPanel teams={teams} accounts={activeAccounts} refresh={loadData} />}
@@ -277,6 +381,7 @@ export default function StaffPortalView() {
       {tab === 'leave' && <StaffLeaveAdminPanel />}
       {tab === 'documents' && <StaffDocumentsAdminPanel />}
       {tab === 'calendar' && <StaffCalendarAdminPanel teams={teams} />}
+      {tab === 'activity' && <StaffAuditPanel />}
     </section>
   );
 }
@@ -307,8 +412,9 @@ function StaffTeamsPanel({ teams, accounts, refresh }) {
           body: JSON.stringify(form),
         }
       );
-      await readJson(response, 'Could not save the team.');
-      toast(form.id ? 'Team updated.' : 'Team created.', 'success');
+      const result = await readJson(response, 'Could not save the team.');
+      const message = form.id ? 'Team updated.' : 'Team created.';
+      toast(`${message}${notificationEmailWarning(result.emailErrors)}`, result.emailErrors ? 'error' : 'success');
       setForm(blank);
       await refresh();
     } catch (error) {
@@ -383,6 +489,7 @@ function StaffAnnouncementsPanel({ teams }) {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({ title: '', body: '', teamId: '', published: true });
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState('');
 
   async function load() {
     try {
@@ -398,13 +505,13 @@ function StaffAnnouncementsPanel({ teams }) {
     event.preventDefault();
     setBusy(true);
     try {
-      await readJson(await apiFetch('/api/manage/staff/announcements', {
+      const result = await readJson(await apiFetch('/api/manage/staff/announcements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       }), 'Could not publish announcement.');
       setForm({ title: '', body: '', teamId: '', published: true });
-      toast('Announcement saved.', 'success');
+      toast(`Announcement saved.${notificationEmailWarning(result.emailErrors)}`, result.emailErrors ? 'error' : 'success');
       await load();
     } catch (error) {
       if (!(error && error.auth)) toast(error.message || 'Could not publish announcement.', 'error');
@@ -415,11 +522,12 @@ function StaffAnnouncementsPanel({ teams }) {
 
   async function toggle(item) {
     try {
-      await readJson(await apiFetch(`/api/manage/staff/announcements/${encodeURIComponent(item.id)}`, {
+      const result = await readJson(await apiFetch(`/api/manage/staff/announcements/${encodeURIComponent(item.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ published: !item.published }),
       }), 'Could not update announcement.');
+      if (result.emailErrors) toast(`Announcement updated.${notificationEmailWarning(result.emailErrors)}`, 'error');
       await load();
     } catch (error) {
       if (!(error && error.auth)) toast(error.message || 'Could not update announcement.', 'error');
@@ -436,6 +544,10 @@ function StaffAnnouncementsPanel({ teams }) {
     }
   }
 
+  const visibleItems = items.filter((item) =>
+    `${item.title} ${item.body} ${item.teamName || ''}`.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
   return (
     <div className="staff-admin-grid">
       <form className="staff-admin-card staff-admin-form" onSubmit={create}>
@@ -450,7 +562,8 @@ function StaffAnnouncementsPanel({ teams }) {
       </form>
       <section className="staff-admin-card">
         <div className="staff-card-heading"><h3>Announcements</h3><span>{items.length} total</span></div>
-        {!items.length ? <p className="staff-help">No announcements yet.</p> : items.map((item) => (
+        <label className="staff-filter-search">Search announcements<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Title, message, or team" /></label>
+        {!items.length ? <p className="staff-help">No announcements yet.</p> : !visibleItems.length ? <p className="staff-help">No announcements match that search.</p> : visibleItems.map((item) => (
           <article className="staff-tool-card" key={item.id}>
             <div className="staff-tool-card-heading"><h4>{item.title}</h4><span className={`staff-status staff-status--${item.published ? 'active' : 'pending'}`}>{item.published ? 'Published' : 'Draft'}</span></div>
             <p className="staff-pre-wrap">{item.body}</p>
@@ -481,12 +594,12 @@ function StaffLeaveAdminPanel() {
     const reviewNote = window.prompt(`Optional note for ${item.staffName}:`, '');
     if (reviewNote === null) return;
     try {
-      await readJson(await apiFetch(`/api/manage/staff/leave/${encodeURIComponent(item.id)}`, {
+      const result = await readJson(await apiFetch(`/api/manage/staff/leave/${encodeURIComponent(item.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, reviewNote }),
       }), 'Could not review leave request.');
-      toast(`Leave request ${status}.`, 'success');
+      toast(`Leave request ${status}.${notificationEmailWarning(result.emailErrors)}`, result.emailErrors ? 'error' : 'success');
       await load();
     } catch (error) {
       if (!(error && error.auth)) toast(error.message || 'Could not review leave request.', 'error');
@@ -520,6 +633,7 @@ function StaffDocumentsAdminPanel() {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({ title: '', category: 'General' });
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState('');
   async function load() {
     try {
       setItems(await readJson(await apiFetch('/api/manage/staff/documents'), 'Could not load documents.'));
@@ -534,13 +648,13 @@ function StaffDocumentsAdminPanel() {
     const formElement = event.currentTarget;
     setBusy(true);
     try {
-      await readJson(await apiFetch('/api/manage/staff/documents', {
+      const result = await readJson(await apiFetch('/api/manage/staff/documents', {
         method: 'POST',
         body: new FormData(formElement),
       }), 'Could not upload the document.');
       formElement.reset();
       setForm({ title: '', category: 'General' });
-      toast('Shared document uploaded.', 'success');
+      toast(`Shared document uploaded.${notificationEmailWarning(result.emailErrors)}`, result.emailErrors ? 'error' : 'success');
       await load();
     } catch (error) {
       if (!(error && error.auth)) toast(error.message || 'Could not upload the document.', 'error');
@@ -559,6 +673,10 @@ function StaffDocumentsAdminPanel() {
     }
   }
 
+  const visibleItems = items.filter((item) =>
+    `${item.title} ${item.category} ${item.fileName}`.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
   return (
     <div className="staff-admin-grid">
       <form className="staff-admin-card staff-admin-form" onSubmit={upload}>
@@ -570,7 +688,8 @@ function StaffDocumentsAdminPanel() {
       </form>
       <section className="staff-admin-card">
         <div className="staff-card-heading"><h3>Shared library</h3><span>{items.length} documents</span></div>
-        {!items.length ? <p className="staff-help">Documents you share will appear here.</p> : items.map((item) => (
+        <label className="staff-filter-search">Search documents<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Title, category, or file name" /></label>
+        {!items.length ? <p className="staff-help">Documents you share will appear here.</p> : !visibleItems.length ? <p className="staff-help">No documents match that search.</p> : visibleItems.map((item) => (
           <article className="staff-document-item" key={item.id}>
             <div><span className="staff-document-icon">FILE</span><div><h4>{item.title}</h4><p>{item.category} · {item.fileName}</p></div></div>
             <div className="staff-inline-buttons">
@@ -601,13 +720,13 @@ function StaffCalendarAdminPanel({ teams }) {
     event.preventDefault();
     setBusy(true);
     try {
-      await readJson(await apiFetch('/api/manage/staff/calendar', {
+      const result = await readJson(await apiFetch('/api/manage/staff/calendar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       }), 'Could not add calendar event.');
       setForm({ title: '', details: '', startDate: '', endDate: '', teamId: '', allDay: true });
-      toast('Calendar event added.', 'success');
+      toast(`Calendar event added.${notificationEmailWarning(result.emailErrors)}`, result.emailErrors ? 'error' : 'success');
       await load();
     } catch (error) {
       if (!(error && error.auth)) toast(error.message || 'Could not add calendar event.', 'error');
@@ -651,6 +770,69 @@ function StaffCalendarAdminPanel({ teams }) {
         ))}
       </section>
     </div>
+  );
+}
+
+function StaffAuditPanel() {
+  const [items, setItems] = useState([]);
+  const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function load(query = appliedSearch) {
+    setBusy(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ limit: '150', search: query });
+      setItems(await readJson(await apiFetch(`/api/manage/staff/audit?${params}`), 'Could not load the activity log.'));
+    } catch (loadError) {
+      if (!(loadError && loadError.auth)) setError(loadError.message || 'Could not load the activity log.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => { load(''); }, []);
+
+  function submit(event) {
+    event.preventDefault();
+    setAppliedSearch(search.trim());
+    load(search.trim());
+  }
+
+  return (
+    <section className="staff-admin-card">
+      <div className="staff-card-heading">
+        <div><h3>Activity log</h3><p className="staff-help">Recent staff-portal account, task, team, leave, and content changes.</p></div>
+        <span>{items.length} events</span>
+      </div>
+      <form className="staff-filter-bar" onSubmit={submit}>
+        <label>Search activity<input type="search" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Action, person, or record" /></label>
+        <button className="btn btn-secondary" type="submit" disabled={busy}>{busy ? 'Loading…' : 'Search'}</button>
+      </form>
+      {error && <p className="staff-form-error" role="alert">{error}</p>}
+      {!error && !items.length && <p className="staff-help">{busy ? 'Loading activity…' : 'No activity matches this search.'}</p>}
+      {items.length > 0 && (
+        <div className="staff-tool-list">
+          {items.map((item) => (
+            <article className="staff-tool-card" key={item.id}>
+              <div className="staff-tool-card-heading">
+                <h4>{item.summary}</h4>
+                <time>{item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}</time>
+              </div>
+              <p>{item.actorName || 'Unknown'} · {item.action.replaceAll('_', ' ')} · {item.entityType.replaceAll('_', ' ')}</p>
+              {item.metadata && Object.keys(item.metadata).length > 0 && (
+                <details>
+                  <summary>Details</summary>
+                  <pre className="staff-audit-metadata">{JSON.stringify(item.metadata, null, 2)}</pre>
+                </details>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
