@@ -76,6 +76,7 @@ function readSeedJson(file, fallback) {
 // request retries.
 let readyPromise  = null;
 let bootstrapping = false;
+let lastStaffLoginRateLimitCleanup = 0;
 
 function ensureReady() {
   if (!readyPromise) {
@@ -110,6 +111,23 @@ const lazyPool = {
   connect: (...args) => pool.connect(...args),
   end:     (...args) => pool.end(...args),
 };
+
+async function withTransaction(callback) {
+  await ensureReady();
+  if (!pool) throw noDbError();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await callback(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 function iso(v) {
   if (v == null) return null;
@@ -325,6 +343,43 @@ async function initDb() {
     image text NOT NULL DEFAULT '',
     sort_order int NOT NULL DEFAULT 0,
     status text NOT NULL DEFAULT 'draft'
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS staff_portal_accounts (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL UNIQUE,
+    password_hash text,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'disabled')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS staff_portal_invitations (
+    id text PRIMARY KEY,
+    staff_id text NOT NULL REFERENCES staff_portal_accounts(id) ON DELETE CASCADE,
+    token_hash text NOT NULL UNIQUE,
+    expires_at timestamptz NOT NULL,
+    consumed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_portal_invitations_staff_idx ON staff_portal_invitations (staff_id, created_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_tasks (
+    id text PRIMARY KEY,
+    staff_id text NOT NULL REFERENCES staff_portal_accounts(id) ON DELETE RESTRICT,
+    title text NOT NULL,
+    description text NOT NULL,
+    due_date date,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    completed_at timestamptz
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS staff_tasks_staff_idx ON staff_tasks (staff_id, created_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS staff_portal_login_attempts (
+    key_hash text PRIMARY KEY,
+    attempts int NOT NULL DEFAULT 0,
+    window_started_at timestamptz NOT NULL DEFAULT now(),
+    blocked_until timestamptz,
+    updated_at timestamptz NOT NULL DEFAULT now()
   );`);
   // image column migration for databases bootstrapped before images existed
   await q('ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS image text');
@@ -723,6 +778,268 @@ async function purgeExpiredCareerApplications() {
   return rowCount;
 }
 
+function mapStaffPortalAccount(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    status: row.status,
+    createdAt: iso(row.created_at),
+    taskCount: Number(row.task_count || 0),
+  };
+}
+
+function mapStaffTask(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    staffId: row.staff_id,
+    staffName: row.staff_name || '',
+    staffEmail: row.staff_email || '',
+    title: row.title,
+    description: row.description,
+    dueDate: row.due_date ? String(row.due_date).slice(0, 10) : '',
+    status: row.status,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+    completedAt: iso(row.completed_at),
+  };
+}
+
+async function listStaffPortalAccounts() {
+  const { rows } = await needPool().query(
+    `SELECT account.*, COUNT(task.id)::int AS task_count
+       FROM staff_portal_accounts account
+       LEFT JOIN staff_tasks task ON task.staff_id = account.id
+      GROUP BY account.id
+      ORDER BY account.created_at DESC`
+  );
+  return rows.map(mapStaffPortalAccount);
+}
+
+async function getStaffPortalAccount(id) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM staff_portal_accounts WHERE id = $1',
+    [id]
+  );
+  return mapStaffPortalAccount(rows[0]);
+}
+
+async function getStaffPortalAuthByEmail(email) {
+  const { rows } = await needPool().query(
+    `SELECT id, name, email, password_hash, status
+       FROM staff_portal_accounts WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+    [email]
+  );
+  if (!rows[0]) return null;
+  return {
+    id: rows[0].id,
+    name: rows[0].name,
+    email: rows[0].email,
+    passwordHash: rows[0].password_hash || '',
+    status: rows[0].status,
+  };
+}
+
+async function createStaffPortalInvitation({ id, name, email, tokenHash, expiresAt }) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO staff_portal_accounts (id, name, email, status)
+       VALUES ($1, $2, $3, 'pending')
+       RETURNING *`,
+      [id, name, email]
+    );
+    await client.query(
+      `INSERT INTO staff_portal_invitations (id, staff_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [newId('staff-invite'), id, tokenHash, expiresAt]
+    );
+    return mapStaffPortalAccount(rows[0]);
+  });
+}
+
+async function rotateStaffPortalInvitation(staffId, tokenHash, expiresAt) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `SELECT * FROM staff_portal_accounts
+        WHERE id = $1 AND status = 'pending'
+        FOR UPDATE`,
+      [staffId]
+    );
+    if (!rows[0]) return null;
+    await client.query(
+      `UPDATE staff_portal_invitations
+          SET consumed_at = COALESCE(consumed_at, now())
+        WHERE staff_id = $1 AND consumed_at IS NULL`,
+      [staffId]
+    );
+    await client.query(
+      `INSERT INTO staff_portal_invitations (id, staff_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [newId('staff-invite'), staffId, tokenHash, expiresAt]
+    );
+    return mapStaffPortalAccount(rows[0]);
+  });
+}
+
+async function acceptStaffPortalInvitation(tokenHash, passwordHash) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `SELECT invitation.id AS invitation_id, invitation.expires_at, invitation.consumed_at,
+              account.*, now() AS database_now
+         FROM staff_portal_invitations invitation
+         JOIN staff_portal_accounts account ON account.id = invitation.staff_id
+        WHERE invitation.token_hash = $1
+        FOR UPDATE OF invitation, account`,
+      [tokenHash]
+    );
+    const account = rows[0];
+    if (
+      !account ||
+      account.status !== 'pending' ||
+      account.consumed_at ||
+      new Date(account.expires_at).getTime() <= new Date(account.database_now).getTime()
+    ) return null;
+
+    await client.query(
+      'UPDATE staff_portal_invitations SET consumed_at = now() WHERE id = $1',
+      [account.invitation_id]
+    );
+    const { rows: updated } = await client.query(
+      `UPDATE staff_portal_accounts
+          SET password_hash = $2, status = 'active', updated_at = now()
+        WHERE id = $1 AND status = 'pending'
+        RETURNING *`,
+      [account.id, passwordHash]
+    );
+    return mapStaffPortalAccount(updated[0]);
+  });
+}
+
+async function setStaffPortalAccountStatus(id, status) {
+  const { rows } = await needPool().query(
+    `UPDATE staff_portal_accounts
+        SET status = $2, updated_at = now()
+      WHERE id = $1 AND status IN ('active', 'disabled')
+        AND ($2 <> 'active' OR password_hash IS NOT NULL)
+      RETURNING *`,
+    [id, status]
+  );
+  return mapStaffPortalAccount(rows[0]);
+}
+
+async function listStaffTasks() {
+  const { rows } = await needPool().query(
+    `SELECT task.*, account.name AS staff_name, account.email AS staff_email
+       FROM staff_tasks task
+       JOIN staff_portal_accounts account ON account.id = task.staff_id
+      ORDER BY task.created_at DESC`
+  );
+  return rows.map(mapStaffTask);
+}
+
+async function createStaffTask({ id, staffId, title, description, dueDate }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO staff_tasks (id, staff_id, title, description, due_date)
+     SELECT $1, account.id, $3, $4, NULLIF($5, '')::date
+       FROM staff_portal_accounts account
+      WHERE account.id = $2 AND account.status = 'active'
+     RETURNING *`,
+    [id, staffId, title, description, dueDate || '']
+  );
+  if (!rows[0]) return null;
+  const { rows: staffRows } = await needPool().query(
+    `SELECT name AS staff_name, email AS staff_email
+       FROM staff_portal_accounts WHERE id = $1`,
+    [staffId]
+  );
+  return mapStaffTask({ ...rows[0], ...staffRows[0] });
+}
+
+async function listAssignedStaffTasks(staffId) {
+  const { rows } = await needPool().query(
+    `SELECT task.*, account.name AS staff_name, account.email AS staff_email
+       FROM staff_tasks task
+       JOIN staff_portal_accounts account ON account.id = task.staff_id
+      WHERE task.staff_id = $1
+      ORDER BY CASE task.status
+        WHEN 'pending' THEN 0
+        WHEN 'in_progress' THEN 1
+        ELSE 2
+      END, task.due_date ASC NULLS LAST, task.created_at DESC`,
+    [staffId]
+  );
+  return rows.map(mapStaffTask);
+}
+
+async function updateAssignedStaffTaskStatus(staffId, taskId, status) {
+  const { rows } = await needPool().query(
+    `UPDATE staff_tasks
+        SET status = $3, updated_at = now(),
+            completed_at = CASE WHEN $3 = 'completed' THEN COALESCE(completed_at, now()) ELSE NULL END
+      WHERE id = $1 AND staff_id = $2
+      RETURNING *`,
+    [taskId, staffId, status]
+  );
+  return rows[0] ? mapStaffTask(rows[0]) : null;
+}
+
+async function reserveStaffPortalLoginAttempts(keys) {
+  if (Date.now() - lastStaffLoginRateLimitCleanup > 60 * 60 * 1000) {
+    await needPool().query(
+      `DELETE FROM staff_portal_login_attempts
+        WHERE updated_at < now() - interval '24 hours'`
+    );
+    lastStaffLoginRateLimitCleanup = Date.now();
+  }
+
+  let retryAfterSeconds = 0;
+  for (const { keyHash, limit, windowSeconds } of keys) {
+    const { rows } = await needPool().query(
+      `INSERT INTO staff_portal_login_attempts
+        (key_hash, attempts, window_started_at, updated_at)
+       VALUES ($1, 1, now(), now())
+       ON CONFLICT (key_hash) DO UPDATE SET
+         attempts = CASE
+           WHEN staff_portal_login_attempts.blocked_until > now()
+             THEN staff_portal_login_attempts.attempts
+           WHEN staff_portal_login_attempts.window_started_at <= now() - ($3 * interval '1 second')
+             THEN 1
+           ELSE staff_portal_login_attempts.attempts + 1
+         END,
+         window_started_at = CASE
+           WHEN staff_portal_login_attempts.blocked_until > now()
+             THEN staff_portal_login_attempts.window_started_at
+           WHEN staff_portal_login_attempts.window_started_at <= now() - ($3 * interval '1 second')
+             THEN now()
+           ELSE staff_portal_login_attempts.window_started_at
+         END,
+         blocked_until = CASE
+           WHEN staff_portal_login_attempts.blocked_until > now()
+             THEN staff_portal_login_attempts.blocked_until
+           WHEN staff_portal_login_attempts.window_started_at <= now() - ($3 * interval '1 second')
+             THEN NULL
+           WHEN staff_portal_login_attempts.attempts + 1 > $2
+             THEN now() + ($3 * interval '1 second')
+           ELSE NULL
+         END,
+         updated_at = now()
+       RETURNING GREATEST(CEIL(EXTRACT(EPOCH FROM (blocked_until - now()))), 0)::int AS retry_after_seconds`,
+      [keyHash, limit, windowSeconds]
+    );
+    retryAfterSeconds = Math.max(retryAfterSeconds, Number(rows[0]?.retry_after_seconds) || 0);
+  }
+  return { allowed: retryAfterSeconds === 0, retryAfterSeconds };
+}
+
+async function clearStaffPortalLoginAttempts(keys) {
+  await needPool().query(
+    'DELETE FROM staff_portal_login_attempts WHERE key_hash = ANY($1::text[])',
+    [keys.map(({ keyHash }) => keyHash)]
+  );
+}
+
 async function createCareerApplication(application) {
   const { rows } = await needPool().query(
     `WITH eligible_posting AS (
@@ -1078,5 +1395,9 @@ module.exports = {
   getTeamMembers, getTeamMember, createTeamMember, updateTeamMember, deleteTeamMember, setTeamMemberStatus,
   saveImage, saveImageRef, getImage,
   getSettings, getSetting, setSetting, upsertSettings,
+  listStaffPortalAccounts, getStaffPortalAccount, getStaffPortalAuthByEmail,
+  createStaffPortalInvitation, rotateStaffPortalInvitation, acceptStaffPortalInvitation,
+  setStaffPortalAccountStatus, listStaffTasks, createStaffTask, listAssignedStaffTasks,
+  updateAssignedStaffTaskStatus, reserveStaffPortalLoginAttempts, clearStaffPortalLoginAttempts,
   getAdmin, updateAdminPassword,
 };

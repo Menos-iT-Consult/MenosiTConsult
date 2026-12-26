@@ -1,6 +1,205 @@
 /* ============================================================
    CSS Variables
    ============================================================ */
+.staff-admin {
+  display: grid;
+  gap: 20px;
+}
+
+.staff-admin-heading,
+.staff-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.staff-admin-heading {
+  margin-bottom: 2px;
+}
+
+.staff-admin-heading h2 {
+  margin: 0 0 6px;
+  font-size: 25px;
+}
+
+.staff-admin-heading > div > p:last-child,
+.staff-help {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.staff-admin-heading .staff-eyebrow {
+  margin-bottom: 5px;
+  color: #0878ae;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.staff-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.staff-admin-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+}
+
+.staff-admin-card h3 {
+  margin: 0;
+  color: #17283a;
+  font-size: 16px;
+}
+
+.staff-admin-grid .staff-admin-card {
+  display: grid;
+  gap: 14px;
+}
+
+.staff-admin-card label {
+  display: grid;
+  gap: 6px;
+  color: #34495e;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.staff-admin-card textarea {
+  resize: vertical;
+}
+
+.staff-admin-card .staff-help {
+  margin: 0;
+}
+
+.staff-optional {
+  color: #8292a2;
+  font-weight: 400;
+}
+
+.staff-card-heading {
+  margin-bottom: 15px;
+}
+
+.staff-card-heading > span {
+  color: #75869a;
+  font-size: 12px;
+}
+
+.staff-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.staff-table th,
+.staff-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #edf1f5;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.staff-table th {
+  color: #66788a;
+  font-size: 10px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.staff-table td {
+  color: #30465b;
+}
+
+.staff-actions {
+  text-align: right;
+}
+
+.staff-text-button {
+  color: #0878ae;
+  font: inherit;
+  font-weight: 700;
+}
+
+.staff-text-button:disabled {
+  opacity: .55;
+}
+
+.staff-task-list {
+  display: grid;
+}
+
+.staff-task-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #edf1f5;
+}
+
+.staff-task-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.staff-task-row h4 {
+  margin: 0 0 4px;
+  color: #263d52;
+  font-size: 13px;
+}
+
+.staff-task-row p {
+  margin: 0;
+  color: #77899a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.staff-task-row .staff-task-description {
+  margin-top: 7px;
+  color: #52677a;
+  white-space: pre-wrap;
+}
+
+.staff-admin .staff-status {
+  font-size: 10px;
+}
+
+@media (max-width: 850px) {
+  .staff-admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .staff-admin-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .staff-admin-card {
+    padding: 16px;
+  }
+
+  .staff-task-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
 :root {
   --sidebar-bg: #0f172a;
   --sidebar-width: 240px;

@@ -89,6 +89,7 @@ node server.js    # API only, on PORT (default 3000)
 | `ACADEMY_MOOLRE_WALLET_SECRET` | for Academy fee payments | Moolre wallet callback-signing secret; keep server-side only |
 | `SITE_URL` | optional | Main website base URL used in main-site emails; defaults to `https://menositconsult.com` |
 | `ACADEMY_SITE_URL` | optional | Academy base URL used in Academy application, admission, instructor invitation, and certificate verification links; defaults to `https://academy.menositconsult.com` |
+| `STAFF_SITE_URL` | optional | Staff portal base URL for staff invitation and task emails; defaults to `https://staff.menositconsult.com` in production |
 | `GOOGLE_SITE_VERIFICATION` | optional | Google Search Console HTML verification token for `menositconsult.com`; omit when using DNS verification |
 | `ACADEMY_GOOGLE_SITE_VERIFICATION` | optional | Google Search Console HTML verification token for `academy.menositconsult.com`; omit when using DNS verification |
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | for main-site media | Main-site Cloudflare R2 credentials and bucket |
@@ -383,7 +384,7 @@ Set these in **Project → Settings → Environment Variables**:
 |----------|-------|
 | `POSTGRES_URL` | the PostgreSQL connection string (required) |
 | `ACADEMY_DATABASE_URL` | the connection string for a separate Academy PostgreSQL database |
-| `SESSION_SECRET` | a long random string (required — signs admin cookies) |
+| `SESSION_SECRET` | a long random string (required — signs admin and staff portal cookies) |
 | `CRON_SECRET` | a long random secret used to authenticate scheduled cleanup and reminder jobs |
 | `SMTP_HOST` | `smtp.gmail.com` |
 | `SMTP_PORT` | `587` |
@@ -409,9 +410,9 @@ vercel --prod   # production
 
 The production site uses **https://menositconsult.com** as its primary domain,
 and MITA Academy uses **https://academy.menositconsult.com**. In **Vercel →
-Project → Settings → Domains**, add both `menositconsult.com` and
-`academy.menositconsult.com` and configure the DNS records Vercel displays at
-your domain registrar. Requests to the Academy subdomain root open the Academy
+Project → Settings → Domains**, add `menositconsult.com`,
+`academy.menositconsult.com`, and `staff.menositconsult.com`, then configure
+the DNS records Vercel displays at your domain registrar. Requests to the Academy subdomain root open the Academy
 landing page; student and admin portal paths remain under `/academy`, and
 instructor paths remain under `/instructor`.
 
@@ -419,7 +420,11 @@ Set `SITE_URL=https://menositconsult.com` and
 `ACADEMY_SITE_URL=https://academy.menositconsult.com` for Production, then
 redeploy. The variables keep main-site email links on the main domain and
 Academy application, admission, and instructor invitation links on the Academy
-subdomain.
+subdomain. Set `STAFF_SITE_URL=https://staff.menositconsult.com` so staff
+invitation and task emails link to the separate staff portal. Staff accounts
+are invited from Admin → Staff Portal; the one-time setup link expires after
+7 days. Staff sign in at `https://staff.menositconsult.com`, where they can
+review assigned tasks and update their status.
 
 ### Academy homepage media
 

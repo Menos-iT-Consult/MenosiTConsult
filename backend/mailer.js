@@ -581,6 +581,65 @@ async function sendInstructorInvitationEmail({ to, name, setupUrl }) {
   return { ok: true };
 }
 
+async function sendStaffPortalInvitationEmail({ to, name, setupUrl, transporter = getTransporter() }) {
+  if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+  const safeName = esc(name);
+  const safeUrl = esc(setupUrl);
+  try {
+    await transporter.sendMail({
+      from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+      to,
+      subject: 'Set up your Menos iT Consult staff account',
+      text: `Hello ${name},\n\nAn administrator created a staff portal account for you. Set your password within 7 days:\n${setupUrl}\n\nIf you were not expecting this invitation, please contact your administrator.`,
+      html: `<p>Hello ${safeName},</p><p>An administrator created a Menos iT Consult staff portal account for you.</p><p><a href="${safeUrl}">Set your password and activate your account</a>. This one-time link expires in 7 days.</p><p>If you were not expecting this invitation, please contact your administrator.</p>`,
+    });
+    return { ok: true, error: '' };
+  } catch (error) {
+    console.error('Staff portal invitation email error:', error);
+    return { ok: false, error: error?.message || String(error) };
+  }
+}
+
+async function sendStaffTaskAssignmentEmail({
+  to,
+  name,
+  task,
+  portalUrl,
+  transporter = getTransporter(),
+}) {
+  if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+  const safeName = esc(name);
+  const safeTitle = esc(task.title);
+  const safeDescription = esc(task.description).replace(/\n/g, '<br>');
+  const safePortalUrl = esc(portalUrl);
+  const dueText = task.dueDate ? `Due date: ${task.dueDate}` : 'No due date was set.';
+  const subjectTitle = String(task.title || 'New task').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  try {
+    await transporter.sendMail({
+      from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+      to,
+      subject: `New task assigned: ${subjectTitle}`,
+      text: [
+        `Hello ${name},`,
+        '',
+        'An administrator assigned a task to you:',
+        task.title,
+        '',
+        task.description,
+        '',
+        dueText,
+        '',
+        `View your tasks: ${portalUrl}`,
+      ].join('\n'),
+      html: `<p>Hello ${safeName},</p><p>An administrator assigned a task to you:</p><h2>${safeTitle}</h2><p>${safeDescription}</p><p>${esc(dueText)}</p><p><a href="${safePortalUrl}">Open your staff portal</a></p>`,
+    });
+    return { ok: true, error: '' };
+  } catch (error) {
+    console.error('Staff task assignment email error:', error);
+    return { ok: false, error: error?.message || String(error) };
+  }
+}
+
 async function sendAcademyNotificationEmail({
   to,
   subject,
@@ -618,6 +677,8 @@ module.exports = {
   sendAcademyNotificationEmail,
   sendTipEmails,
   sendInstructorInvitationEmail,
+  sendStaffPortalInvitationEmail,
+  sendStaffTaskAssignmentEmail,
 };
 
 

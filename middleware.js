@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAcademyDatabaseConfigError } from './lib/academy-db-config';
 const { verifySignedCookie } = require('./lib/signed-cookie-verification');
 const { isAcademyHostname, shouldRewriteAcademyRoot } = require('./lib/academy-site-url');
+const { isStaffHostname } = require('./lib/staff-site-url');
 
 /**
  * Auth gate for /admin.
@@ -21,6 +22,7 @@ const { isAcademyHostname, shouldRewriteAcademyRoot } = require('./lib/academy-s
  */
 
 const COOKIE_NAME = 'admin_auth';
+const STAFF_COOKIE_NAME = 'staff_portal_session';
 const ACADEMY_API_HANDLER_PREFIXES = [
   '/api/academy/admin/',
   '/api/academy/auth/',
@@ -47,6 +49,26 @@ export async function middleware(request) {
   const secret = process.env.SESSION_SECRET || '';
   const requestHostname = request.headers.get('host') || request.nextUrl.hostname;
   const academyHostname = isAcademyHostname(requestHostname);
+  const staffHostname = isStaffHostname(requestHostname);
+
+  if (staffHostname && pathname === '/') {
+    const hasStaffSession = await signedCookieValid(request, STAFF_COOKIE_NAME, secret);
+    return rewrite(request, hasStaffSession ? '/staff/portal' : '/staff/login');
+  }
+
+  if (pathname === '/staff' || pathname.startsWith('/staff/')) {
+    if (!staffHostname) return new NextResponse(null, { status: 404 });
+    const hasStaffSession = await signedCookieValid(request, STAFF_COOKIE_NAME, secret);
+    if (pathname === '/staff/login') return NextResponse.next();
+    if (pathname === '/staff/setup') return NextResponse.next();
+    if (hasStaffSession) return NextResponse.next();
+    return redirect(request, '/staff/login');
+  }
+
+  if (pathname === '/api/staff' || pathname.startsWith('/api/staff/')) {
+    if (!staffHostname) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+    return NextResponse.next();
+  }
 
   if (pathname === '/') {
     if (shouldRewriteAcademyRoot(requestHostname, pathname)) {
@@ -183,5 +205,19 @@ function rewrite(request, path) {
 }
 
 export const config = {
-  matcher: ['/', '/admin', '/admin/:path*', '/academy/:path*', '/api/academy/:path*', '/contact', '/instructor', '/instructor/:path*', '/student'],
+  matcher: [
+    '/',
+    '/admin',
+    '/admin/:path*',
+    '/academy/:path*',
+    '/api/academy/:path*',
+    '/api/staff',
+    '/api/staff/:path*',
+    '/contact',
+    '/instructor',
+    '/instructor/:path*',
+    '/staff/:path*',
+    '/staff',
+    '/student',
+  ],
 };
