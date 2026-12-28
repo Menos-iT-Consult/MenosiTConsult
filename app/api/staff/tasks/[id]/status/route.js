@@ -14,8 +14,11 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: 'Choose a valid task status.' }, { status: 400 });
     }
     const { id } = await params;
+    if (!await db.canStaffAccessTask(result.staff.id, id)) {
+      return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
+    }
     const task = await db.updateAssignedStaffTaskStatus(result.staff.id, id, body.status);
-    if (!task) return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
+    if (!task) return NextResponse.json({ error: 'Complete prerequisite tasks before changing this task status.' }, { status: 409 });
     await db.recordStaffAuditLog({
       actorType: 'staff',
       actorId: result.staff.id,

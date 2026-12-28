@@ -6,6 +6,7 @@ dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), 'b
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
   outputFileTracingIncludes: {

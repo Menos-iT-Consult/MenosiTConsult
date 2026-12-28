@@ -11,6 +11,11 @@ const TABS = [
   ['calendar', 'Calendar'],
   ['leave', 'Leave'],
   ['documents', 'Documents'],
+  ['directory', 'Staff directory'],
+  ['knowledge', 'Knowledge base'],
+  ['requests', 'Requests'],
+  ['goals', 'Goals & check-ins'],
+  ['feedback', 'Feedback & polls'],
   ['profile', 'My profile'],
 ];
 
@@ -56,6 +61,11 @@ function StaffTasks({ tasks, refresh }) {
       (!priority || task.priority === priority) &&
       `${task.title} ${task.description} ${task.category} ${task.assigneeName} ${task.ownerName}`.toLowerCase().includes(search.trim().toLowerCase());
   });
+  const lanes = [
+    ['pending', 'To do'],
+    ['in_progress', 'In progress'],
+    ['completed', 'Completed'],
+  ];
   return (
     <>
       <div className="staff-filter-bar staff-portal-task-filters">
@@ -65,8 +75,11 @@ function StaffTasks({ tasks, refresh }) {
         <label>Due date<select value={due} onChange={(event) => setDue(event.target.value)}><option value="">Any due date</option><option value="overdue">Overdue</option><option value="week">Due this week</option><option value="none">No due date</option></select></label>
       </div>
       {visibleTasks.length === 0 ? <EmptyPanel title="No matching tasks" text="Try changing your search or filters." /> : (
-        <div className="staff-portal-task-list">
-      {visibleTasks.map((task) => (
+        <div className="staff-kanban-board">
+      {lanes.map(([status, label]) => (
+        <section className="staff-kanban-lane" key={status} aria-label={`${label} tasks`}>
+          <div className="staff-kanban-heading"><h2>{label}</h2><span>{visibleTasks.filter((task) => task.status === status).length}</span></div>
+          {visibleTasks.filter((task) => task.status === status).map((task) => (
         <article className={`staff-portal-task staff-portal-task--${task.status}`} key={task.id}>
           <div className="staff-portal-task-top">
             <span className={`staff-status staff-status--${task.status}`}>{task.status.replace('_', ' ')}</span>
@@ -80,6 +93,9 @@ function StaffTasks({ tasks, refresh }) {
           </div>
           <p>{task.description}</p>
           {task.teamName && <p className="staff-team-task-note">Assigned to team: {task.teamName}</p>}
+          {task.dependency && <p className={task.dependency.status === 'completed' ? 'staff-dependency-done' : 'staff-dependency-blocked'}>
+            Depends on: {task.dependency.title} ({task.dependency.status === 'completed' ? 'complete' : 'not complete'})
+          </p>}
           {activeTimerTask && activeTimerTask.id !== task.id && (
             <p className="staff-tool-muted">Stop the timer on “{activeTimerTask.title}” before tracking another task.</p>
           )}
@@ -87,8 +103,11 @@ function StaffTasks({ tasks, refresh }) {
             task={task}
             onRefresh={refresh}
             timerBlocked={Boolean(activeTimerTask && activeTimerTask.id !== task.id)}
+            statusBlocked={Boolean(task.dependency && task.dependency.status !== 'completed')}
           />
         </article>
+      ))}
+        </section>
       ))}
         </div>
       )}
@@ -127,6 +146,8 @@ function Calendar({ items }) {
   const upcoming = items.filter((item) => item.endDate >= today);
   if (!upcoming.length) return <EmptyPanel title="Nothing scheduled" text="Task deadlines, approved leave, and team events will appear here." />;
   return (
+    <>
+    <p className="staff-calendar-export"><a href="/api/staff/calendar/ics">Download calendar (.ics)</a> to import events and deadlines into Google Calendar, Outlook, or Apple Calendar.</p>
     <div className="staff-tool-list">
       {upcoming.map((item) => (
         <article className="staff-calendar-item" key={`${item.kind}-${item.id}`}>
@@ -140,6 +161,7 @@ function Calendar({ items }) {
         </article>
       ))}
     </div>
+    </>
   );
 }
 
@@ -264,12 +286,200 @@ function Documents({ items }) {
   );
 }
 
+function StaffDirectory({ items }) {
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const visible = items.filter((person) =>
+    `${person.name} ${person.email} ${person.teams.join(' ')} ${person.skills.join(' ')}`.toLowerCase().includes(query)
+  );
+  return (
+    <>
+      <label className="staff-filter-search">Search staff<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, team, or skill" /></label>
+      {!visible.length ? <EmptyPanel title="No staff found" text="Try a different search." /> : (
+        <div className="staff-directory-grid">
+          {visible.map((person) => (
+            <article className="staff-tool-card" key={person.id}>
+              <div className="staff-tool-card-heading"><h2>{person.name}</h2><span>{person.role === 'team_lead' ? 'Team lead' : 'Staff'}</span></div>
+              <p>{person.teams.join(', ') || 'No team assigned'}</p>
+              <a href={`mailto:${encodeURIComponent(person.email)}`}>{person.email}</a>
+              {person.phone && <a href={`tel:${encodeURIComponent(person.phone)}`}>{person.phone}</a>}
+              {!!person.skills.length && <p className="staff-skill-list">{person.skills.map((skill) => <span key={skill}>{skill}</span>)}</p>}
+            </article>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function KnowledgeBase({ items }) {
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const visible = items.filter((article) =>
+    `${article.title} ${article.category} ${article.content}`.toLowerCase().includes(query)
+  );
+  return (
+    <>
+      <label className="staff-filter-search">Search knowledge base<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Article, category, or content" /></label>
+      {!visible.length ? <EmptyPanel title="No articles found" text="Try a different search. Published guides will appear here." /> : (
+        <div className="staff-tool-list">
+          {visible.map((article) => (
+            <details className="staff-tool-card staff-knowledge-article" key={article.id}>
+              <summary><span className="staff-knowledge-category">{article.category}</span><strong>{article.title}</strong><small>Updated {dateLabel(article.updatedAt.slice(0, 10))} · v{article.version}</small></summary>
+              <p className="staff-pre-wrap">{article.content}</p>
+            </details>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function StaffRequests({ items, refresh }) {
+  const [form, setForm] = useState({ requestType: 'expense', title: '', details: '', amount: '', currency: 'GHS' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await requestJson('/api/staff/requests', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
+      });
+      setForm({ requestType: form.requestType, title: '', details: '', amount: '', currency: 'GHS' });
+      setNotice('Request submitted for review.');
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.message || 'Could not submit the request.');
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="staff-tools-columns">
+      <form className="staff-tool-card staff-tool-form" onSubmit={submit}>
+        <h2>Submit a request</h2>
+        <label>Request type<select value={form.requestType} onChange={(event) => setForm({ ...form, requestType: event.target.value })}><option value="expense">Expense / reimbursement</option><option value="equipment">Equipment</option></select></label>
+        <label>Title<input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
+        {form.requestType === 'expense' && <div className="staff-request-amount"><label>Amount<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></label><label>Currency<input required maxLength={3} value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value.toUpperCase() })} /></label></div>}
+        <label>Details<textarea required maxLength={3000} rows={4} value={form.details} onChange={(event) => setForm({ ...form, details: event.target.value })} /></label>
+        {error && <p className="staff-form-error" role="alert">{error}</p>}
+        {notice && <p className="staff-form-success" role="status">{notice}</p>}
+        <button className="staff-tool-button" disabled={busy}>{busy ? 'Submitting…' : 'Submit for approval'}</button>
+      </form>
+      <section className="staff-tool-card"><h2>My requests</h2>{!items.length ? <p className="staff-tool-muted">No requests submitted yet.</p> : <div className="staff-tool-list">{items.map((item) => <article className="staff-request-row" key={item.id}><div className="staff-tool-card-heading"><h3>{item.title}</h3><span className={`staff-status staff-status--${item.status}`}>{item.status}</span></div><p>{item.requestType} {item.amount != null ? `· ${item.currency} ${item.amount.toFixed(2)}` : ''}</p><p>{item.details}</p>{item.reviewerNote && <small>Admin note: {item.reviewerNote}</small>}</article>)}</div>}</section>
+    </div>
+  );
+}
+
+function StaffGoals({ items, refresh, staffId }) {
+  const [form, setForm] = useState({ title: '', details: '', dueDate: '' });
+  const [errors, setErrors] = useState({});
+  async function addGoal(event) {
+    event.preventDefault(); setErrors({});
+    try {
+      await requestJson('/api/staff/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      setForm({ title: '', details: '', dueDate: '' }); await refresh();
+    } catch (error) { setErrors({ create: error.message || 'Could not add goal.' }); }
+  }
+  async function changeStatus(goal, status) {
+    try {
+      await requestJson(`/api/staff/goals/${encodeURIComponent(goal.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+      await refresh();
+    } catch (error) { setErrors({ update: error.message || 'Could not update goal.' }); }
+  }
+  async function addCheckin(event, goal) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    try {
+      await requestJson(`/api/staff/goals/${encodeURIComponent(goal.id)}/checkins`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: formData.get('note'), progress: Number(formData.get('progress')) }),
+      });
+      event.currentTarget.reset(); await refresh();
+    } catch (error) { setErrors({ update: error.message || 'Could not record progress.' }); }
+  }
+  return (
+    <div className="staff-tools-columns">
+      <form className="staff-tool-card staff-tool-form" onSubmit={addGoal}><h2>Set a development goal</h2><label>Goal<input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label><label>Details<textarea maxLength={2000} rows={3} value={form.details} onChange={(event) => setForm({ ...form, details: event.target.value })} /></label><label>Target date<input type="date" value={form.dueDate} onChange={(event) => setForm({ ...form, dueDate: event.target.value })} /></label>{errors.create && <p className="staff-form-error">{errors.create}</p>}<button className="staff-tool-button">Add goal</button></form>
+      <section className="staff-tool-card"><h2>Goals & check-ins</h2>{errors.update && <p className="staff-form-error">{errors.update}</p>}{!items.length ? <p className="staff-tool-muted">Create a goal to start tracking growth.</p> : <div className="staff-tool-list">{items.map((goal) => { const ownGoal = goal.staffId === staffId; return <article className="staff-goal-card" key={goal.id}><div className="staff-tool-card-heading"><div><h3>{goal.title}</h3>{goal.staffName && <small>{ownGoal ? 'My goal' : goal.staffName}</small>}</div>{ownGoal ? <select aria-label={`Status for ${goal.title}`} value={goal.status} onChange={(event) => changeStatus(goal, event.target.value)}><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option></select> : <span className={`staff-status staff-status--${goal.status}`}>{goal.status}</span>}</div>{goal.dueDate && <p>Target: {dateLabel(goal.dueDate)}</p>}{goal.details && <p>{goal.details}</p>}{goal.checkins?.map((checkin) => <p className="staff-goal-checkin" key={checkin.id}><strong>{checkin.progress}%</strong> {checkin.note}</p>)}{ownGoal && <form className="staff-goal-checkin-form" onSubmit={(event) => addCheckin(event, goal)}><label>Progress update<input name="note" required maxLength={2000} placeholder="What changed since the last check-in?" /></label><label>Progress %<input name="progress" type="number" min="0" max="100" defaultValue="0" required /></label><button className="staff-tool-button">Check in</button></form>}</article>; })}</div>}</section>
+    </div>
+  );
+}
+
+function StaffFeedback({ polls, feedback, refresh }) {
+  const [suggestion, setSuggestion] = useState({ message: '', anonymous: false });
+  const [kudos, setKudos] = useState({ recipientId: '', message: '' });
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  async function vote(poll, optionIndex) {
+    try {
+      await requestJson(`/api/staff/polls/${encodeURIComponent(poll.id)}/vote`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ optionIndex }) });
+      setError('');
+      setNotice('Your vote has been recorded.');
+      await refresh();
+    } catch (voteError) { setError(voteError.message || 'Could not record your vote.'); }
+  }
+  async function submit(event, body) {
+    event.preventDefault(); setError(''); setNotice('');
+    try {
+      await requestJson('/api/staff/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (body.feedbackType === 'suggestion') setSuggestion({ message: '', anonymous: false });
+      else setKudos({ recipientId: '', message: '' });
+      setNotice(body.feedbackType === 'suggestion' ? 'Suggestion submitted.' : 'Recognition sent.');
+      await refresh();
+    } catch (submitError) { setError(submitError.message || 'Could not send feedback.'); }
+  }
+  return (
+    <div className="staff-tools-columns">
+      <section className="staff-tool-card"><h2>Quick polls</h2>{!polls.length ? <p className="staff-tool-muted">There are no open polls right now.</p> : <div className="staff-tool-list">{polls.map((poll) => <article className="staff-poll-card" key={poll.id}><h3>{poll.question}</h3>{poll.votedOption == null ? poll.options.map((option, index) => <button className="staff-poll-option" type="button" key={option} onClick={() => vote(poll, index)}>{option}</button>) : poll.options.map((option, index) => <div className="staff-poll-result" key={option}><span>{option}</span><strong>{poll.results[index] || 0}</strong></div>)}</article>)}</div>}</section>
+      <form className="staff-tool-card staff-tool-form" onSubmit={(event) => submit(event, { ...suggestion, feedbackType: 'suggestion' })}><h2>Share a suggestion</h2><label>Suggestion<textarea required maxLength={2000} rows={4} value={suggestion.message} onChange={(event) => setSuggestion({ ...suggestion, message: event.target.value })} /></label><label className="staff-checkbox-label"><input type="checkbox" checked={suggestion.anonymous} onChange={(event) => setSuggestion({ ...suggestion, anonymous: event.target.checked })} /> Send anonymously</label><button className="staff-tool-button">Send suggestion</button></form>
+      <form className="staff-tool-card staff-tool-form" onSubmit={(event) => submit(event, { ...kudos, feedbackType: 'kudos' })}><h2>Give a teammate kudos</h2><label>Recognize<select required value={kudos.recipientId} onChange={(event) => setKudos({ ...kudos, recipientId: event.target.value })}><option value="">Choose staff member</option>{feedback.directory.filter((person) => person.id !== '').map((person) => <option value={person.id} key={person.id}>{person.name}</option>)}</select></label><label>Message<textarea required maxLength={2000} rows={3} value={kudos.message} onChange={(event) => setKudos({ ...kudos, message: event.target.value })} /></label><button className="staff-tool-button">Send kudos</button></form>
+      <section className="staff-tool-card"><h2>Recent kudos</h2>{!feedback.kudos.length ? <p className="staff-tool-muted">No kudos yet.</p> : feedback.kudos.slice(0, 30).map((item) => <article className="staff-kudos-card" key={item.id}><strong>{item.staffName} recognized {item.recipientName}</strong><p>{item.message}</p><time>{new Date(item.createdAt).toLocaleDateString()}</time></article>)}</section>
+      {error && <p className="staff-form-error" role="alert">{error}</p>}
+      {notice && <p className="staff-form-success" role="status">{notice}</p>}
+    </div>
+  );
+}
+
+function TeamLeadTools({ data, refresh }) {
+  const [form, setForm] = useState({ teamId: data.teams[0]?.id || '', title: '', description: '', category: 'General', priority: 'normal', dueDate: '' });
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  async function createTask(event) {
+    event.preventDefault(); setError(''); setNotice('');
+    try {
+      const result = await requestJson('/api/staff/team-management', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      setForm({ ...form, title: '', description: '', dueDate: '' }); await refresh();
+      setNotice(result.emailErrors
+        ? `${result.emailErrors} notification email${result.emailErrors === 1 ? '' : 's'} failed and will be retried automatically.`
+        : `Task assigned. ${result.emailsSent} notification email${result.emailsSent === 1 ? '' : 's'} sent.`);
+    } catch (saveError) { setError(saveError.message || 'Could not create the task.'); }
+  }
+  async function changeStatus(task, status) {
+    setError('');
+    try {
+      await requestJson(`/api/staff/team-management/tasks/${encodeURIComponent(task.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+      await refresh();
+    } catch (saveError) { setError(saveError.message || 'Could not update the task.'); }
+  }
+  return (
+    <div className="staff-tools-columns">
+      <form className="staff-tool-card staff-tool-form" onSubmit={createTask}><h2>Assign work to your team</h2><label>Team<select value={form.teamId} onChange={(event) => setForm({ ...form, teamId: event.target.value })}>{data.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label><label>Title<input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label><label>Instructions<textarea required maxLength={4000} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label><label>Category<input maxLength={80} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} /></label><label>Priority<select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label><label>Due date<input type="date" value={form.dueDate} onChange={(event) => setForm({ ...form, dueDate: event.target.value })} /></label>{error && <p className="staff-form-error" role="alert">{error}</p>}{notice && <p className="staff-form-success" role="status">{notice}</p>}<button className="staff-tool-button">Create team task</button></form>
+      <section className="staff-tool-card"><h2>Team task board</h2>{!data.tasks.length ? <p className="staff-tool-muted">No tasks are assigned to your teams.</p> : <div className="staff-tool-list">{data.tasks.map((task) => { const statusBlocked = Boolean(task.dependency && task.dependency.status !== 'completed'); return <article className="staff-team-lead-task" key={task.id}><div className="staff-tool-card-heading"><h3>{task.title}</h3><select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => changeStatus(task, event.target.value)}><option value="pending">To do</option><option value="in_progress" disabled={statusBlocked}>In progress</option><option value="completed" disabled={statusBlocked}>Completed</option></select></div><p>{task.priority} priority · {task.dueDate ? dateLabel(task.dueDate) : 'No due date'}</p>{task.dependency && <p className={statusBlocked ? 'staff-dependency-blocked' : 'staff-dependency-done'}>Depends on: {task.dependency.title} ({statusBlocked ? 'not complete' : 'complete'})</p>}<p>{task.description}</p></article>; })}</div>}</section>
+    </div>
+  );
+}
+
 function Profile({ profile, refresh }) {
-  const [form, setForm] = useState({ name: profile.name, phone: profile.phone || '' });
+  const [form, setForm] = useState({ name: profile.name, phone: profile.phone || '', skills: (profile.skills || []).join(', ') });
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setForm({ name: profile.name, phone: profile.phone || '', skills: (profile.skills || []).join(', ') });
+  }, [profile]);
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -280,7 +490,10 @@ function Profile({ profile, refresh }) {
       await requestJson('/api/staff/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          skills: form.skills.split(',').map((skill) => skill.trim()).filter(Boolean),
+        }),
       });
       setNotice('Profile updated.');
       await refresh();
@@ -331,6 +544,7 @@ function Profile({ profile, refresh }) {
         <label>Name<input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
         <label>Email<input readOnly value={profile.email} /></label>
         <label>Phone<input maxLength={40} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label>
+        <label>Skills <span className="staff-optional">(comma-separated, up to 20)</span><input maxLength={1200} value={form.skills} onChange={(event) => setForm({ ...form, skills: event.target.value })} placeholder="Project management, UX design" /></label>
         <label>Teams<input readOnly value={profile.teams?.join(', ') || 'Not assigned'} /></label>
         <button className="staff-tool-button" type="submit" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</button>
       </form>
@@ -358,6 +572,13 @@ export default function StaffPortalDashboard() {
   const [calendar, setCalendar] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [documents, setDocuments] = useState([]);
+  const [directory, setDirectory] = useState([]);
+  const [knowledge, setKnowledge] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [polls, setPolls] = useState([]);
+  const [feedback, setFeedback] = useState({ kudos: [], directory: [] });
+  const [teamLeadData, setTeamLeadData] = useState({ teams: [], tasks: [] });
   const [notifications, setNotifications] = useState([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -367,15 +588,24 @@ export default function StaffPortalDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [nextProfile, nextTasks, nextAnnouncements, nextCalendar, nextLeave, nextDocuments, nextNotifications] = await Promise.all([
-        requestJson('/api/staff/profile'),
+      const nextProfile = await requestJson('/api/staff/profile');
+      const [nextTasks, nextAnnouncements, nextCalendar, nextLeave, nextDocuments, nextNotifications, nextDirectory, nextKnowledge, nextRequests, nextGoals, nextPolls, nextFeedback] = await Promise.all([
         requestJson('/api/staff/tasks'),
         requestJson('/api/staff/announcements'),
         requestJson('/api/staff/calendar'),
         requestJson('/api/staff/leave'),
         requestJson('/api/staff/documents'),
         requestJson('/api/staff/notifications'),
+        requestJson('/api/staff/directory'),
+        requestJson('/api/staff/knowledge'),
+        requestJson('/api/staff/requests'),
+        requestJson('/api/staff/goals'),
+        requestJson('/api/staff/polls'),
+        requestJson('/api/staff/feedback'),
       ]);
+      const nextTeamLead = nextProfile.role === 'team_lead' && nextProfile.teams.length
+        ? await requestJson('/api/staff/team-management')
+        : { teams: [], tasks: [] };
       setProfile(nextProfile);
       setTasks(nextTasks);
       setAnnouncements(nextAnnouncements);
@@ -384,6 +614,13 @@ export default function StaffPortalDashboard() {
       setDocuments(nextDocuments);
       setNotifications(nextNotifications.notifications);
       setUnreadNotifications(nextNotifications.unreadCount);
+      setDirectory(nextDirectory);
+      setKnowledge(nextKnowledge);
+      setRequests(nextRequests);
+      setGoals(nextGoals);
+      setPolls(nextPolls);
+      setFeedback(nextFeedback);
+      setTeamLeadData(nextTeamLead);
     } catch (requestError) {
       setError(requestError.message || 'Could not load the staff portal.');
     } finally {
@@ -413,7 +650,10 @@ export default function StaffPortalDashboard() {
   }
 
   const outstanding = tasks.filter((task) => task.status !== 'completed').length;
-  const selectedTab = TABS.find(([id]) => id === tab)?.[1] || 'My tasks';
+  const tabs = profile?.role === 'team_lead' && teamLeadData.teams.length
+    ? [...TABS, ['team', 'Team tools']]
+    : TABS;
+  const selectedTab = tabs.find(([id]) => id === tab)?.[1] || 'My tasks';
 
   return (
     <main className="staff-dashboard">
@@ -439,7 +679,7 @@ export default function StaffPortalDashboard() {
         <aside id="staff-portal-navigation" className={`staff-sidebar${menuOpen ? ' is-open' : ''}`}>
           <p className="staff-sidebar-heading">Workspace</p>
           <nav className="staff-tool-nav" aria-label="Staff portal tools">
-            {TABS.map(([id, label]) => (
+            {tabs.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -476,6 +716,12 @@ export default function StaffPortalDashboard() {
               {tab === 'calendar' && <Calendar items={calendar} />}
               {tab === 'leave' && <LeaveRequests requests={leaveRequests} refresh={load} />}
               {tab === 'documents' && <Documents items={documents} />}
+              {tab === 'directory' && <StaffDirectory items={directory} />}
+              {tab === 'knowledge' && <KnowledgeBase items={knowledge} />}
+              {tab === 'requests' && <StaffRequests items={requests} refresh={load} />}
+              {tab === 'goals' && <StaffGoals items={goals} refresh={load} staffId={profile.id} />}
+              {tab === 'feedback' && <StaffFeedback polls={polls} feedback={feedback} refresh={load} />}
+              {tab === 'team' && profile.role === 'team_lead' && teamLeadData.teams.length > 0 && <TeamLeadTools data={teamLeadData} refresh={load} />}
               {tab === 'profile' && <Profile profile={profile} refresh={load} />}
             </section>
           )}

@@ -15,8 +15,11 @@ export async function POST(request, { params }) {
     }
     const { id: taskId } = await params;
     if (body.action === 'start') {
+      if (!await db.canStaffAccessTask(session.staff.id, taskId)) {
+        return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
+      }
       const entry = await db.startStaffTaskTimer({ id: newId('staff-time'), staffId: session.staff.id, taskId });
-      if (!entry) return NextResponse.json({ error: 'Task not found or already completed.' }, { status: 404 });
+      if (!entry) return NextResponse.json({ error: 'Task is already complete or waiting on a prerequisite.' }, { status: 409 });
       await db.recordStaffAuditLog({
         actorType: 'staff',
         actorId: session.staff.id,

@@ -14,6 +14,8 @@ const EMPTY_TASK = {
   category: 'General',
   priority: 'normal',
   dueDate: '',
+  dependencyId: '',
+  recurrence: '',
 };
 
 function formatDate(value) {
@@ -129,6 +131,23 @@ export default function StaffPortalView() {
     }
   }
 
+  async function changeAccountRole(account, role) {
+    setBusy(account.id);
+    try {
+      await readJson(await apiFetch(`/api/manage/staff/${encodeURIComponent(account.id)}/role`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
+      }), 'Could not change the staff role.');
+      toast(`Portal role updated to ${role.replace('_', ' ')}.`, 'success');
+      await loadData();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not change the staff role.', 'error');
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function assignTask(event) {
     event.preventDefault();
     setBusy('task');
@@ -197,6 +216,12 @@ export default function StaffPortalView() {
           ['leave', 'Leave requests'],
           ['documents', 'Shared documents'],
           ['calendar', 'Team calendar'],
+          ['knowledge', 'Knowledge base'],
+          ['requests', 'Approvals'],
+          ['goals', 'Goals'],
+          ['polls', 'Polls'],
+          ['feedback', 'Feedback'],
+          ['templates', 'Task templates'],
           ['activity', 'Activity log'],
         ].map(([id, label]) => (
           <button key={id} type="button" className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>
@@ -300,6 +325,19 @@ export default function StaffPortalView() {
             Due date <span className="staff-optional">(optional)</span>
             <input type="date" value={task.dueDate} onChange={(event) => setTask({ ...task, dueDate: event.target.value })} />
           </label>
+          <label>
+            Prerequisite task <span className="staff-optional">(optional)</span>
+            <select value={task.dependencyId} onChange={(event) => setTask({ ...task, dependencyId: event.target.value })}>
+              <option value="">No prerequisite</option>
+              {tasks.filter((item) => item.status !== 'completed').map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select>
+          </label>
+          <label>
+            Recurring task
+            <select value={task.recurrence} onChange={(event) => setTask({ ...task, recurrence: event.target.value })}>
+              <option value="">No recurrence</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+            </select>
+          </label>
           <button className="btn btn-primary" type="submit" disabled={(!activeAccounts.length && !activeTeams.length) || busy === 'task'}>
             {busy === 'task' ? 'Assigning…' : 'Assign task & email staff'}
           </button>
@@ -327,6 +365,7 @@ export default function StaffPortalView() {
                     <td><span className={`staff-status staff-status--${account.status}`}>{account.status}</span></td>
                     <td>{account.taskCount}</td>
                     <td className="staff-actions">
+                      {account.status === 'active' && <label className="staff-role-control"><span className="staff-sr-only">Role for {account.name}</span><select value={account.role || 'staff'} disabled={busy === account.id} onChange={(event) => changeAccountRole(account, event.target.value)}><option value="staff">Staff</option><option value="team_lead">Team lead</option></select></label>}
                       {account.status === 'pending' ? (
                         <button type="button" className="staff-text-button" disabled={busy === account.id} onClick={() => resendInvitation(account)}>Resend invite</button>
                       ) : (
@@ -381,6 +420,12 @@ export default function StaffPortalView() {
       {tab === 'leave' && <StaffLeaveAdminPanel />}
       {tab === 'documents' && <StaffDocumentsAdminPanel />}
       {tab === 'calendar' && <StaffCalendarAdminPanel teams={teams} />}
+      {tab === 'knowledge' && <StaffKnowledgeAdminPanel />}
+      {tab === 'requests' && <StaffRequestsAdminPanel />}
+      {tab === 'goals' && <StaffGoalsAdminPanel />}
+      {tab === 'polls' && <StaffPollsAdminPanel />}
+      {tab === 'feedback' && <StaffFeedbackAdminPanel />}
+      {tab === 'templates' && <StaffTaskTemplatesAdminPanel accounts={activeAccounts} teams={activeTeams} />}
       {tab === 'activity' && <StaffAuditPanel />}
     </section>
   );
@@ -843,4 +888,235 @@ function dateLabel(value) {
 
 function dateRange(item) {
   return item.startDate === item.endDate ? dateLabel(item.startDate) : `${dateLabel(item.startDate)} – ${dateLabel(item.endDate)}`;
+}
+
+function StaffKnowledgeAdminPanel() {
+  const empty = { id: '', title: '', category: 'General', content: '', published: true };
+  const [items, setItems] = useState([]);
+  const [form, setForm] = useState(empty);
+  const [revisions, setRevisions] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    try {
+      setItems(await readJson(await apiFetch('/api/manage/staff/knowledge'), 'Could not load knowledge articles.'));
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not load knowledge articles.', 'error');
+    }
+  }
+  useEffect(() => { load(); }, []);
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await readJson(await apiFetch('/api/manage/staff/knowledge', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
+      }), 'Could not save the knowledge article.');
+      toast(form.id ? 'Article updated.' : 'Article created.', 'success');
+      setForm(empty);
+      setRevisions([]);
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not save the article.', 'error');
+    } finally { setBusy(false); }
+  }
+
+  async function showRevisions(item) {
+    try {
+      setRevisions(await readJson(await apiFetch(`/api/manage/staff/knowledge/${encodeURIComponent(item.id)}`), 'Could not load article history.'));
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not load article history.', 'error');
+    }
+  }
+
+  async function remove(item) {
+    if (!window.confirm(`Delete “${item.title}”?`)) return;
+    try {
+      await readJson(await apiFetch(`/api/manage/staff/knowledge/${encodeURIComponent(item.id)}`, { method: 'DELETE' }), 'Could not delete the article.');
+      toast('Article deleted.', 'success');
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not delete the article.', 'error');
+    }
+  }
+
+  return (
+    <div className="staff-admin-grid">
+      <form className="staff-admin-card staff-admin-form" onSubmit={save}>
+        <h3>{form.id ? 'Edit knowledge article' : 'Publish a knowledge article'}</h3>
+        <label>Title<input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
+        <label>Category<input maxLength={80} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} /></label>
+        <label>Content<textarea required maxLength={20000} rows={10} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} /></label>
+        <label className="staff-checkbox-label"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /> Published to staff</label>
+        <div className="staff-inline-buttons"><button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : form.id ? 'Save article' : 'Create article'}</button>{form.id && <button className="btn btn-secondary" type="button" onClick={() => setForm(empty)}>Cancel edit</button>}</div>
+      </form>
+      <section className="staff-admin-card">
+        <div className="staff-card-heading"><h3>Knowledge library</h3><span>{items.length} articles</span></div>
+        {!items.length ? <p className="staff-help">No articles created yet.</p> : items.map((item) => (
+          <article className="staff-tool-card" key={item.id}>
+            <div className="staff-tool-card-heading"><h4>{item.title}</h4><span className={`staff-status staff-status--${item.published ? 'active' : 'pending'}`}>{item.published ? 'Published' : 'Draft'} · v{item.version}</span></div>
+            <p>{item.category}</p>
+            <div className="staff-inline-buttons">
+              <button className="staff-text-button" type="button" onClick={() => setForm({ id: item.id, title: item.title, category: item.category, content: item.content, published: item.published })}>Edit</button>
+              <button className="staff-text-button" type="button" onClick={() => showRevisions(item)}>History</button>
+              <button className="staff-text-button staff-danger-button" type="button" onClick={() => remove(item)}>Delete</button>
+            </div>
+          </article>
+        ))}
+        {!!revisions.length && <section className="staff-tool-card"><h4>Revision history</h4>{revisions.map((revision) => <details key={revision.version}><summary>Version {revision.version} · {revision.createdAt ? new Date(revision.createdAt).toLocaleString() : ''} · {revision.editedBy}</summary><p><strong>{revision.title}</strong> · {revision.category}</p><p className="staff-pre-wrap">{revision.content}</p></details>)}</section>}
+      </section>
+    </div>
+  );
+}
+
+function StaffRequestsAdminPanel() {
+  const [items, setItems] = useState([]);
+  async function load() {
+    try {
+      setItems(await readJson(await apiFetch('/api/manage/staff/requests'), 'Could not load staff requests.'));
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not load staff requests.', 'error');
+    }
+  }
+  useEffect(() => { load(); }, []);
+
+  async function review(item, status) {
+    const note = window.prompt(`Optional note for ${item.staffName}:`, '');
+    if (note === null) return;
+    try {
+      const result = await readJson(await apiFetch(`/api/manage/staff/requests/${encodeURIComponent(item.id)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, note }),
+      }), 'Could not review the request.');
+      toast(`Request ${status}.${notificationEmailWarning(result.emailErrors)}`, result.emailErrors ? 'error' : 'success');
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not review the request.', 'error');
+    }
+  }
+
+  const pending = items.filter((item) => item.status === 'pending').length;
+  return <section className="staff-admin-card"><div className="staff-card-heading"><h3>Expense & equipment approvals</h3><span>{pending} pending · {items.length} total</span></div>{!items.length ? <p className="staff-help">Staff approval requests will appear here.</p> : <div className="staff-tool-list">{items.map((item) => <article className="staff-tool-card" key={item.id}><div className="staff-tool-card-heading"><h4>{item.title}</h4><span className={`staff-status staff-status--${item.status}`}>{item.status}</span></div><p>{item.staffName} · {item.requestType}{item.amount != null ? ` · ${item.currency} ${Number(item.amount).toFixed(2)}` : ''}</p><p className="staff-pre-wrap">{item.details}</p>{item.reviewerNote && <p className="staff-help">Review note: {item.reviewerNote}</p>}{item.status === 'pending' && <div className="staff-inline-buttons"><button className="btn btn-primary" type="button" onClick={() => review(item, 'approved')}>Approve</button><button className="btn btn-secondary" type="button" onClick={() => review(item, 'rejected')}>Reject</button></div>}</article>)}</div>}</section>;
+}
+
+function StaffGoalsAdminPanel() {
+  const [items, setItems] = useState([]);
+  async function load() {
+    try {
+      setItems(await readJson(await apiFetch('/api/manage/staff/goals'), 'Could not load staff goals.'));
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not load staff goals.', 'error');
+    }
+  }
+  useEffect(() => { load(); }, []);
+  return <section className="staff-admin-card"><div className="staff-card-heading"><h3>Staff development goals</h3><span>{items.length} goals</span></div>{!items.length ? <p className="staff-help">Staff goals will appear here once they are created.</p> : <div className="staff-tool-list">{items.map((goal) => <article className="staff-tool-card" key={goal.id}><div className="staff-tool-card-heading"><h4>{goal.title}</h4><span className={`staff-status staff-status--${goal.status}`}>{goal.status}</span></div><p>{goal.staffName}{goal.dueDate ? ` · Target ${dateLabel(goal.dueDate)}` : ''}</p>{goal.details && <p>{goal.details}</p>}{goal.checkins?.map((checkin) => <p className="staff-goal-checkin" key={checkin.id}><strong>{checkin.progress}%</strong> {checkin.note} · {new Date(checkin.createdAt).toLocaleDateString()}</p>)}</article>)}</div>}</section>;
+}
+
+function StaffPollsAdminPanel() {
+  const [items, setItems] = useState([]);
+  const [form, setForm] = useState({ question: '', options: '' });
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    try {
+      setItems(await readJson(await apiFetch('/api/manage/staff/polls'), 'Could not load polls.'));
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not load polls.', 'error');
+    }
+  }
+  useEffect(() => { load(); }, []);
+  async function create(event) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await readJson(await apiFetch('/api/manage/staff/polls', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: form.question, options: form.options.split('\n').map((option) => option.trim()).filter(Boolean) }),
+      }), 'Could not create the poll.');
+      setForm({ question: '', options: '' });
+      toast('Poll created.', 'success');
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not create the poll.', 'error');
+    } finally { setBusy(false); }
+  }
+  async function close(item) {
+    try {
+      await readJson(await apiFetch(`/api/manage/staff/polls/${encodeURIComponent(item.id)}`, { method: 'PATCH' }), 'Could not close the poll.');
+      toast('Poll closed.', 'success');
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not close the poll.', 'error');
+    }
+  }
+  return <div className="staff-admin-grid"><form className="staff-admin-card staff-admin-form" onSubmit={create}><h3>Create a staff poll</h3><label>Question<input required maxLength={300} value={form.question} onChange={(event) => setForm({ ...form, question: event.target.value })} /></label><label>Answer options (one per line)<textarea required rows={5} value={form.options} onChange={(event) => setForm({ ...form, options: event.target.value })} /></label><p className="staff-help">Add 2 to 8 distinct options.</p><button className="btn btn-primary" disabled={busy}>{busy ? 'Creating…' : 'Create poll'}</button></form><section className="staff-admin-card"><div className="staff-card-heading"><h3>Polls</h3><span>{items.length} total</span></div>{!items.length ? <p className="staff-help">No polls created yet.</p> : items.map((poll) => <article className="staff-tool-card" key={poll.id}><div className="staff-tool-card-heading"><h4>{poll.question}</h4><span className={`staff-status staff-status--${poll.status}`}>{poll.status}</span></div>{poll.options?.map((option, index) => <p key={option}>{option} · {poll.results?.[index] || 0} votes</p>)}{poll.status === 'open' && <button className="staff-text-button" type="button" onClick={() => close(poll)}>Close poll</button>}</article>)}</section></div>;
+}
+
+function StaffFeedbackAdminPanel() {
+  const [feedback, setFeedback] = useState({ suggestions: [], kudos: [] });
+  async function load() {
+    try {
+      setFeedback(await readJson(await apiFetch('/api/manage/staff/feedback'), 'Could not load staff feedback.'));
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not load staff feedback.', 'error');
+    }
+  }
+  useEffect(() => { load(); }, []);
+  return <div className="staff-tools-columns"><section className="staff-admin-card"><h3>Suggestions</h3>{!feedback.suggestions.length ? <p className="staff-help">No suggestions submitted.</p> : feedback.suggestions.map((item) => <article className="staff-tool-card" key={item.id}><div className="staff-tool-card-heading"><strong>{item.anonymous ? 'Anonymous' : item.staffName}</strong><time>{new Date(item.createdAt).toLocaleDateString()}</time></div><p className="staff-pre-wrap">{item.message}</p></article>)}</section><section className="staff-admin-card"><h3>Recognition</h3>{!feedback.kudos.length ? <p className="staff-help">No kudos yet.</p> : feedback.kudos.map((item) => <article className="staff-tool-card" key={item.id}><strong>{item.staffName} recognized {item.recipientName}</strong><p className="staff-pre-wrap">{item.message}</p><time>{new Date(item.createdAt).toLocaleDateString()}</time></article>)}</section></div>;
+}
+
+function StaffTaskTemplatesAdminPanel({ accounts, teams }) {
+  const initial = { assignee: '', ownerStaffId: '', title: '', description: '', category: 'General', priority: 'normal', dueDate: '', recurrence: '' };
+  const [items, setItems] = useState([]);
+  const [form, setForm] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    try {
+      setItems(await readJson(await apiFetch('/api/manage/staff/task-templates'), 'Could not load task templates.'));
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not load task templates.', 'error');
+    }
+  }
+  useEffect(() => { load(); }, []);
+  const teamId = form.assignee.startsWith('team:') ? form.assignee.slice(5) : '';
+  const selectedTeam = teams.find((team) => team.id === teamId);
+  async function create(event) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const body = {
+        ...form,
+        staffId: form.assignee.startsWith('staff:') ? form.assignee.slice(6) : '',
+        teamId,
+        ownerStaffId: teamId ? form.ownerStaffId : '',
+      };
+      delete body.assignee;
+      await readJson(await apiFetch('/api/manage/staff/task-templates', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      }), 'Could not create the task template.');
+      setForm(initial);
+      toast('Task template saved.', 'success');
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not create the task template.', 'error');
+    } finally { setBusy(false); }
+  }
+  async function run(item) {
+    try {
+      const result = await readJson(await apiFetch(`/api/manage/staff/task-templates/${encodeURIComponent(item.id)}`, { method: 'POST' }), 'Could not create a task from the template.');
+      toast(`Task created from template.${notificationEmailWarning(result.emailErrors)}`, result.emailErrors ? 'error' : 'success');
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not run the template.', 'error');
+    }
+  }
+  async function remove(item) {
+    if (!window.confirm(`Delete template “${item.title}”?`)) return;
+    try {
+      await readJson(await apiFetch(`/api/manage/staff/task-templates/${encodeURIComponent(item.id)}`, { method: 'DELETE' }), 'Could not delete the template.');
+      await load();
+    } catch (error) {
+      if (!(error && error.auth)) toast(error.message || 'Could not delete the template.', 'error');
+    }
+  }
+  return <div className="staff-admin-grid"><form className="staff-admin-card staff-admin-form" onSubmit={create}><h3>Create a reusable task</h3><label>Assign to<select required value={form.assignee} onChange={(event) => setForm({ ...form, assignee: event.target.value, ownerStaffId: '' })}><option value="">Choose staff member or team</option><optgroup label="Staff">{accounts.map((account) => <option key={account.id} value={`staff:${account.id}`}>{account.name}</option>)}</optgroup><optgroup label="Teams">{teams.map((team) => <option key={team.id} value={`team:${team.id}`}>{team.name}</option>)}</optgroup></select></label>{selectedTeam && <label>Task lead<select required value={form.ownerStaffId} onChange={(event) => setForm({ ...form, ownerStaffId: event.target.value })}><option value="">Choose task lead</option>{selectedTeam.members.filter((member) => member.status === 'active').map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>}<label>Title<input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label><label>Instructions<textarea required maxLength={4000} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label><label>Category<input maxLength={80} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} /></label><label>Priority<select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label><label>Due date<input type="date" value={form.dueDate} onChange={(event) => setForm({ ...form, dueDate: event.target.value })} /></label><label>Repeat<select value={form.recurrence} onChange={(event) => setForm({ ...form, recurrence: event.target.value })}><option value="">No recurrence</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label><button className="btn btn-primary" disabled={busy || !form.assignee}>{busy ? 'Saving…' : 'Save template'}</button></form><section className="staff-admin-card"><div className="staff-card-heading"><h3>Task templates</h3><span>{items.length} saved</span></div>{!items.length ? <p className="staff-help">Save common assignments to reuse them.</p> : items.map((item) => <article className="staff-tool-card" key={item.id}><div className="staff-tool-card-heading"><h4>{item.title}</h4><span>{item.priority} priority</span></div><p>{item.staffName || item.teamName}{item.recurrence ? ` · ${item.recurrence}` : ''}</p><p>{item.description}</p><div className="staff-inline-buttons"><button className="staff-text-button" type="button" onClick={() => run(item)}>Create task</button><button className="staff-text-button staff-danger-button" type="button" onClick={() => remove(item)}>Delete</button></div></article>)}</section></div>;
 }

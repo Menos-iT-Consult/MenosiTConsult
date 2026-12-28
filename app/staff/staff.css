@@ -561,7 +561,128 @@
   gap: 16px;
 }
 
+.staff-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+
+.staff-directory-grid > .staff-tool-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.staff-directory-grid .staff-tool-card > p {
+  margin: 0;
+}
+
+.staff-directory-grid a {
+  overflow-wrap: anywhere;
+}
+
+.staff-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.staff-skill-list span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eaf6fc;
+  color: #17668c;
+  font-size: 11px;
+}
+
+.staff-knowledge-article summary {
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.staff-knowledge-article summary strong {
+  color: #1c344a;
+  overflow-wrap: anywhere;
+}
+
+.staff-knowledge-category,
+.staff-knowledge-article summary small {
+  color: #718396;
+  font-size: 11px;
+}
+
+.staff-request-amount {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.staff-poll-option,
+.staff-poll-result,
+.staff-goal-checkin {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e0e8ef;
+  border-radius: 8px;
+  background: #f8fbfd;
+  color: #334a60;
+  text-align: left;
+}
+
+.staff-poll-option {
+  cursor: pointer;
+}
+
+.staff-poll-option:hover {
+  border-color: #1687bd;
+  background: #eaf6fc;
+}
+
+.staff-poll-result {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.staff-goal-checkin-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 130px) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.staff-goal-checkin-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #52697e;
+  font-size: 12px;
+}
+
+.staff-goal-checkin-form input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #d7e2eb;
+  border-radius: 8px;
+}
+
+.staff-goal-checkin {
+  margin-bottom: 0;
+  font-size: 13px;
+}
+
 .staff-profile-feedback {
+  grid-column: 1 / -1;
+}
+
+.staff-tools-columns > .staff-form-error,
+.staff-tools-columns > .staff-form-success {
   grid-column: 1 / -1;
 }
 
@@ -886,6 +1007,10 @@
 
 @media (max-width: 900px) {
   .staff-tools-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-goal-checkin-form {
     grid-template-columns: minmax(0, 1fr);
   }
 }

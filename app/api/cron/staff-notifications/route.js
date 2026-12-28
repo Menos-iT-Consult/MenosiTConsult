@@ -5,7 +5,10 @@ const db = require('../../../../backend/db');
 const mailer = require('../../../../backend/mailer');
 const { noDbErrorResponse, requireDbResponse } = require('../../../../lib/api-helpers');
 const { getStaffSiteUrl } = require('../../../../lib/staff-site-url');
-const { deliverPendingStaffNotificationEmails } = require('../../../../lib/staff-notification-delivery');
+const {
+  createAndSendStaffNotifications,
+  deliverPendingStaffNotificationEmails,
+} = require('../../../../lib/staff-notification-delivery');
 
 function isAuthorized(request) {
   const secret = process.env.CRON_SECRET;
@@ -51,6 +54,25 @@ export async function GET(request) {
     });
 
     const reminderRows = await db.createStaffNotifications(reminders);
+    const recurringTasks = await db.generateRecurringStaffTasks(today);
+    const recurringAssignments = [];
+    for (const task of recurringTasks) {
+      const assignees = await db.getStaffTaskAssignees(task.id);
+      recurringAssignments.push(...assignees.map((staff) => ({
+        staffId: staff.id,
+        type: 'task_assigned',
+        title: `Recurring task: ${task.title}`,
+        body: `${task.priority.toUpperCase()} priority · ${task.category}\nDue: ${task.dueDate || today}\n\n${task.description}`,
+        href: '/staff/portal',
+        dedupeKey: `recurring-task:${task.id}:${staff.id}`,
+      })));
+    }
+    const recurringDelivery = await createAndSendStaffNotifications({
+      db,
+      mailer,
+      portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
+      notifications: recurringAssignments,
+    });
     let weeklyRows = [];
     const now = new Date();
     if (now.getUTCDay() === 1) {
@@ -74,22 +96,23 @@ export async function GET(request) {
       portalUrl: new URL('/staff/portal', getStaffSiteUrl(request)).toString(),
       limit: 200,
     });
-    if (reminderRows.length || weeklyRows.length || delivery.emailErrors) {
+    if (reminderRows.length || weeklyRows.length || recurringTasks.length || delivery.emailErrors || recurringDelivery.emailErrors) {
       await db.recordStaffAuditLog({
         actorType: 'system',
         actorName: 'Notification scheduler',
         action: 'notifications.processed',
         entityType: 'notification_batch',
         entityId: today,
-        summary: `Created ${reminderRows.length} task reminders and ${weeklyRows.length} weekly summaries; sent ${delivery.emailsSent} emails.`,
-        metadata: { emailErrors: delivery.emailErrors },
+        summary: `Created ${reminderRows.length} task reminders, ${recurringTasks.length} recurring tasks, and ${weeklyRows.length} weekly summaries; sent ${delivery.emailsSent + recurringDelivery.emailsSent} emails.`,
+        metadata: { emailErrors: delivery.emailErrors + recurringDelivery.emailErrors },
       });
     }
     return NextResponse.json({
       remindersCreated: reminderRows.length,
+      recurringTasksCreated: recurringTasks.length,
       weeklySummariesCreated: weeklyRows.length,
-      emailsSent: delivery.emailsSent,
-      emailErrors: delivery.emailErrors,
+      emailsSent: delivery.emailsSent + recurringDelivery.emailsSent,
+      emailErrors: delivery.emailErrors + recurringDelivery.emailErrors,
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

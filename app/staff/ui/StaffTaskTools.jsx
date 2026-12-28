@@ -16,15 +16,15 @@ async function requestJson(url, options, admin) {
   return data;
 }
 
-export function StaffTaskTools({ task, onRefresh, timerBlocked }) {
-  return <TaskTools task={task} admin={false} onRefresh={onRefresh} timerBlocked={timerBlocked} />;
+export function StaffTaskTools({ task, onRefresh, timerBlocked, statusBlocked }) {
+  return <TaskTools task={task} admin={false} onRefresh={onRefresh} timerBlocked={timerBlocked} statusBlocked={statusBlocked} />;
 }
 
 export function AdminTaskTools({ task, onRefresh }) {
   return <TaskTools task={task} admin onRefresh={onRefresh} />;
 }
 
-function TaskTools({ task, admin, onRefresh, timerBlocked = false }) {
+function TaskTools({ task, admin, onRefresh, timerBlocked = false, statusBlocked = false }) {
   const [comments, setComments] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -136,7 +136,7 @@ function TaskTools({ task, admin, onRefresh, timerBlocked = false }) {
       <div className="staff-task-tool-actions">
         <span className="staff-task-time">Tracked: {formatDuration(task.timeSeconds || 0)}</span>
         {!admin && (task.status !== 'completed' || task.timerStartedAt) && (
-          <button type="button" className="staff-tool-button" disabled={busy === 'timer' || (timerBlocked && !task.timerStartedAt)} onClick={toggleTimer}>
+          <button type="button" className="staff-tool-button" disabled={busy === 'timer' || (timerBlocked && !task.timerStartedAt) || (statusBlocked && !task.timerStartedAt)} onClick={toggleTimer}>
             {busy === 'timer' ? 'Saving…' : task.timerStartedAt ? 'Stop timer' : 'Start timer'}
           </button>
         )}
@@ -145,8 +145,8 @@ function TaskTools({ task, admin, onRefresh, timerBlocked = false }) {
             Update status
             <select value={task.status} disabled={busy === 'status'} onChange={(event) => updateStatus(event.target.value)}>
               <option value="pending">Pending</option>
-              <option value="in_progress">In progress</option>
-              <option value="completed">Completed</option>
+              <option value="in_progress" disabled={statusBlocked}>In progress</option>
+              <option value="completed" disabled={statusBlocked}>Completed</option>
             </select>
           </label>
         )}
