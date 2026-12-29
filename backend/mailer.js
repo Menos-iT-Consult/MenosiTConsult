@@ -731,6 +731,28 @@ async function sendBrandedBroadcastEmail({ to, name, subject, message, portalUrl
     }
 }
 
+async function sendRecruiterPortalInvitationEmail({ to, name, setupUrl, transporter = getTransporter() }) {
+  if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+  try {
+    await transporter.sendMail({
+      from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+      to,
+      subject: 'Set up your Menos iT Consult recruiter account',
+      text: `Hello ${name},\n\nAn administrator created a recruiter portal account for you. Set your password within 7 days:\n${setupUrl}\n\nIf you were not expecting this invitation, contact your administrator.`,
+      html: brandedBroadcastHtml({
+        subject: 'Set up your recruiter account',
+        message: 'An administrator created a recruiter portal account for you. Use the button below to set your password within seven days.',
+        name,
+        portalUrl: setupUrl,
+      }),
+    });
+    return { ok: true, error: '' };
+  } catch (error) {
+    console.error('Recruiter portal invitation email error:', error);
+    return { ok: false, error: error?.message || String(error) };
+  }
+}
+
 async function sendAcademyNotificationEmail({
   to,
   subject,
@@ -773,6 +795,7 @@ module.exports = {
   sendStaffTaskAssignmentEmail,
   sendStaffPortalNotificationEmail,
   sendBrandedBroadcastEmail,
+  sendRecruiterPortalInvitationEmail,
 };
 
 

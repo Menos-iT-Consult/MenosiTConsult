@@ -4,6 +4,7 @@ const { verifySignedCookie } = require('./lib/signed-cookie-verification');
 const { isAcademyHostname, shouldRewriteAcademyRoot } = require('./lib/academy-site-url');
 const { isStaffHostname } = require('./lib/staff-site-url');
 const { isInternHostname } = require('./lib/intern-site-url');
+const { isRecruiterHostname } = require('./lib/recruiter-site-url');
 
 /**
  * Auth gate for /admin.
@@ -25,6 +26,7 @@ const { isInternHostname } = require('./lib/intern-site-url');
 const COOKIE_NAME = 'admin_auth';
 const STAFF_COOKIE_NAME = 'staff_portal_session';
 const INTERN_COOKIE_NAME = 'intern_portal_session';
+const RECRUITER_COOKIE_NAME = 'recruiter_portal_session';
 const ACADEMY_API_HANDLER_PREFIXES = [
   '/api/academy/admin/',
   '/api/academy/auth/',
@@ -53,6 +55,25 @@ export async function middleware(request) {
   const academyHostname = isAcademyHostname(requestHostname);
   const staffHostname = isStaffHostname(requestHostname);
   const internHostname = isInternHostname(requestHostname);
+  const recruiterHostname = isRecruiterHostname(requestHostname);
+
+  if (recruiterHostname && pathname === '/') {
+    const hasRecruiterSession = await signedCookieValid(request, RECRUITER_COOKIE_NAME, secret);
+    return rewrite(request, hasRecruiterSession ? '/recruiter/portal' : '/recruiter/login');
+  }
+
+  if (pathname === '/recruiter' || pathname.startsWith('/recruiter/')) {
+    if (!recruiterHostname) return new NextResponse(null, { status: 404 });
+    const hasRecruiterSession = await signedCookieValid(request, RECRUITER_COOKIE_NAME, secret);
+    if (pathname === '/recruiter/login' || pathname === '/recruiter/setup') return NextResponse.next();
+    if (hasRecruiterSession) return NextResponse.next();
+    return redirect(request, '/recruiter/login');
+  }
+
+  if (pathname === '/api/recruiter' || pathname.startsWith('/api/recruiter/')) {
+    if (!recruiterHostname) return NextResponse.json({ error: 'Not found.' }, { status: 401 });
+    return NextResponse.next();
+  }
 
   if (internHostname && pathname === '/') {
     const hasInternSession = await signedCookieValid(request, INTERN_COOKIE_NAME, secret);
@@ -236,11 +257,15 @@ export const config = {
     '/api/staff/:path*',
     '/api/intern',
     '/api/intern/:path*',
+    '/api/recruiter',
+    '/api/recruiter/:path*',
     '/contact',
     '/instructor',
     '/instructor/:path*',
     '/intern',
     '/intern/:path*',
+    '/recruiter',
+    '/recruiter/:path*',
     '/staff/:path*',
     '/staff',
     '/student',

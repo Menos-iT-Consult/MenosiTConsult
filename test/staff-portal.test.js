@@ -10,6 +10,7 @@ const {
 } = require('../lib/staff-portal');
 const { isStaffHostname, getStaffSiteUrl } = require('../lib/staff-site-url');
 const { isInternHostname, getInternSiteUrl } = require('../lib/intern-site-url');
+const { isRecruiterHostname, getRecruiterSiteUrl } = require('../lib/recruiter-site-url');
 const {
   validateStaffAnnouncement,
   validateStaffCalendarEvent,
@@ -199,5 +200,25 @@ test('intern host routing recognizes its production domain and local development
     else process.env.NODE_ENV = previousNodeEnv;
     if (previousInternUrl === undefined) delete process.env.INTERN_SITE_URL;
     else process.env.INTERN_SITE_URL = previousInternUrl;
+  }
+});
+
+test('recruiter host routing recognizes its production domain and local development host', () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousRecruiterUrl = process.env.RECRUITER_SITE_URL;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.RECRUITER_SITE_URL;
+    assert.equal(isRecruiterHostname('recruiter.menositconsult.com'), true);
+    assert.equal(isRecruiterHostname('staff.menositconsult.com'), false);
+    process.env.NODE_ENV = 'development';
+    assert.equal(isRecruiterHostname('recruiter.localhost:3000'), true);
+    assert.equal(isRecruiterHostname('intern.localhost:3000'), false);
+    assert.equal(getRecruiterSiteUrl({ url: 'http://localhost:3000/admin' }), 'http://recruiter.localhost:3000');
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousRecruiterUrl === undefined) delete process.env.RECRUITER_SITE_URL;
+    else process.env.RECRUITER_SITE_URL = previousRecruiterUrl;
   }
 });

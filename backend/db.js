@@ -462,6 +462,31 @@ async function initDb() {
     outcome text NOT NULL,
     completed_at timestamptz NOT NULL DEFAULT now()
   );`);
+  await q(`CREATE TABLE IF NOT EXISTS recruiter_portal_accounts (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL UNIQUE,
+    phone text NOT NULL DEFAULT '',
+    password_hash text,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','disabled')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS recruiter_portal_invitations (
+    id text PRIMARY KEY,
+    recruiter_id text NOT NULL REFERENCES recruiter_portal_accounts(id) ON DELETE CASCADE,
+    token_hash text NOT NULL UNIQUE,
+    expires_at timestamptz NOT NULL,
+    consumed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS recruiter_application_assignments (
+    recruiter_id text NOT NULL REFERENCES recruiter_portal_accounts(id) ON DELETE CASCADE,
+    application_id text NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
+    assigned_by text NOT NULL DEFAULT 'Administrator',
+    assigned_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (recruiter_id, application_id)
+  );`);
   await q(`CREATE TABLE IF NOT EXISTS staff_teams (
     id text PRIMARY KEY,
     name text NOT NULL,
@@ -1437,6 +1462,190 @@ async function listInternAnnouncements() {
     'SELECT * FROM intern_announcements WHERE published = true ORDER BY created_at DESC'
   );
   return rows.map((row) => ({ id: row.id, title: row.title, body: row.body, createdAt: iso(row.created_at) }));
+}
+
+function mapRecruiterAccount(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone || '',
+    status: row.status,
+    createdAt: iso(row.created_at),
+  };
+}
+
+async function listRecruiterAccounts() {
+  const { rows } = await needPool().query(
+    `SELECT recruiter.*, COUNT(DISTINCT assignment.application_id)::int AS applicant_count
+       FROM recruiter_portal_accounts recruiter
+       LEFT JOIN recruiter_application_assignments assignment ON assignment.recruiter_id = recruiter.id
+      GROUP BY recruiter.id ORDER BY recruiter.created_at DESC`
+  );
+  return rows.map((row) => ({ ...mapRecruiterAccount(row), applicantCount: Number(row.applicant_count || 0) }));
+}
+
+async function getRecruiterAccount(id) {
+  const { rows } = await needPool().query('SELECT * FROM recruiter_portal_accounts WHERE id=$1', [id]);
+  return mapRecruiterAccount(rows[0]);
+}
+
+async function getRecruiterAuthByEmail(email) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM recruiter_portal_accounts WHERE LOWER(email)=LOWER($1) LIMIT 1',
+    [email]
+  );
+  return rows[0] ? { ...mapRecruiterAccount(rows[0]), passwordHash: rows[0].password_hash || '' } : null;
+}
+
+async function createRecruiterInvitation({ id, name, email, tokenHash, expiresAt }) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO recruiter_portal_accounts (id,name,email,status)
+       VALUES ($1,$2,$3,'pending') RETURNING *`,
+      [id, name, email]
+    );
+    await client.query(
+      `INSERT INTO recruiter_portal_invitations (id,recruiter_id,token_hash,expires_at)
+       VALUES ($1,$2,$3,$4)`,
+      [newId('recruiter-invite'), id, tokenHash, expiresAt]
+    );
+    return mapRecruiterAccount(rows[0]);
+  });
+}
+
+async function acceptRecruiterInvitation(tokenHash, passwordHash) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `SELECT invitation.id AS invitation_id, invitation.expires_at, invitation.consumed_at,
+              account.*, now() AS database_now
+         FROM recruiter_portal_invitations invitation
+         JOIN recruiter_portal_accounts account ON account.id=invitation.recruiter_id
+        WHERE invitation.token_hash=$1 FOR UPDATE OF invitation, account`,
+      [tokenHash]
+    );
+    const account = rows[0];
+    if (!account || account.status !== 'pending' || account.consumed_at ||
+        new Date(account.expires_at).getTime() <= new Date(account.database_now).getTime()) return null;
+    await client.query('UPDATE recruiter_portal_invitations SET consumed_at=now() WHERE id=$1', [account.invitation_id]);
+    const { rows: updated } = await client.query(
+      `UPDATE recruiter_portal_accounts SET password_hash=$2,status='active',updated_at=now()
+        WHERE id=$1 AND status='pending' RETURNING *`,
+      [account.id, passwordHash]
+    );
+    return mapRecruiterAccount(updated[0]);
+  });
+}
+
+async function setRecruiterAccountStatus(id, status) {
+  const { rows } = await needPool().query(
+    `UPDATE recruiter_portal_accounts SET status=$2,updated_at=now() WHERE id=$1 RETURNING *`,
+    [id, status]
+  );
+  return mapRecruiterAccount(rows[0]);
+}
+
+async function assignCareerApplicationsToRecruiter(recruiterId, applicationIds) {
+  const ids = [...new Set(applicationIds.map((value) => String(value || '').trim()).filter(Boolean))];
+  if (!ids.length) return [];
+  const { rows } = await needPool().query(
+    `INSERT INTO recruiter_application_assignments (recruiter_id, application_id)
+       SELECT $1, application.id
+         FROM career_applications application
+        WHERE application.id = ANY($2::text[])
+       ON CONFLICT DO NOTHING
+       RETURNING application_id`,
+    [recruiterId, ids]
+  );
+  return rows.map((row) => row.application_id);
+}
+
+async function listRecruiterAssignedApplications(recruiterId) {
+  const { rows } = await needPool().query(
+    `SELECT application.*, posting.title AS posting_title
+       FROM recruiter_application_assignments assignment
+       JOIN career_applications application ON application.id=assignment.application_id
+       JOIN career_postings posting ON posting.id=application.posting_id
+      WHERE assignment.recruiter_id=$1
+      ORDER BY application.submitted_at DESC`,
+    [recruiterId]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    postingId: row.posting_id,
+    postingTitle: row.posting_title,
+    submittedAt: iso(row.submitted_at),
+    name: row.name,
+    email: row.email,
+    phone: row.phone || '',
+    coverLetter: row.cover_letter || '',
+    resumeFilename: row.resume_filename || '',
+    hasResume: row.resume_bytes != null,
+    status: row.status,
+  }));
+}
+
+async function recruiterCanAccessApplication(recruiterId, applicationId) {
+  const { rows } = await needPool().query(
+    `SELECT 1 FROM recruiter_application_assignments
+      WHERE recruiter_id=$1 AND application_id=$2`,
+    [recruiterId, applicationId]
+  );
+  return Boolean(rows[0]);
+}
+
+async function getRecruiterApplication(recruiterId, applicationId) {
+  const { rows } = await needPool().query(
+    `SELECT application.*, posting.title AS posting_title
+       FROM recruiter_application_assignments assignment
+       JOIN career_applications application ON application.id=assignment.application_id
+       JOIN career_postings posting ON posting.id=application.posting_id
+      WHERE assignment.recruiter_id=$1 AND application.id=$2`,
+    [recruiterId, applicationId]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    postingTitle: row.posting_title,
+    submittedAt: iso(row.submitted_at),
+    name: row.name,
+    email: row.email,
+    phone: row.phone || '',
+    coverLetter: row.cover_letter || '',
+    resumeFilename: row.resume_filename || '',
+    hasResume: row.resume_bytes != null,
+    status: row.status,
+  };
+}
+
+async function getRecruiterApplicationResume(recruiterId, applicationId) {
+  const { rows } = await needPool().query(
+    `SELECT application.resume_filename, application.resume_content_type, application.resume_bytes
+       FROM recruiter_application_assignments assignment
+       JOIN career_applications application ON application.id=assignment.application_id
+      WHERE assignment.recruiter_id=$1 AND application.id=$2 AND application.resume_bytes IS NOT NULL`,
+    [recruiterId, applicationId]
+  );
+  return rows[0] ? {
+    filename: rows[0].resume_filename,
+    contentType: rows[0].resume_content_type,
+    bytes: rows[0].resume_bytes,
+  } : null;
+}
+
+async function updateRecruiterApplicationStatus(recruiterId, applicationId, status) {
+  const { rows } = await needPool().query(
+    `UPDATE career_applications application
+        SET status=$3
+      WHERE application.id=$2 AND EXISTS (
+        SELECT 1 FROM recruiter_application_assignments assignment
+         WHERE assignment.recruiter_id=$1 AND assignment.application_id=$2
+      ) RETURNING id`,
+    [recruiterId, applicationId, status]
+  );
+  return rows[0] ? { id: rows[0].id, status } : null;
 }
 
 async function recordBroadcast({ id, audience, subject, message, scheduledAt, recipientCount, sentCount, failedCount }) {
@@ -3915,6 +4124,11 @@ module.exports = {
   updateInternTaskStatus, listInternAnnouncements,
   listInternLearningPlans, createInternLearningPlan, addInternMilestone,
   listInternCheckins, createInternCheckin, createInternCompletionReport,
+  listRecruiterAccounts, getRecruiterAccount, getRecruiterAuthByEmail,
+  createRecruiterInvitation, acceptRecruiterInvitation, setRecruiterAccountStatus,
+  assignCareerApplicationsToRecruiter, listRecruiterAssignedApplications,
+  recruiterCanAccessApplication, getRecruiterApplication,
+  getRecruiterApplicationResume, updateRecruiterApplicationStatus,
   recordBroadcast, listBroadcastMessages, saveBroadcastTemplate, listBroadcastTemplates,
   setCommunicationPreference,
   recordPortalActivity, listPortalActivity, addPortalComment, listPortalComments,
