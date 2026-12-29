@@ -77,6 +77,29 @@ function esc(v) {
     .replace(/"/g, '&quot;');
 }
 
+function brandedBroadcastHtml({ subject, message, name, portalUrl }) {
+  const safeSubject = esc(subject);
+  const safeMessage = esc(message).replace(/\r?\n/g, '<br>');
+  const safeName = esc(name || 'there');
+  const safePortalUrl = esc(portalUrl || SITE_URL);
+  return `<!doctype html><html><body style="margin:0;padding:24px 12px;background:#eef4f8;font-family:Arial,sans-serif;color:#102033">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;border-radius:16px;overflow:hidden;background:#fff;border:1px solid #dce7ef">
+      <tr><td align="center" style="padding:28px;background:linear-gradient(135deg,#0878ae,#005b8c)">
+        <img src="${esc(SITE_URL)}/assets/logo-black.png" alt="Menos iT Consult" width="68" height="68" style="display:block;width:68px;height:68px;border-radius:10px;border:3px solid rgba(255,255,255,.35);margin:0 auto 12px">
+        <div style="color:#fff;font-size:20px;font-weight:700">Menos iT Consult</div>
+      </td></tr>
+      <tr><td style="padding:34px 32px">
+        <h1 style="margin:0 0 16px;font-size:23px;color:#102033">${safeSubject}</h1>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.75;color:#334155">Hello ${safeName},</p>
+        <div style="font-size:15px;line-height:1.8;color:#334155">${safeMessage}</div>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0"><tr><td bgcolor="#0878ae" style="border-radius:8px"><a href="${safePortalUrl}" style="display:inline-block;padding:12px 24px;color:#fff;text-decoration:none;font-size:14px;font-weight:700">Open your portal</a></td></tr></table>
+      </td></tr>
+      <tr><td align="center" style="padding:18px 24px;border-top:1px solid #e2e8f0;background:#f8fafc;color:#64748b;font-size:12px">Menos iT Consult · <a href="${esc(SITE_URL)}" style="color:#64748b">${esc(SITE_URL.replace('https://', ''))}</a></td></tr>
+    </table>
+  </td></tr></table></body></html>`;
+}
+
 function row(label, value) {
   return `<tr><td style="padding:8px 0;font-size:13px;color:#64748b;width:140px">${label}</td><td style="padding:8px 0;font-weight:600">${value}</td></tr>`;
 }
@@ -583,8 +606,6 @@ async function sendInstructorInvitationEmail({ to, name, setupUrl }) {
 
 async function sendStaffPortalInvitationEmail({ to, name, setupUrl, transporter = getTransporter() }) {
   if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
-  const safeName = esc(name);
-  const safeUrl = esc(setupUrl);
   try {
     await transporter.sendMail({
       from: `"Menos iT Consult" <${getMainFromAddress()}>`,
@@ -668,6 +689,48 @@ async function sendStaffPortalNotificationEmail({
   }
 }
 
+async function sendInternPortalInvitationEmail({ to, name, setupUrl, transporter = getTransporter() }) {
+    if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+    try {
+      await transporter.sendMail({
+        from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+        to,
+        subject: 'Set up your Menos iT Consult intern account',
+        text: `Hello ${name},\n\nAn administrator created an intern portal account for you. Set your password within 7 days:\n${setupUrl}\n\nIf you were not expecting this invitation, please contact your administrator.`,
+        html: brandedBroadcastHtml({
+          subject: 'Set up your intern account',
+          message: 'An administrator created an intern portal account for you. Use the button below to set your password within 7 days.',
+          name,
+          portalUrl: setupUrl,
+        }),
+      });
+      return { ok: true, error: '' };
+    } catch (error) {
+      console.error('Intern portal invitation email error:', error);
+      return { ok: false, error: error?.message || String(error) };
+    }
+  }
+
+async function sendBrandedBroadcastEmail({ to, name, subject, message, portalUrl, transporter = getTransporter() }) {
+    if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+    const safeSubject = String(subject || 'Menos iT Consult update').replace(/[\r\n]+/g, ' ').trim();
+    const safeMessage = String(message || '').trim();
+    if (!safeMessage) return { ok: false, error: 'Email message is required.' };
+    try {
+      await transporter.sendMail({
+        from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+        to,
+        subject: safeSubject,
+        text: `Hello ${name || 'there'},\n\n${safeMessage}\n\nOpen your portal: ${portalUrl || SITE_URL}`,
+        html: brandedBroadcastHtml({ subject: safeSubject, message: safeMessage, name, portalUrl: portalUrl || SITE_URL }),
+      });
+      return { ok: true, error: '' };
+    } catch (error) {
+      console.error('Branded broadcast email error:', error);
+      return { ok: false, error: error?.message || String(error) };
+    }
+}
+
 async function sendAcademyNotificationEmail({
   to,
   subject,
@@ -706,8 +769,10 @@ module.exports = {
   sendTipEmails,
   sendInstructorInvitationEmail,
   sendStaffPortalInvitationEmail,
+  sendInternPortalInvitationEmail,
   sendStaffTaskAssignmentEmail,
   sendStaffPortalNotificationEmail,
+  sendBrandedBroadcastEmail,
 };
 
 

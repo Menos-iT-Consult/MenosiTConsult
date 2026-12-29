@@ -12,6 +12,8 @@ import TeamView from './views/TeamView';
 import ProjectsView from './views/ProjectsView';
 import CareersView from './views/CareersView';
 import StaffPortalView from './views/StaffPortalView';
+import InternPortalView from './views/InternPortalView';
+import BroadcastView from './views/BroadcastView';
 import SettingsView from './views/SettingsView';
 
 const SECTION_TITLES = {
@@ -24,6 +26,8 @@ const SECTION_TITLES = {
   projects: 'Projects',
   careers: 'Careers',
   staff: 'Staff Portal',
+  interns: 'Intern Portal',
+  broadcast: 'Email Broadcast',
   settings: 'Settings',
 };
 
@@ -87,6 +91,16 @@ const NAV_ICONS = {
       <path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20" />
     </svg>
   ),
+  interns: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="3" /><path d="M5 21v-2a7 7 0 0 1 14 0v2M8 3l4-1 4 1" />
+    </svg>
+  ),
+  broadcast: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 4h16v12H5.17L4 17.17V4z" /><path d="M8 20h8" /><path d="M9 8h6M9 12h4" />
+    </svg>
+  ),
   settings: (
     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="3" />
@@ -95,7 +109,7 @@ const NAV_ICONS = {
   ),
 };
 
-const NAV_ITEMS = ['dashboard', 'blogs', 'messages', 'newsletter', 'testimonials', 'team', 'projects', 'careers', 'staff', 'settings'];
+const NAV_ITEMS = ['dashboard', 'blogs', 'messages', 'newsletter', 'testimonials', 'team', 'projects', 'careers', 'staff', 'interns', 'broadcast', 'settings'];
 
 export default function AdminApp() {
   const [authState, setAuthState] = useState('checking');
@@ -241,6 +255,8 @@ export default function AdminApp() {
             {section === 'projects' && <ProjectsView refreshSignal={refreshSignal} />}
             {section === 'careers' && <CareersView />}
             {section === 'staff' && <StaffPortalView />}
+            {section === 'interns' && <InternPortalView />}
+            {section === 'broadcast' && <BroadcastView />}
             {section === 'settings' && <SettingsView refreshSignal={refreshSignal} />}
           </main>
         </div>

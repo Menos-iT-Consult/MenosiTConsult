@@ -9,6 +9,7 @@ const {
   validateStaffTask,
 } = require('../lib/staff-portal');
 const { isStaffHostname, getStaffSiteUrl } = require('../lib/staff-site-url');
+const { isInternHostname, getInternSiteUrl } = require('../lib/intern-site-url');
 const {
   validateStaffAnnouncement,
   validateStaffCalendarEvent,
@@ -178,5 +179,25 @@ test('staff host routing recognizes its production domain and local development 
     else process.env.NODE_ENV = previousNodeEnv;
     if (previousStaffUrl === undefined) delete process.env.STAFF_SITE_URL;
     else process.env.STAFF_SITE_URL = previousStaffUrl;
+  }
+});
+
+test('intern host routing recognizes its production domain and local development host', () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousInternUrl = process.env.INTERN_SITE_URL;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.INTERN_SITE_URL;
+    assert.equal(isInternHostname('intern.menositconsult.com'), true);
+    assert.equal(isInternHostname('staff.menositconsult.com'), false);
+    process.env.NODE_ENV = 'development';
+    assert.equal(isInternHostname('intern.localhost:3000'), true);
+    assert.equal(isInternHostname('staff.localhost:3000'), false);
+    assert.equal(getInternSiteUrl({ url: 'http://localhost:3000/admin' }), 'http://intern.localhost:3000');
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousInternUrl === undefined) delete process.env.INTERN_SITE_URL;
+    else process.env.INTERN_SITE_URL = previousInternUrl;
   }
 });

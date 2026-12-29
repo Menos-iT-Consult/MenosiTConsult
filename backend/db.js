@@ -364,6 +364,42 @@ async function initDb() {
     created_at timestamptz NOT NULL DEFAULT now()
   );`);
   await q('CREATE INDEX IF NOT EXISTS staff_portal_invitations_staff_idx ON staff_portal_invitations (staff_id, created_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS intern_portal_accounts (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL UNIQUE,
+    phone text NOT NULL DEFAULT '',
+    department text NOT NULL DEFAULT '',
+    password_hash text,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'disabled')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS intern_portal_invitations (
+    id text PRIMARY KEY,
+    intern_id text NOT NULL REFERENCES intern_portal_accounts(id) ON DELETE CASCADE,
+    token_hash text NOT NULL UNIQUE,
+    expires_at timestamptz NOT NULL,
+    consumed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS intern_tasks (
+    id text PRIMARY KEY,
+    intern_id text NOT NULL REFERENCES intern_portal_accounts(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    description text NOT NULL,
+    due_date date,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS intern_announcements (
+    id text PRIMARY KEY,
+    title text NOT NULL,
+    body text NOT NULL,
+    published boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
   await q(`CREATE TABLE IF NOT EXISTS staff_teams (
     id text PRIMARY KEY,
     name text NOT NULL,
@@ -1107,6 +1143,128 @@ function mapStaffTask(row) {
     timerStartedAt: iso(row.timer_started_at),
     dependency: row.dependency_id ? { id: row.dependency_id, title: row.dependency_title, status: row.dependency_status } : null,
   };
+}
+
+function mapInternAccount(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone || '',
+    department: row.department || '',
+    status: row.status,
+    createdAt: iso(row.created_at),
+  };
+}
+
+async function listInternAccounts() {
+  const { rows } = await needPool().query(
+    `SELECT account.*, COUNT(task.id)::int AS task_count
+       FROM intern_portal_accounts account
+       LEFT JOIN intern_tasks task ON task.intern_id = account.id
+      GROUP BY account.id
+      ORDER BY account.created_at DESC`
+  );
+  return rows.map((row) => ({ ...mapInternAccount(row), taskCount: Number(row.task_count || 0) }));
+}
+
+async function getInternAccount(id) {
+  const { rows } = await needPool().query('SELECT * FROM intern_portal_accounts WHERE id = $1', [id]);
+  return mapInternAccount(rows[0]);
+}
+
+async function getInternAuthByEmail(email) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM intern_portal_accounts WHERE LOWER(email) = LOWER($1) LIMIT 1',
+    [email]
+  );
+  const row = rows[0];
+  return row ? { ...mapInternAccount(row), passwordHash: row.password_hash } : null;
+}
+
+async function createInternInvitation({ id, name, email, department, tokenHash, expiresAt }) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO intern_portal_accounts (id, name, email, department, status)
+       VALUES ($1, $2, $3, $4, 'pending') RETURNING *`,
+      [id, name, email, department || '']
+    );
+    await client.query(
+      `INSERT INTO intern_portal_invitations (id, intern_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [newId('intern-invite'), id, tokenHash, expiresAt]
+    );
+    return mapInternAccount(rows[0]);
+  });
+}
+
+async function acceptInternInvitation(tokenHash, passwordHash) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `SELECT invitation.id AS invitation_id, invitation.expires_at, invitation.consumed_at,
+              account.*, now() AS database_now
+         FROM intern_portal_invitations invitation
+         JOIN intern_portal_accounts account ON account.id = invitation.intern_id
+        WHERE invitation.token_hash = $1 FOR UPDATE OF invitation, account`,
+      [tokenHash]
+    );
+    const account = rows[0];
+    if (!account || account.status !== 'pending' || account.consumed_at ||
+        new Date(account.expires_at).getTime() <= new Date(account.database_now).getTime()) return null;
+    await client.query('UPDATE intern_portal_invitations SET consumed_at = now() WHERE id = $1', [account.invitation_id]);
+    const { rows: updated } = await client.query(
+      `UPDATE intern_portal_accounts SET password_hash = $2, status = 'active', updated_at = now()
+        WHERE id = $1 AND status = 'pending' RETURNING *`,
+      [account.id, passwordHash]
+    );
+    return mapInternAccount(updated[0]);
+  });
+}
+
+async function setInternAccountStatus(id, status) {
+  const { rows } = await needPool().query(
+    `UPDATE intern_portal_accounts SET status = $2, updated_at = now() WHERE id = $1 RETURNING *`,
+    [id, status]
+  );
+  return mapInternAccount(rows[0]);
+}
+
+async function listInternTasks(internId) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM intern_tasks WHERE intern_id = $1 ORDER BY due_date NULLS LAST, created_at DESC',
+    [internId]
+  );
+  return rows.map((row) => ({
+    id: row.id, internId: row.intern_id, title: row.title, description: row.description,
+    dueDate: row.due_date ? String(row.due_date).slice(0, 10) : '',
+    status: row.status, createdAt: iso(row.created_at),
+  }));
+}
+
+async function createInternTask({ id, internId, title, description, dueDate }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO intern_tasks (id, intern_id, title, description, due_date)
+     VALUES ($1, $2, $3, $4, NULLIF($5, '')::date) RETURNING *`,
+    [id, internId, title, description, dueDate || '']
+  );
+  return listInternTasks(internId).then((items) => items.find((item) => item.id === rows[0].id));
+}
+
+async function updateInternTaskStatus(internId, taskId, status) {
+  const { rows } = await needPool().query(
+    `UPDATE intern_tasks SET status = $3, updated_at = now()
+      WHERE id = $2 AND intern_id = $1 RETURNING *`,
+    [internId, taskId, status]
+  );
+  return rows[0] ? (await listInternTasks(internId)).find((item) => item.id === taskId) : null;
+}
+
+async function listInternAnnouncements() {
+  const { rows } = await needPool().query(
+    'SELECT * FROM intern_announcements WHERE published = true ORDER BY created_at DESC'
+  );
+  return rows.map((row) => ({ id: row.id, title: row.title, body: row.body, createdAt: iso(row.created_at) }));
 }
 
 async function listStaffPortalAccounts() {
@@ -3277,6 +3435,9 @@ module.exports = {
   listStaffPortalAccounts, getStaffPortalAccount, getStaffPortalAuthByEmail,
   createStaffPortalInvitation, rotateStaffPortalInvitation, acceptStaffPortalInvitation,
   setStaffPortalAccountStatus, setStaffPortalAccountRole, getStaffLeadTeamIds,
+  listInternAccounts, getInternAccount, getInternAuthByEmail, createInternInvitation,
+  acceptInternInvitation, setInternAccountStatus, listInternTasks, createInternTask,
+  updateInternTaskStatus, listInternAnnouncements,
   listStaffTasks, getStaffPortalOverview, listStaffWorkload, createStaffTask,
   createStaffTaskTemplate, listStaffTaskTemplates, deleteStaffTaskTemplate,
   createTaskFromStaffTemplate, generateRecurringStaffTasks, updateStaffTaskStatus,

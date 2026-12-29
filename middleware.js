@@ -3,6 +3,7 @@ import { getAcademyDatabaseConfigError } from './lib/academy-db-config';
 const { verifySignedCookie } = require('./lib/signed-cookie-verification');
 const { isAcademyHostname, shouldRewriteAcademyRoot } = require('./lib/academy-site-url');
 const { isStaffHostname } = require('./lib/staff-site-url');
+const { isInternHostname } = require('./lib/intern-site-url');
 
 /**
  * Auth gate for /admin.
@@ -23,6 +24,7 @@ const { isStaffHostname } = require('./lib/staff-site-url');
 
 const COOKIE_NAME = 'admin_auth';
 const STAFF_COOKIE_NAME = 'staff_portal_session';
+const INTERN_COOKIE_NAME = 'intern_portal_session';
 const ACADEMY_API_HANDLER_PREFIXES = [
   '/api/academy/admin/',
   '/api/academy/auth/',
@@ -50,6 +52,25 @@ export async function middleware(request) {
   const requestHostname = request.headers.get('host') || request.nextUrl.hostname;
   const academyHostname = isAcademyHostname(requestHostname);
   const staffHostname = isStaffHostname(requestHostname);
+  const internHostname = isInternHostname(requestHostname);
+
+  if (internHostname && pathname === '/') {
+    const hasInternSession = await signedCookieValid(request, INTERN_COOKIE_NAME, secret);
+    return rewrite(request, hasInternSession ? '/intern/portal' : '/intern/login');
+  }
+
+  if (pathname === '/intern' || pathname.startsWith('/intern/')) {
+    if (!internHostname) return new NextResponse(null, { status: 404 });
+    const hasInternSession = await signedCookieValid(request, INTERN_COOKIE_NAME, secret);
+    if (pathname === '/intern/login' || pathname === '/intern/setup') return NextResponse.next();
+    if (hasInternSession) return NextResponse.next();
+    return redirect(request, '/intern/login');
+  }
+
+  if (pathname === '/api/intern' || pathname.startsWith('/api/intern/')) {
+    if (!internHostname) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+    return NextResponse.next();
+  }
 
   if (staffHostname && pathname === '/') {
     const hasStaffSession = await signedCookieValid(request, STAFF_COOKIE_NAME, secret);
@@ -213,9 +234,13 @@ export const config = {
     '/api/academy/:path*',
     '/api/staff',
     '/api/staff/:path*',
+    '/api/intern',
+    '/api/intern/:path*',
     '/contact',
     '/instructor',
     '/instructor/:path*',
+    '/intern',
+    '/intern/:path*',
     '/staff/:path*',
     '/staff',
     '/student',
