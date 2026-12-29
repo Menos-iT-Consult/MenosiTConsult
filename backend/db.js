@@ -331,6 +331,31 @@ async function initDb() {
   );`);
   await q('CREATE INDEX IF NOT EXISTS career_postings_public_idx ON career_postings (status, deadline, created_at DESC)');
   await q('CREATE INDEX IF NOT EXISTS career_applications_posting_idx ON career_applications (posting_id, submitted_at DESC)');
+  await q(`CREATE TABLE IF NOT EXISTS applicant_portal_accounts (
+    id text PRIMARY KEY,
+    application_id text UNIQUE REFERENCES career_applications(id) ON DELETE CASCADE,
+    email text NOT NULL UNIQUE,
+    password_hash text,
+    status text NOT NULL DEFAULT 'pending',
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS applicant_interviews (
+    id text PRIMARY KEY,
+    application_id text NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
+    scheduled_at timestamptz NOT NULL,
+    interviewer text NOT NULL DEFAULT '',
+    location text NOT NULL DEFAULT '',
+    notes text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','completed','cancelled')),
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS applicant_notes (
+    id text PRIMARY KEY,
+    application_id text NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
+    author text NOT NULL,
+    note text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
   await q(`CREATE TABLE IF NOT EXISTS team_members (
     id text PRIMARY KEY,
     created_at timestamptz DEFAULT now(),
@@ -399,6 +424,43 @@ async function initDb() {
     body text NOT NULL,
     published boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS intern_learning_plans (
+    id text PRIMARY KEY,
+    intern_id text NOT NULL REFERENCES intern_portal_accounts(id) ON DELETE CASCADE,
+    supervisor_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL,
+    title text NOT NULL,
+    objectives text NOT NULL DEFAULT '',
+    start_date date,
+    end_date date,
+    status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed','paused')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS intern_milestones (
+    id text PRIMARY KEY,
+    plan_id text NOT NULL REFERENCES intern_learning_plans(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    due_date date,
+    completed boolean NOT NULL DEFAULT false,
+    completed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS intern_checkins (
+    id text PRIMARY KEY,
+    intern_id text NOT NULL REFERENCES intern_portal_accounts(id) ON DELETE CASCADE,
+    supervisor_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL,
+    note text NOT NULL,
+    attendance_status text NOT NULL DEFAULT 'present' CHECK (attendance_status IN ('present','remote','late','absent')),
+    checked_in_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS intern_completion_reports (
+    id text PRIMARY KEY,
+    intern_id text NOT NULL REFERENCES intern_portal_accounts(id) ON DELETE CASCADE,
+    supervisor_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL,
+    summary text NOT NULL,
+    outcome text NOT NULL,
+    completed_at timestamptz NOT NULL DEFAULT now()
   );`);
   await q(`CREATE TABLE IF NOT EXISTS staff_teams (
     id text PRIMARY KEY,
@@ -693,6 +755,116 @@ async function initDb() {
     recipient_id text REFERENCES staff_portal_accounts(id) ON DELETE SET NULL,
     message text NOT NULL,
     anonymous boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS broadcast_messages (
+    id text PRIMARY KEY,
+    audience text NOT NULL,
+    subject text NOT NULL,
+    message text NOT NULL,
+    scheduled_at timestamptz,
+    sent_at timestamptz,
+    recipient_count int NOT NULL DEFAULT 0,
+    sent_count int NOT NULL DEFAULT 0,
+    failed_count int NOT NULL DEFAULT 0,
+    created_by text NOT NULL DEFAULT 'Administrator',
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS broadcast_templates (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    subject text NOT NULL,
+    message text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS communication_preferences (
+    email text PRIMARY KEY,
+    unsubscribed boolean NOT NULL DEFAULT false,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_activity (
+    id text PRIMARY KEY,
+    actor text NOT NULL,
+    action text NOT NULL,
+    entity_type text NOT NULL,
+    entity_id text NOT NULL,
+    summary text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_comments (
+    id text PRIMARY KEY,
+    entity_type text NOT NULL,
+    entity_id text NOT NULL,
+    author text NOT NULL,
+    body text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_mentions (
+    id text PRIMARY KEY,
+    comment_id text NOT NULL REFERENCES portal_comments(id) ON DELETE CASCADE,
+    recipient_email text NOT NULL,
+    notified_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_notifications (
+    id text PRIMARY KEY,
+    recipient_email text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    href text NOT NULL DEFAULT '',
+    read_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_roles (
+    role_name text PRIMARY KEY,
+    permissions jsonb NOT NULL DEFAULT '[]'::jsonb,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_sessions (
+    id text PRIMARY KEY,
+    account_type text NOT NULL,
+    account_id text NOT NULL,
+    ip_address text NOT NULL DEFAULT '',
+    user_agent text NOT NULL DEFAULT '',
+    expires_at timestamptz NOT NULL,
+    revoked_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_two_factor (
+    account_type text NOT NULL,
+    account_id text NOT NULL,
+    secret text NOT NULL,
+    enabled boolean NOT NULL DEFAULT false,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (account_type, account_id)
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_automation_rules (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    trigger_type text NOT NULL,
+    action_type text NOT NULL,
+    configuration jsonb NOT NULL DEFAULT '{}'::jsonb,
+    active boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS scheduled_announcements (
+    id text PRIMARY KEY,
+    audience text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    send_at timestamptz NOT NULL,
+    sent_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS shared_library_files (
+    id text PRIMARY KEY,
+    title text NOT NULL,
+    category text NOT NULL DEFAULT 'General',
+    file_name text NOT NULL,
+    content_type text NOT NULL,
+    byte_size int NOT NULL,
+    bytes bytea NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
   );`);
   await q('CREATE INDEX IF NOT EXISTS staff_feedback_created_idx ON staff_feedback (feedback_type, created_at DESC)');
@@ -1265,6 +1437,262 @@ async function listInternAnnouncements() {
     'SELECT * FROM intern_announcements WHERE published = true ORDER BY created_at DESC'
   );
   return rows.map((row) => ({ id: row.id, title: row.title, body: row.body, createdAt: iso(row.created_at) }));
+}
+
+async function recordBroadcast({ id, audience, subject, message, scheduledAt, recipientCount, sentCount, failedCount }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO broadcast_messages
+       (id,audience,subject,message,scheduled_at,sent_at,recipient_count,sent_count,failed_count)
+     VALUES ($1,$2,$3,$4,NULLIF($5,''),CASE WHEN $5='' THEN now() ELSE NULL END,$6,$7,$8)
+     RETURNING *`,
+    [id, audience, subject, message, scheduledAt || '', recipientCount, sentCount, failedCount]
+  );
+  return rows[0];
+}
+
+async function listBroadcastMessages() {
+  const { rows } = await needPool().query('SELECT * FROM broadcast_messages ORDER BY created_at DESC LIMIT 200');
+  return rows.map((row) => ({
+    id: row.id, audience: row.audience, subject: row.subject, message: row.message,
+    scheduledAt: row.scheduled_at ? iso(row.scheduled_at) : '',
+    sentAt: row.sent_at ? iso(row.sent_at) : '',
+    recipientCount: row.recipient_count, sentCount: row.sent_count, failedCount: row.failed_count,
+    createdAt: iso(row.created_at),
+  }));
+}
+
+async function saveBroadcastTemplate({ id, name, subject, message }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO broadcast_templates (id,name,subject,message) VALUES ($1,$2,$3,$4)
+     ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,subject=EXCLUDED.subject,message=EXCLUDED.message,updated_at=now()
+     RETURNING *`,
+    [id, name, subject, message]
+  );
+  return rows[0];
+}
+
+async function listBroadcastTemplates() {
+  const { rows } = await needPool().query('SELECT * FROM broadcast_templates ORDER BY updated_at DESC');
+  return rows.map((row) => ({ id: row.id, name: row.name, subject: row.subject, message: row.message }));
+}
+
+async function setCommunicationPreference(email, unsubscribed) {
+  await needPool().query(
+    `INSERT INTO communication_preferences (email,unsubscribed) VALUES (LOWER($1),$2)
+     ON CONFLICT (email) DO UPDATE SET unsubscribed=EXCLUDED.unsubscribed,updated_at=now()`,
+    [email, unsubscribed]
+  );
+}
+
+async function recordPortalActivity({ id, actor, action, entityType, entityId, summary }) {
+  await needPool().query(
+    'INSERT INTO portal_activity (id,actor,action,entity_type,entity_id,summary) VALUES ($1,$2,$3,$4,$5,$6)',
+    [id, actor, action, entityType, entityId, summary]
+  );
+}
+
+async function listPortalActivity(limit = 100) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM portal_activity ORDER BY created_at DESC LIMIT $1',
+    [Math.min(Math.max(Number(limit) || 100, 1), 500)]
+  );
+  return rows.map((row) => ({
+    id: row.id, actor: row.actor, action: row.action, entityType: row.entity_type,
+    entityId: row.entity_id, summary: row.summary, createdAt: iso(row.created_at),
+  }));
+}
+
+async function addPortalComment({ id, entityType, entityId, author, body }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO portal_comments (id,entity_type,entity_id,author,body)
+     VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+    [id, entityType, entityId, author, body]
+  );
+  return rows[0];
+}
+
+async function listPortalComments(entityType, entityId) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM portal_comments WHERE entity_type=$1 AND entity_id=$2 ORDER BY created_at',
+    [entityType, entityId]
+  );
+  return rows.map((row) => ({ id: row.id, entityType, entityId, author: row.author, body: row.body, createdAt: iso(row.created_at) }));
+}
+
+async function createPortalNotification({ id, recipientEmail, title, body, href }) {
+  const { rows } = await needPool().query(
+    'INSERT INTO portal_notifications (id,recipient_email,title,body,href) VALUES ($1,$2,$3,$4,$5) RETURNING *',
+    [id, recipientEmail, title, body, href]
+  );
+  return rows[0];
+}
+
+async function savePortalPermissions(roleName, permissions) {
+  await needPool().query(
+    `INSERT INTO portal_roles (role_name,permissions) VALUES ($1,$2::jsonb)
+     ON CONFLICT (role_name) DO UPDATE SET permissions=EXCLUDED.permissions,updated_at=now()`,
+    [roleName, JSON.stringify(permissions)]
+  );
+  return { roleName, permissions };
+}
+
+async function listPortalRoles() {
+  const { rows } = await needPool().query('SELECT * FROM portal_roles ORDER BY role_name');
+  return rows.map((row) => ({ roleName: row.role_name, permissions: row.permissions || [] }));
+}
+
+async function recordPortalSession({ id, accountType, accountId, ipAddress, userAgent, expiresAt }) {
+  await needPool().query(
+    `INSERT INTO portal_sessions (id,account_type,account_id,ip_address,user_agent,expires_at)
+     VALUES ($1,$2,$3,$4,$5,$6)`,
+    [id, accountType, accountId, ipAddress || '', userAgent || '', expiresAt]
+  );
+}
+
+async function revokePortalSessions(accountType, accountId) {
+  await needPool().query(
+    'UPDATE portal_sessions SET revoked_at=now() WHERE account_type=$1 AND account_id=$2 AND revoked_at IS NULL',
+    [accountType, accountId]
+  );
+}
+
+async function saveAutomationRule({ id, name, triggerType, actionType, configuration, active }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO portal_automation_rules (id,name,trigger_type,action_type,configuration,active)
+     VALUES ($1,$2,$3,$4,$5::jsonb,$6)
+     ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,trigger_type=EXCLUDED.trigger_type,
+       action_type=EXCLUDED.action_type,configuration=EXCLUDED.configuration,active=EXCLUDED.active
+     RETURNING *`,
+    [id, name, triggerType, actionType, JSON.stringify(configuration || {}), active !== false]
+  );
+  return rows[0];
+}
+
+async function listAutomationRules() {
+  const { rows } = await needPool().query('SELECT * FROM portal_automation_rules ORDER BY created_at DESC');
+  return rows.map((row) => ({
+    id: row.id, name: row.name, triggerType: row.trigger_type, actionType: row.action_type,
+    configuration: row.configuration || {}, active: row.active,
+  }));
+}
+
+async function scheduleAnnouncement({ id, audience, title, body, sendAt }) {
+  const { rows } = await needPool().query(
+    'INSERT INTO scheduled_announcements (id,audience,title,body,send_at) VALUES ($1,$2,$3,$4,$5) RETURNING *',
+    [id, audience, title, body, sendAt]
+  );
+  return rows[0];
+}
+
+async function listPortalNotifications(recipientEmail) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM portal_notifications WHERE recipient_email=LOWER($1) ORDER BY created_at DESC',
+    [recipientEmail]
+  );
+  return rows.map((row) => ({
+    id: row.id, title: row.title, body: row.body, href: row.href,
+    readAt: row.read_at ? iso(row.read_at) : '', createdAt: iso(row.created_at),
+  }));
+}
+
+async function getManagementReports() {
+  const [interns, staff, applications, overdueTasks, openTasks] = await Promise.all([
+    needPool().query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active FROM intern_portal_accounts`),
+    needPool().query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active FROM staff_portal_accounts`),
+    needPool().query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='new')::int AS new_count, COUNT(*) FILTER (WHERE status='shortlisted')::int AS shortlisted FROM career_applications`),
+    needPool().query(`SELECT COUNT(*)::int AS total FROM staff_tasks WHERE status <> 'completed' AND due_date IS NOT NULL AND due_date < CURRENT_DATE`),
+    needPool().query(`SELECT COUNT(*)::int AS total FROM staff_tasks WHERE status <> 'completed'`),
+  ]);
+  return {
+    interns: interns.rows[0],
+    staff: staff.rows[0],
+    applications: applications.rows[0],
+    overdueTasks: overdueTasks.rows[0].total,
+    openTasks: openTasks.rows[0].total,
+  };
+}
+
+async function listInternLearningPlans(internId = '') {
+  const { rows } = await needPool().query(
+    `SELECT plan.*, account.name AS intern_name, supervisor.name AS supervisor_name,
+            COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
+              'id', milestone.id, 'title', milestone.title, 'dueDate', milestone.due_date,
+              'completed', milestone.completed, 'completedAt', milestone.completed_at
+            ) ORDER BY milestone.due_date NULLS LAST, milestone.created_at) FILTER (WHERE milestone.id IS NOT NULL), '[]'::json) AS milestones
+       FROM intern_learning_plans plan
+       JOIN intern_portal_accounts account ON account.id = plan.intern_id
+       LEFT JOIN staff_portal_accounts supervisor ON supervisor.id = plan.supervisor_id
+       LEFT JOIN intern_milestones milestone ON milestone.plan_id = plan.id
+      WHERE $1 = '' OR plan.intern_id = $1
+      GROUP BY plan.id, account.name, supervisor.name
+      ORDER BY plan.created_at DESC`,
+    [internId]
+  );
+  return rows.map((row) => ({
+    id: row.id, internId: row.intern_id, internName: row.intern_name,
+    supervisorId: row.supervisor_id || '', supervisorName: row.supervisor_name || '',
+    title: row.title, objectives: row.objectives,
+    startDate: row.start_date ? String(row.start_date).slice(0, 10) : '',
+    endDate: row.end_date ? String(row.end_date).slice(0, 10) : '',
+    status: row.status, milestones: row.milestones || [],
+  }));
+}
+
+async function createInternLearningPlan({ id, internId, supervisorId, title, objectives, startDate, endDate }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO intern_learning_plans (id, intern_id, supervisor_id, title, objectives, start_date, end_date)
+     VALUES ($1,$2,NULLIF($3,''),$4,$5,NULLIF($6,''),NULLIF($7,'')) RETURNING *`,
+    [id, internId, supervisorId || '', title, objectives, startDate || '', endDate || '']
+  );
+  return rows[0] ? (await listInternLearningPlans(internId)).find((item) => item.id === id) : null;
+}
+
+async function addInternMilestone({ id, planId, title, dueDate }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO intern_milestones (id, plan_id, title, due_date)
+     VALUES ($1,$2,$3,NULLIF($4,'')::date) RETURNING *`,
+    [id, planId, title, dueDate || '']
+  );
+  return rows[0] ? { id: rows[0].id, planId, title: rows[0].title, dueDate: rows[0].due_date ? String(rows[0].due_date).slice(0, 10) : '', completed: false } : null;
+}
+
+async function listInternCheckins(internId = '') {
+  const { rows } = await needPool().query(
+    `SELECT checkin.*, account.name AS intern_name, supervisor.name AS supervisor_name
+       FROM intern_checkins checkin
+       JOIN intern_portal_accounts account ON account.id = checkin.intern_id
+       LEFT JOIN staff_portal_accounts supervisor ON supervisor.id = checkin.supervisor_id
+      WHERE $1 = '' OR checkin.intern_id = $1
+      ORDER BY checked_in_at DESC`,
+    [internId]
+  );
+  return rows.map((row) => ({
+    id: row.id, internId: row.intern_id, internName: row.intern_name,
+    supervisorId: row.supervisor_id || '', supervisorName: row.supervisor_name || '',
+    note: row.note, attendanceStatus: row.attendance_status,
+    checkedInAt: iso(row.checked_in_at),
+  }));
+}
+
+async function createInternCheckin({ id, internId, supervisorId, note, attendanceStatus }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO intern_checkins (id, intern_id, supervisor_id, note, attendance_status)
+     VALUES ($1,$2,NULLIF($3,''),$4,$5) RETURNING *`,
+    [id, internId, supervisorId || '', note, attendanceStatus]
+  );
+  return rows[0] ? (await listInternCheckins(internId)).find((item) => item.id === id) : null;
+}
+
+async function createInternCompletionReport({ id, internId, supervisorId, summary, outcome }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO intern_completion_reports (id, intern_id, supervisor_id, summary, outcome)
+     VALUES ($1,$2,NULLIF($3,''),$4,$5) RETURNING *`,
+    [id, internId, supervisorId || '', summary, outcome]
+  );
+  return rows[0] ? {
+    id: rows[0].id, internId, summary, outcome,
+    completedAt: iso(rows[0].completed_at),
+  } : null;
 }
 
 async function listStaffPortalAccounts() {
@@ -3118,6 +3546,43 @@ async function listCareerApplications() {
   return rows.map(mapCareerApplication);
 }
 
+async function scheduleApplicantInterview({ id, applicationId, scheduledAt, interviewer, location, notes }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO applicant_interviews (id,application_id,scheduled_at,interviewer,location,notes)
+     VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+    [id, applicationId, scheduledAt, interviewer, location, notes]
+  );
+  return rows[0];
+}
+
+async function listApplicantInterviews(applicationId = '') {
+  const { rows } = await needPool().query(
+    `SELECT * FROM applicant_interviews
+      WHERE $1='' OR application_id=$1 ORDER BY scheduled_at`,
+    [applicationId]
+  );
+  return rows.map((row) => ({
+    id: row.id, applicationId: row.application_id, scheduledAt: iso(row.scheduled_at),
+    interviewer: row.interviewer, location: row.location, notes: row.notes, status: row.status,
+  }));
+}
+
+async function addApplicantNote({ id, applicationId, author, note }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO applicant_notes (id,application_id,author,note) VALUES ($1,$2,$3,$4) RETURNING *`,
+    [id, applicationId, author, note]
+  );
+  return rows[0];
+}
+
+async function listApplicantNotes(applicationId) {
+  const { rows } = await needPool().query(
+    'SELECT * FROM applicant_notes WHERE application_id=$1 ORDER BY created_at DESC',
+    [applicationId]
+  );
+  return rows.map((row) => ({ id: row.id, author: row.author, note: row.note, createdAt: iso(row.created_at) }));
+}
+
 async function getCareerApplicationResume(id) {
   const { rows } = await needPool().query(
     `SELECT resume_filename, resume_content_type, resume_bytes
@@ -3137,6 +3602,14 @@ async function setCareerApplicationStatus(id, status) {
     [status, id]
   );
   return rows.length > 0;
+}
+
+async function getCareerApplicationContact(id) {
+  const { rows } = await needPool().query(
+    'SELECT id,name,email FROM career_applications WHERE id=$1',
+    [id]
+  );
+  return rows[0] || null;
 }
 
 async function deleteCareerApplication(id) {
@@ -3428,7 +3901,9 @@ module.exports = {
   listCareerPostings, getCareerPosting, createCareerPosting, updateCareerPosting,
   setCareerPostingStatus, deleteCareerPosting, createCareerApplication,
   listCareerApplications, getCareerApplicationResume, setCareerApplicationStatus,
+  getCareerApplicationContact,
   deleteCareerApplication, purgeExpiredCareerApplications,
+  scheduleApplicantInterview, listApplicantInterviews, addApplicantNote, listApplicantNotes,
   getTeamMembers, getTeamMember, createTeamMember, updateTeamMember, deleteTeamMember, setTeamMemberStatus,
   saveImage, saveImageRef, getImage,
   getSettings, getSetting, setSetting, upsertSettings,
@@ -3438,6 +3913,15 @@ module.exports = {
   listInternAccounts, getInternAccount, getInternAuthByEmail, createInternInvitation,
   acceptInternInvitation, setInternAccountStatus, listInternTasks, createInternTask,
   updateInternTaskStatus, listInternAnnouncements,
+  listInternLearningPlans, createInternLearningPlan, addInternMilestone,
+  listInternCheckins, createInternCheckin, createInternCompletionReport,
+  recordBroadcast, listBroadcastMessages, saveBroadcastTemplate, listBroadcastTemplates,
+  setCommunicationPreference,
+  recordPortalActivity, listPortalActivity, addPortalComment, listPortalComments,
+  createPortalNotification, listPortalNotifications,
+  getManagementReports,
+  savePortalPermissions, listPortalRoles, recordPortalSession, revokePortalSessions,
+  saveAutomationRule, listAutomationRules, scheduleAnnouncement,
   listStaffTasks, getStaffPortalOverview, listStaffWorkload, createStaffTask,
   createStaffTaskTemplate, listStaffTaskTemplates, deleteStaffTaskTemplate,
   createTaskFromStaffTemplate, generateRecurringStaffTasks, updateStaffTaskStatus,

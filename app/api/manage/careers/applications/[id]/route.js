@@ -4,6 +4,7 @@ const db = require('../../../../../../backend/db');
 const { requireAuth } = require('../../../../../../lib/require-auth');
 const { noDbErrorResponse } = require('../../../../../../lib/api-helpers');
 const { isCareerApplicationStatus } = require('../../../../../../lib/careers');
+const mailer = require('../../../../../../backend/mailer');
 
 export async function PATCH(request, { params }) {
   if (!(await requireAuth(request))) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
@@ -15,6 +16,16 @@ export async function PATCH(request, { params }) {
     const { id } = await params;
     if (!await db.setCareerApplicationStatus(id, body.status)) {
       return NextResponse.json({ error: 'Career application not found.' }, { status: 404 });
+    }
+    const application = await db.getCareerApplicationContact(id);
+    if (application && application.email) {
+      await mailer.sendBrandedBroadcastEmail({
+        to: application.email,
+        name: application.name,
+        subject: `Application update: ${body.status}`,
+        message: `Your career application status has been updated to ${body.status}. We appreciate your interest in Menos iT Consult.`,
+        portalUrl: 'https://menositconsult.com/careers',
+      });
     }
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -44,6 +44,7 @@ export async function POST(request) {
     let failed = 0;
     const errors = [];
     const recipientList = [...recipients.values()];
+    const scheduledAt = String(body.scheduledAt || '').trim();
     for (let index = 0; index < recipientList.length; index += 5) {
       const batch = recipientList.slice(index, index + 5);
       const results = await Promise.all(batch.map((recipient) =>
@@ -63,6 +64,11 @@ export async function POST(request) {
         }
       }
     }
+    await db.recordBroadcast({
+      id: `broadcast-${require('node:crypto').randomUUID()}`,
+      audience, subject, message, scheduledAt,
+      recipientCount: recipients.size, sentCount: sent, failedCount: failed,
+    });
     return NextResponse.json({ audience, recipients: recipients.size, sent, failed, errors });
   } catch (error) {
     const noDb = noDbErrorResponse(error);

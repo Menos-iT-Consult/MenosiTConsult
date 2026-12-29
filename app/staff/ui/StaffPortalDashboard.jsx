@@ -566,6 +566,7 @@ function EmptyPanel({ title, text }) {
 export default function StaffPortalDashboard() {
   const [tab, setTab] = useState('tasks');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
   const [profile, setProfile] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
@@ -631,6 +632,15 @@ export default function StaffPortalDashboard() {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
+    setDarkMode(window.localStorage.getItem('menosit-theme') === 'dark');
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.staffTheme = darkMode ? 'dark' : 'light';
+    window.localStorage.setItem('menosit-theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
+
+  useEffect(() => {
     if (!menuOpen) return undefined;
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') setMenuOpen(false);
@@ -673,6 +683,7 @@ export default function StaffPortalDashboard() {
           <span aria-hidden="true"><i /><i /><i /></span>
         </button>
         <button type="button" className="staff-signout" onClick={signOut}>Sign out</button>
+        <button type="button" className="staff-signout" onClick={() => setDarkMode((current) => !current)} aria-label={darkMode ? 'Use light theme' : 'Use dark theme'}>{darkMode ? 'Light' : 'Dark'}</button>
       </header>
       {menuOpen && <button type="button" className="staff-sidebar-backdrop" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
       <div className="staff-dashboard-layout">
