@@ -27,9 +27,9 @@ export default function BroadcastView() {
   }
 
   return <section className="staff-admin">
-    <div className="staff-admin-heading"><div><p className="staff-eyebrow">COMMUNICATIONS</p><h2>Email broadcast</h2><p>Send one beautiful branded message to staff, interns, or career applicants.</p></div></div>
+    <div className="staff-admin-heading"><div><p className="staff-eyebrow">COMMUNICATIONS</p><h2>Email broadcast</h2><p>Send one beautiful branded message to staff, interns, recruiters, or career applicants.</p></div></div>
     <form className="staff-admin-card staff-admin-form" onSubmit={send}>
-      <label>Audience<select value={form.audience} onChange={(event) => setForm({ ...form, audience: event.target.value })}><option value="all">All staff, interns & applicants</option><option value="staff">Staff only</option><option value="interns">Interns only</option><option value="applicants">Career applicants only</option></select></label>
+      <label>Audience<select value={form.audience} onChange={(event) => setForm({ ...form, audience: event.target.value })}><option value="all">All staff, interns, recruiters & applicants</option><option value="staff">Staff only</option><option value="interns">Interns only</option><option value="recruiters">Recruiters only</option><option value="applicants">Career applicants only</option></select></label>
       <label>Subject<input required maxLength={200} value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })} placeholder="Important update" /></label>
       <label>Message<textarea required maxLength={10000} rows={12} value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} placeholder="Write your message..." /></label>
       <p className="staff-help">Recipients receive a personalised Menos iT Consult HTML email. Your message is never publicly displayed.</p>

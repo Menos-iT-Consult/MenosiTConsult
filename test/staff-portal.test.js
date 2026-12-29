@@ -222,3 +222,18 @@ test('recruiter host routing recognizes its production domain and local developm
     else process.env.RECRUITER_SITE_URL = previousRecruiterUrl;
   }
 });
+
+test('recruiter host routing remains tied to its canonical hostname when an alternate site URL is configured', () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousRecruiterUrl = process.env.RECRUITER_SITE_URL;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.RECRUITER_SITE_URL = 'https://example.test';
+    assert.equal(isRecruiterHostname('recruiter.menositconsult.com'), true);
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousRecruiterUrl === undefined) delete process.env.RECRUITER_SITE_URL;
+    else process.env.RECRUITER_SITE_URL = previousRecruiterUrl;
+  }
+});
