@@ -22,6 +22,8 @@ const APPLICATION_STATUSES = [
   ['reviewing', 'Reviewing'],
   ['shortlisted', 'Shortlisted'],
   ['rejected', 'Rejected'],
+  ['passed', 'Passed interview'],
+  ['failed', 'Failed interview'],
 ];
 
 function displayDate(value) {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 const db = require('../../../../../../backend/db');
+const mailer = require('../../../../../../backend/mailer');
 const { noDbErrorResponse } = require('../../../../../../lib/api-helpers');
 const { requireRecruiterSession } = require('../../../../../../lib/recruiter-portal-auth');
 const { newId } = require('../../../../../../lib/manage-helpers');
@@ -37,7 +38,22 @@ export async function POST(request, { params }) {
       location: String(body.location || '').trim(),
       notes: String(body.notes || '').trim(),
     });
-    return NextResponse.json(interview, { status: 201 });
+    const application = await db.getRecruiterApplication(session.recruiter.id, id);
+    if (!application) return NextResponse.json({ error: 'Applicant not found or not assigned to you.' }, { status: 404 });
+    const emailResult = await mailer.sendApplicantInterviewScheduledEmail({
+      to: application?.email,
+      name: application?.name,
+      postingTitle: application?.postingTitle,
+      scheduledAt: interview.scheduledAt,
+      interviewer: interview.interviewer,
+      location: interview.location,
+      notes: interview.notes,
+    });
+    return NextResponse.json({
+      ...interview,
+      emailSent: emailResult.ok,
+      emailError: emailResult.error,
+    }, { status: 201 });
   } catch (error) {
     const noDb = noDbErrorResponse(error);
     if (noDb) return noDb;

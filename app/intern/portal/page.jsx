@@ -16,7 +16,9 @@ export default function InternPortalPage() {
   const [announcements, setAnnouncements] = useState([]);
   const [learningPlans, setLearningPlans] = useState([]);
   const [checkins, setCheckins] = useState([]);
+  const [checkin, setCheckin] = useState({ attendanceStatus: 'present', note: '' });
   const [tab, setTab] = useState('tasks');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -43,6 +45,15 @@ export default function InternPortalPage() {
 
   useEffect(() => { load(); }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
+
   async function updateStatus(task, status) {
     setError('');
     try {
@@ -52,6 +63,22 @@ export default function InternPortalPage() {
       await load();
     } catch (requestError) {
       setError(requestError.message || 'Could not update the task.');
+    }
+
+    async function submitCheckin(event) {
+      event.preventDefault();
+      setError('');
+      try {
+        await readJson('/api/intern/checkins', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(checkin),
+        });
+        setCheckin({ attendanceStatus: 'present', note: '' });
+        setCheckins(await readJson('/api/intern/checkins'));
+      } catch (requestError) {
+        setError(requestError.message || 'Could not save your check-in.');
+      }
     }
   }
 
@@ -63,17 +90,28 @@ export default function InternPortalPage() {
   return <main className="staff-dashboard">
     <header className="staff-dashboard-header">
       <a className="staff-brand" href="/"><img src="/assets/logo-black.png" alt="" /><span>Menos iT Consult <small>Intern Portal</small></span></a>
+      <button
+        type="button"
+        className={`staff-menu-toggle${menuOpen ? ' is-open' : ''}`}
+        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={menuOpen}
+        aria-controls="intern-portal-navigation"
+        onClick={() => setMenuOpen((current) => !current)}
+      >
+        <span aria-hidden="true"><i /><i /><i /></span>
+      </button>
       <button type="button" className="staff-signout" onClick={signOut}>Sign out</button>
     </header>
+    {menuOpen && <button type="button" className="staff-sidebar-backdrop" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
     <div className="staff-dashboard-layout">
-      <aside className="staff-sidebar">
+      <aside id="intern-portal-navigation" className={`staff-sidebar${menuOpen ? ' is-open' : ''}`}>
         <p className="staff-sidebar-heading">My workspace</p>
         <nav className="staff-tool-nav" aria-label="Intern portal">
-          <button type="button" className={tab === 'tasks' ? 'is-active' : ''} onClick={() => setTab('tasks')}>My assignments</button>
-          <button type="button" className={tab === 'announcements' ? 'is-active' : ''} onClick={() => setTab('announcements')}>Announcements</button>
-          <button type="button" className={tab === 'learning' ? 'is-active' : ''} onClick={() => setTab('learning')}>Learning plan</button>
-          <button type="button" className={tab === 'checkins' ? 'is-active' : ''} onClick={() => setTab('checkins')}>Check-ins</button>
-          <button type="button" className={tab === 'profile' ? 'is-active' : ''} onClick={() => setTab('profile')}>My profile</button>
+          <button type="button" className={tab === 'tasks' ? 'is-active' : ''} onClick={() => { setTab('tasks'); setMenuOpen(false); }}>My assignments</button>
+          <button type="button" className={tab === 'announcements' ? 'is-active' : ''} onClick={() => { setTab('announcements'); setMenuOpen(false); }}>Announcements</button>
+          <button type="button" className={tab === 'learning' ? 'is-active' : ''} onClick={() => { setTab('learning'); setMenuOpen(false); }}>Learning plan</button>
+          <button type="button" className={tab === 'checkins' ? 'is-active' : ''} onClick={() => { setTab('checkins'); setMenuOpen(false); }}>Check-ins</button>
+          <button type="button" className={tab === 'profile' ? 'is-active' : ''} onClick={() => { setTab('profile'); setMenuOpen(false); }}>My profile</button>
         </nav>
       </aside>
       <section className="staff-dashboard-content">
@@ -84,6 +122,7 @@ export default function InternPortalPage() {
           {tab === 'announcements' && (!announcements.length ? <div className="staff-empty"><span>✓</span><h2>No announcements</h2><p>Programme updates will appear here.</p></div> : <div className="staff-tool-list">{announcements.map((item) => <article className="staff-tool-card" key={item.id}><h2>{item.title}</h2><p className="staff-pre-wrap">{item.body}</p><small>{new Date(item.createdAt).toLocaleDateString()}</small></article>)}</div>)}
           {tab === 'learning' && (!learningPlans.length ? <div className="staff-empty"><span>✓</span><h2>No learning plan yet</h2><p>Your supervisor will add goals and milestones.</p></div> : <div className="staff-tool-list">{learningPlans.map((plan) => <article className="staff-tool-card" key={plan.id}><h2>{plan.title}</h2><p>{plan.objectives}</p><p>{plan.supervisorName ? `Supervisor: ${plan.supervisorName}` : 'Supervisor not assigned'}</p>{plan.milestones?.map((milestone) => <p key={milestone.id}>{milestone.completed ? '✓' : '○'} {milestone.title}{milestone.dueDate ? ` · ${milestone.dueDate}` : ''}</p>)}</article>)}</div>)}
           {tab === 'checkins' && (!checkins.length ? <div className="staff-empty"><span>✓</span><h2>No check-ins yet</h2><p>Attendance and supervisor feedback will appear here.</p></div> : <div className="staff-tool-list">{checkins.map((item) => <article className="staff-tool-card" key={item.id}><h2>{item.attendanceStatus}</h2><p>{item.note}</p><small>{new Date(item.checkedInAt).toLocaleString()}</small></article>)}</div>)}
+          {tab === 'checkins' && <form className="staff-tool-card staff-tool-form" onSubmit={submitCheckin}><h2>Submit a check-in</h2><label>Attendance status<select value={checkin.attendanceStatus} onChange={(event) => setCheckin({ ...checkin, attendanceStatus: event.target.value })}><option value="present">Present</option><option value="remote">Remote</option><option value="late">Late</option><option value="absent">Absent</option></select></label><label>Update<textarea required maxLength={2000} rows={4} value={checkin.note} onChange={(event) => setCheckin({ ...checkin, note: event.target.value })} /></label><button className="staff-tool-button">Record check-in</button></form>}
           {tab === 'profile' && intern && <article className="staff-tool-card"><h2>My details</h2><p><strong>Name:</strong> {intern.name}</p><p><strong>Email:</strong> {intern.email}</p><p><strong>Department:</strong> {intern.department || 'Not set'}</p><p><strong>Phone:</strong> {intern.phone || 'Not set'}</p></article>}
         </section>}
       </section>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 const crypto = require('node:crypto');
 const db = require('../../../../backend/db');
+const mailer = require('../../../../backend/mailer');
 const { noDbErrorResponse, requireDbResponse } = require('../../../../lib/api-helpers');
 
 function isAuthorized(request) {
@@ -22,8 +23,31 @@ export async function GET(request) {
 
   try {
     const deletedApplications = await db.purgeExpiredCareerApplications();
+    const now = new Date();
+    const reminderStart = new Date(now.getTime() + 23 * 60 * 60 * 1000);
+    const reminderEnd = new Date(now.getTime() + 25 * 60 * 60 * 1000);
+    const reminders = await db.listApplicantInterviewReminders(reminderStart.toISOString(), reminderEnd.toISOString());
+    let reminderEmailsSent = 0;
+    let reminderEmailsFailed = 0;
+    for (const interview of reminders) {
+      const result = await mailer.sendApplicantInterviewReminderEmail({
+        to: interview.email,
+        name: interview.name,
+        postingTitle: interview.postingTitle,
+        scheduledAt: interview.scheduledAt,
+        interviewer: interview.interviewer,
+        location: interview.location,
+        notes: interview.notes,
+      });
+      if (result.ok) {
+        reminderEmailsSent += 1;
+        await db.markApplicantInterviewReminderSent(interview.id);
+      } else {
+        reminderEmailsFailed += 1;
+      }
+    }
     return NextResponse.json(
-      { deletedApplications },
+      { deletedApplications, reminderEmailsSent, reminderEmailsFailed },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {

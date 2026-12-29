@@ -331,6 +331,17 @@ async function initDb() {
   );`);
   await q('CREATE INDEX IF NOT EXISTS career_postings_public_idx ON career_postings (status, deadline, created_at DESC)');
   await q('CREATE INDEX IF NOT EXISTS career_applications_posting_idx ON career_applications (posting_id, submitted_at DESC)');
+  await q(`DO $$ BEGIN
+    IF EXISTS (
+      SELECT 1 FROM pg_constraint
+       WHERE conname = 'career_applications_status_check'
+         AND conrelid = 'career_applications'::regclass
+    ) THEN
+      ALTER TABLE career_applications DROP CONSTRAINT career_applications_status_check;
+    END IF;
+    ALTER TABLE career_applications ADD CONSTRAINT career_applications_status_check
+      CHECK (status IN ('new','reviewing','shortlisted','rejected','passed','failed'));
+  END $$;`);
   await q(`CREATE TABLE IF NOT EXISTS applicant_portal_accounts (
     id text PRIMARY KEY,
     application_id text UNIQUE REFERENCES career_applications(id) ON DELETE CASCADE,
@@ -349,6 +360,7 @@ async function initDb() {
     status text NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','completed','cancelled')),
     created_at timestamptz NOT NULL DEFAULT now()
   );`);
+  await q('ALTER TABLE applicant_interviews ADD COLUMN IF NOT EXISTS reminder_sent_at timestamptz');
   await q(`CREATE TABLE IF NOT EXISTS applicant_notes (
     id text PRIMARY KEY,
     application_id text NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
@@ -3764,6 +3776,39 @@ async function scheduleApplicantInterview({ id, applicationId, scheduledAt, inte
   return rows[0];
 }
 
+async function listApplicantInterviewReminders(windowStart, windowEnd) {
+  const { rows } = await needPool().query(
+    `SELECT interview.id, interview.scheduled_at, interview.interviewer, interview.location, interview.notes,
+            application.id AS application_id, application.name, application.email, posting.title AS posting_title
+       FROM applicant_interviews interview
+       JOIN career_applications application ON application.id=interview.application_id
+       JOIN career_postings posting ON posting.id=application.posting_id
+      WHERE interview.reminder_sent_at IS NULL
+        AND interview.scheduled_at >= $1::timestamptz
+        AND interview.scheduled_at < $2::timestamptz
+      ORDER BY interview.scheduled_at`,
+    [windowStart, windowEnd]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    scheduledAt: iso(row.scheduled_at),
+    interviewer: row.interviewer,
+    location: row.location,
+    notes: row.notes,
+    applicationId: row.application_id,
+    name: row.name,
+    email: row.email,
+    postingTitle: row.posting_title,
+  }));
+}
+
+async function markApplicantInterviewReminderSent(id) {
+  await needPool().query(
+    'UPDATE applicant_interviews SET reminder_sent_at=now() WHERE id=$1',
+    [id]
+  );
+}
+
 async function listApplicantInterviews(applicationId = '') {
   const { rows } = await needPool().query(
     `SELECT * FROM applicant_interviews
@@ -4113,6 +4158,7 @@ module.exports = {
   getCareerApplicationContact,
   deleteCareerApplication, purgeExpiredCareerApplications,
   scheduleApplicantInterview, listApplicantInterviews, addApplicantNote, listApplicantNotes,
+  listApplicantInterviewReminders, markApplicantInterviewReminderSent,
   getTeamMembers, getTeamMember, createTeamMember, updateTeamMember, deleteTeamMember, setTeamMemberStatus,
   saveImage, saveImageRef, getImage,
   getSettings, getSetting, setSetting, upsertSettings,

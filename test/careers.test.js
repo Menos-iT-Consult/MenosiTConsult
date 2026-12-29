@@ -54,6 +54,8 @@ test('career applications require valid contact information and privacy consent'
   assert.equal(validateCareerApplication({ ...result.application, consent: false }).error, 'Please confirm the privacy notice before submitting.');
   assert.match(validateCareerApplication({ ...result.application, email: 'not-an-email' }).error, /valid email/);
   assert.ok(isCareerApplicationStatus('shortlisted'));
+  assert.ok(isCareerApplicationStatus('passed'));
+  assert.ok(isCareerApplicationStatus('failed'));
   assert.ok(!isCareerApplicationStatus('hired'));
   assert.deepEqual(APPLICATION_STATUSES.has('new'), true);
 });

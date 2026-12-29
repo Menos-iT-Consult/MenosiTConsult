@@ -13,11 +13,15 @@ async function requestJson(url, options) {
 export default function RecruiterPortalPage() {
   const [recruiter, setRecruiter] = useState(null);
   const [applications, setApplications] = useState([]);
+  const [search, setSearch] = useState('');
+  const [stageFilter, setStageFilter] = useState('');
   const [selected, setSelected] = useState(null);
   const [interviews, setInterviews] = useState([]);
   const [notes, setNotes] = useState([]);
   const [note, setNote] = useState('');
   const [interview, setInterview] = useState({ scheduledAt: '', interviewer: '', location: '', notes: '' });
+  const [notice, setNotice] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -40,6 +44,15 @@ export default function RecruiterPortalPage() {
 
   useEffect(() => { load(); }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
+
   async function openApplicant(application) {
     setSelected(application);
     setError('');
@@ -55,6 +68,7 @@ export default function RecruiterPortalPage() {
     } catch (requestError) {
       setError(requestError.message || 'Could not load applicant details.');
     }
+
   }
 
   async function updateStatus(status) {
@@ -85,14 +99,36 @@ export default function RecruiterPortalPage() {
 
   async function schedule(event) {
     event.preventDefault();
+    setError('');
+    setNotice('');
     try {
       const saved = await requestJson(`/api/recruiter/applications/${encodeURIComponent(selected.id)}/interviews`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(interview),
       });
       setInterviews((current) => [saved, ...current]);
       setInterview({ scheduledAt: '', interviewer: recruiter?.name || '', location: '', notes: '' });
+      setNotice(saved.emailSent
+        ? 'Interview scheduled and applicant notified by email.'
+        : `Interview scheduled, but email failed: ${saved.emailError || 'Delivery failed.'}`);
     } catch (requestError) {
       setError(requestError.message || 'Could not schedule interview.');
+    }
+
+    function downloadCsv() {
+      const rows = [['Name', 'Email', 'Role', 'Stage', 'Submitted'], ...applications.map((application) => [
+        application.name,
+        application.email,
+        application.postingTitle,
+        application.status,
+        application.submittedAt,
+      ])];
+      const csv = rows.map((row) => row.map((value) => `"${String(value || '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'assigned-applicants.csv';
+      link.click();
+      URL.revokeObjectURL(url);
     }
   }
 
@@ -102,14 +138,40 @@ export default function RecruiterPortalPage() {
   }
 
   return <main className="staff-dashboard">
-    <header className="staff-dashboard-header"><a className="staff-brand" href="/"><img src="/assets/logo-black.png" alt="" /><span>Menos iT Consult <small>Recruiter Portal</small></span></a><button type="button" className="staff-signout" onClick={signOut}>Sign out</button></header>
-    <section className="staff-dashboard-content">
+    <header className="staff-dashboard-header">
+      <a className="staff-brand" href="/"><img src="/assets/logo-black.png" alt="" /><span>Menos iT Consult <small>Recruiter Portal</small></span></a>
+      <button
+        type="button"
+        className={`staff-menu-toggle${menuOpen ? ' is-open' : ''}`}
+        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={menuOpen}
+        aria-controls="recruiter-portal-navigation"
+        onClick={() => setMenuOpen((current) => !current)}
+      >
+        <span aria-hidden="true"><i /><i /><i /></span>
+      </button>
+      <button type="button" className="staff-signout" onClick={signOut}>Sign out</button>
+    </header>
+    {menuOpen && <button type="button" className="staff-sidebar-backdrop" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
+    <div className="staff-dashboard-layout">
+      <aside id="recruiter-portal-navigation" className={`staff-sidebar${menuOpen ? ' is-open' : ''}`}>
+        <p className="staff-sidebar-heading">Recruitment</p>
+        <nav className="staff-tool-nav" aria-label="Recruiter portal tools">
+          <a href="#recruiter-applicants" onClick={() => setMenuOpen(false)}>Assigned applicants</a>
+          {selected && <a href="#recruiter-applicant-detail" onClick={() => setMenuOpen(false)}>Applicant detail</a>}
+          {selected && <a href="#recruiter-interviews" onClick={() => setMenuOpen(false)}>Interview schedule</a>}
+          {selected && <a href="#recruiter-notes" onClick={() => setMenuOpen(false)}>Recruiter notes</a>}
+        </nav>
+      </aside>
+      <section className="staff-dashboard-content">
       <div className="staff-welcome"><div><p className="staff-eyebrow">RECRUITMENT WORKSPACE</p><h1>{recruiter ? `Hello, ${recruiter.name.split(' ')[0]}` : 'Recruiter workspace'}</h1><p>Review assigned applicants and manage interviews.</p></div><div className="staff-task-count"><strong>{applications.length}</strong><span>assigned applicants</span></div></div>
       {error && <p className="staff-form-error staff-inline-error" role="alert">{error}</p>}
+      {notice && <p className="staff-form-success staff-inline-error" role="status">{notice}</p>}
       {loading ? <div className="staff-empty">Loading applicants…</div> : <div className="staff-tools-columns">
-        <section className="staff-tool-card"><h2>Assigned applicants</h2>{!applications.length ? <p className="staff-tool-muted">No applicants assigned yet.</p> : <div className="staff-tool-list">{applications.map((application) => <button type="button" className="staff-tool-card" key={application.id} onClick={() => openApplicant(application)}><div className="staff-tool-card-heading"><h3>{application.name}</h3><span className={`staff-status staff-status--${application.status}`}>{application.status}</span></div><p>{application.postingTitle} · {application.email}</p></button>)}</div>}</section>
-        {selected ? <section className="staff-tool-card"><h2>{selected.name}</h2><p>{selected.postingTitle} · {selected.email} · {selected.phone || 'No phone'}</p><label className="staff-status-control">Stage<select value={selected.status} onChange={(event) => updateStatus(event.target.value)}><option value="new">New</option><option value="reviewing">Reviewing</option><option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option></select></label><p className="staff-pre-wrap">{selected.coverLetter || 'No cover letter provided.'}</p>{selected.hasResume && <a className="staff-tool-button" href={`/api/recruiter/applications/${encodeURIComponent(selected.id)}/resume`} target="_blank" rel="noreferrer">Open resume</a>}<h3>Interview schedule</h3>{interviews.map((item) => <p key={item.id}><strong>{new Date(item.scheduledAt).toLocaleString()}</strong> · {item.location || 'Location not set'} · {item.interviewer}</p>)}<form className="staff-tool-form" onSubmit={schedule}><label>Date and time<input type="datetime-local" required value={interview.scheduledAt} onChange={(event) => setInterview({ ...interview, scheduledAt: event.target.value })} /></label><label>Interviewer<input value={interview.interviewer} onChange={(event) => setInterview({ ...interview, interviewer: event.target.value })} /></label><label>Location / meeting link<input value={interview.location} onChange={(event) => setInterview({ ...interview, location: event.target.value })} /></label><label>Notes<textarea rows={3} value={interview.notes} onChange={(event) => setInterview({ ...interview, notes: event.target.value })} /></label><button className="staff-tool-button">Schedule interview</button></form><h3>Recruiter notes</h3>{notes.map((item) => <article className="staff-comment" key={item.id}><div><strong>{item.author}</strong><time>{new Date(item.createdAt).toLocaleString()}</time></div><p>{item.note}</p></article>)}<form className="staff-tool-form" onSubmit={addNote}><label>Add note<textarea required maxLength={5000} rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label><button className="staff-tool-button">Add note</button></form></section> : <div className="staff-empty"><span>→</span><h2>Select an applicant</h2><p>Choose an assigned applicant to review their details.</p></div>}
+        <section id="recruiter-applicants" className="staff-tool-card"><h2>Assigned applicants</h2><div className="staff-filter-bar"><label>Search<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, email, or role" /></label><label>Stage<select value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}><option value="">All stages</option><option value="new">New</option><option value="reviewing">Reviewing</option><option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option><option value="passed">Passed interview</option><option value="failed">Failed interview</option></select></label><button type="button" className="staff-tool-button" onClick={downloadCsv}>Export CSV</button></div>{!applications.length ? <p className="staff-tool-muted">No applicants assigned yet.</p> : !applications.filter((application) => (!stageFilter || application.status === stageFilter) && `${application.name} ${application.email} ${application.postingTitle}`.toLowerCase().includes(search.trim().toLowerCase())).length ? <p className="staff-tool-muted">No applicants match these filters.</p> : <div className="staff-tool-list">{applications.filter((application) => (!stageFilter || application.status === stageFilter) && `${application.name} ${application.email} ${application.postingTitle}`.toLowerCase().includes(search.trim().toLowerCase())).map((application) => <button type="button" className="staff-tool-card" key={application.id} onClick={() => openApplicant(application)}><div className="staff-tool-card-heading"><h3>{application.name}</h3><span className={`staff-status staff-status--${application.status}`}>{application.status}</span></div><p>{application.postingTitle} · {application.email}</p></button>)}</div>}</section>
+        {selected ? <section id="recruiter-applicant-detail" className="staff-tool-card"><h2>{selected.name}</h2><p>{selected.postingTitle} · {selected.email} · {selected.phone || 'No phone'}</p><div className="staff-tool-list"><p><strong>Application date:</strong> {selected.submittedAt ? new Date(selected.submittedAt).toLocaleString() : 'Not available'}</p><p><strong>Role:</strong> {selected.postingTitle}</p><p><strong>Phone:</strong> {selected.phone || 'Not provided'}</p></div><label className="staff-status-control">Stage<select value={selected.status} onChange={(event) => updateStatus(event.target.value)}><option value="new">New</option><option value="reviewing">Reviewing</option><option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option><option value="passed" disabled={!interviews.length}>Passed interview</option><option value="failed" disabled={!interviews.length}>Failed interview</option></select></label><h3>Cover letter</h3><p className="staff-pre-wrap">{selected.coverLetter || 'No cover letter provided.'}</p>{selected.resumeFilename && <p><strong>CV:</strong> {selected.resumeFilename}</p>}{selected.hasResume && <a className="staff-tool-button" href={`/api/recruiter/applications/${encodeURIComponent(selected.id)}/resume`} target="_blank" rel="noreferrer">Open / download CV</a>}<h3 id="recruiter-interviews">Interview schedule</h3>{interviews.map((item) => <p key={item.id}><strong>{new Date(item.scheduledAt).toLocaleString()}</strong> · {item.location || 'Location not set'} · {item.interviewer}</p>)}<form className="staff-tool-form" onSubmit={schedule}><label>Date and time<input type="datetime-local" required value={interview.scheduledAt} onChange={(event) => setInterview({ ...interview, scheduledAt: event.target.value })} /></label><label>Interviewer<input value={interview.interviewer} onChange={(event) => setInterview({ ...interview, interviewer: event.target.value })} /></label><label>Location / meeting link<input value={interview.location} onChange={(event) => setInterview({ ...interview, location: event.target.value })} /></label><label>Notes<textarea rows={3} value={interview.notes} onChange={(event) => setInterview({ ...interview, notes: event.target.value })} /></label><button className="staff-tool-button">Schedule interview</button></form><h3 id="recruiter-notes">Recruiter notes</h3>{notes.map((item) => <article className="staff-comment" key={item.id}><div><strong>{item.author}</strong><time>{new Date(item.createdAt).toLocaleString()}</time></div><p>{item.note}</p></article>)}<form className="staff-tool-form" onSubmit={addNote}><label>Add note<textarea required maxLength={5000} rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label><button className="staff-tool-button">Add note</button></form></section> : <div className="staff-empty"><span>→</span><h2>Select an applicant</h2><p>Choose an assigned applicant to review their details.</p></div>}
       </div>}
-    </section>
+      </section>
+    </div>
   </main>;
 }

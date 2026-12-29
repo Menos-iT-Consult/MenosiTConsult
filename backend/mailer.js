@@ -750,6 +750,91 @@ async function sendRecruiterPortalInvitationEmail({ to, name, setupUrl, transpor
   } catch (error) {
     console.error('Recruiter portal invitation email error:', error);
     return { ok: false, error: error?.message || String(error) };
+}
+}
+
+async function sendApplicantInterviewScheduledEmail({
+    to,
+    name,
+    postingTitle,
+    scheduledAt,
+    interviewer,
+    location,
+    notes,
+    transporter = getTransporter(),
+  }) {
+    if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+    const interviewDate = new Date(scheduledAt);
+    if (Number.isNaN(interviewDate.getTime())) return { ok: false, error: 'Invalid interview date.' };
+    const formattedDate = interviewDate.toLocaleString('en-GH', {
+      dateStyle: 'full',
+      timeStyle: 'short',
+    });
+    const message = [
+      `Your interview for ${postingTitle || 'the role'} has been scheduled.`,
+      `Date and time: ${formattedDate}`,
+      interviewer ? `Interviewer: ${interviewer}` : '',
+      location ? `Location / meeting link: ${location}` : '',
+      notes ? `Additional details: ${notes}` : '',
+    ].filter(Boolean).join('\n');
+    try {
+      await transporter.sendMail({
+        from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+        to,
+        subject: `Interview scheduled: ${postingTitle || 'Career application'}`,
+        text: `Hello ${name || 'there'},\n\n${message}\n\nIf you have questions, reply to this email.\n\nMenos iT Consult`,
+        html: brandedBroadcastHtml({
+          subject: 'Your interview has been scheduled',
+          message,
+          name,
+          portalUrl: `${SITE_URL}/careers`,
+        }),
+      });
+      return { ok: true, error: '' };
+    } catch (error) {
+      console.error('Applicant interview email error:', error);
+      return { ok: false, error: error?.message || String(error) };
+    }
+}
+
+async function sendApplicantInterviewReminderEmail({
+      to,
+      name,
+      postingTitle,
+      scheduledAt,
+      interviewer,
+      location,
+      notes,
+      transporter = getTransporter(),
+    }) {
+      if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+      const date = new Date(scheduledAt);
+      if (Number.isNaN(date.getTime())) return { ok: false, error: 'Invalid interview date.' };
+      const formattedDate = date.toLocaleString('en-GH', { dateStyle: 'full', timeStyle: 'short' });
+      const message = [
+        `Reminder: your interview for ${postingTitle || 'the role'} is coming up.`,
+        `Date and time: ${formattedDate}`,
+        interviewer ? `Interviewer: ${interviewer}` : '',
+        location ? `Location / meeting link: ${location}` : '',
+        notes ? `Additional details: ${notes}` : '',
+      ].filter(Boolean).join('\n');
+      try {
+        await transporter.sendMail({
+          from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+          to,
+          subject: `Interview reminder: ${postingTitle || 'Career application'}`,
+          text: `Hello ${name || 'there'},\n\n${message}\n\nMenos iT Consult`,
+          html: brandedBroadcastHtml({
+            subject: 'Interview reminder',
+            message,
+            name,
+            portalUrl: `${SITE_URL}/careers`,
+          }),
+        });
+        return { ok: true, error: '' };
+      } catch (error) {
+        console.error('Applicant interview reminder email error:', error);
+        return { ok: false, error: error?.message || String(error) };
   }
 }
 
@@ -796,6 +881,8 @@ module.exports = {
   sendStaffPortalNotificationEmail,
   sendBrandedBroadcastEmail,
   sendRecruiterPortalInvitationEmail,
+  sendApplicantInterviewScheduledEmail,
+  sendApplicantInterviewReminderEmail,
 };
 
 
