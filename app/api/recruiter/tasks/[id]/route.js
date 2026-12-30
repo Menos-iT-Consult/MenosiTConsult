@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 
-const db = require('../../../../../../backend/db');
-const { noDbErrorResponse } = require('../../../../../../lib/api-helpers');
-const { requireRecruiterSession } = require('../../../../../../lib/recruiter-portal-auth');
+const db = require('../../../../../backend/db');
+const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
+const { requireRecruiterSession } = require('../../../../../lib/recruiter-portal-auth');
 
 export async function PATCH(request, { params }) {
   try {
