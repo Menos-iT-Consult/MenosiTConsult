@@ -38,5 +38,6 @@ export default function RecruiterLoginPage() {
       {error && <p className="staff-form-error" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
+    <p className="staff-auth-foot"><a href="/recruiter/forgot-password">Forgot your password?</a></p>
   </section></main>;
 }

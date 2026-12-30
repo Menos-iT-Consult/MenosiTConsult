@@ -44,6 +44,7 @@ export default function StaffLogin() {
           {error && <p className="staff-form-error" role="alert">{error}</p>}
           <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
+        <p className="staff-auth-foot"><a href="/staff/forgot-password">Forgot your password?</a></p>
         <p className="staff-auth-foot">Staff accounts are issued by your administrator.</p>
       </section>
     </main>

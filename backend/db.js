@@ -492,6 +492,16 @@ async function initDb() {
     consumed_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now()
   );`);
+  await q(`CREATE TABLE IF NOT EXISTS portal_password_reset_tokens (
+    id text PRIMARY KEY,
+    account_type text NOT NULL CHECK (account_type IN ('staff','intern','recruiter')),
+    account_id text NOT NULL,
+    token_hash text NOT NULL UNIQUE,
+    expires_at timestamptz NOT NULL,
+    consumed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await q('CREATE INDEX IF NOT EXISTS portal_password_reset_account_idx ON portal_password_reset_tokens (account_type, account_id, created_at DESC)');
   await q(`CREATE TABLE IF NOT EXISTS recruiter_application_assignments (
     recruiter_id text NOT NULL REFERENCES recruiter_portal_accounts(id) ON DELETE CASCADE,
     application_id text NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
@@ -1556,6 +1566,59 @@ async function setRecruiterAccountStatus(id, status) {
     [id, status]
   );
   return mapRecruiterAccount(rows[0]);
+}
+
+async function createPortalPasswordReset({ accountType, email, id, tokenHash, expiresAt }) {
+  const table = accountType === 'staff'
+    ? 'staff_portal_accounts'
+    : accountType === 'intern'
+      ? 'intern_portal_accounts'
+      : 'recruiter_portal_accounts';
+  const { rows } = await needPool().query(
+    `SELECT id, name, email FROM ${table} WHERE LOWER(email)=LOWER($1) AND status='active' LIMIT 1`,
+    [email]
+  );
+  const account = rows[0];
+  if (!account) return null;
+  await needPool().query(
+    `UPDATE portal_password_reset_tokens SET consumed_at=now()
+      WHERE account_type=$1 AND account_id=$2 AND consumed_at IS NULL`,
+    [accountType, account.id]
+  );
+  await needPool().query(
+    `INSERT INTO portal_password_reset_tokens (id,account_type,account_id,token_hash,expires_at)
+     VALUES ($1,$2,$3,$4,$5)`,
+    [id, accountType, account.id, tokenHash, expiresAt]
+  );
+  return { id: account.id, name: account.name, email: account.email };
+}
+
+async function resetPortalPassword({ accountType, tokenHash, passwordHash }) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `SELECT token.id AS token_id, token.account_id, token.expires_at, token.consumed_at, now() AS database_now
+         FROM portal_password_reset_tokens token
+        WHERE token.account_type=$1 AND token.token_hash=$2
+        FOR UPDATE`,
+      [accountType, tokenHash]
+    );
+    const token = rows[0];
+    if (!token || token.consumed_at ||
+        new Date(token.expires_at).getTime() <= new Date(token.database_now).getTime()) return null;
+    const table = accountType === 'staff'
+      ? 'staff_portal_accounts'
+      : accountType === 'intern'
+        ? 'intern_portal_accounts'
+        : 'recruiter_portal_accounts';
+    const { rows: updated } = await client.query(
+      `UPDATE ${table} SET password_hash=$2, updated_at=now()
+        WHERE id=$1 AND status='active' RETURNING id`,
+      [token.account_id, passwordHash]
+    );
+    if (!updated[0]) return null;
+    await client.query('UPDATE portal_password_reset_tokens SET consumed_at=now() WHERE id=$1', [token.token_id]);
+    return { id: updated[0].id };
+  });
 }
 
 async function assignCareerApplicationsToRecruiter(recruiterId, applicationIds) {
@@ -4175,6 +4238,7 @@ module.exports = {
   assignCareerApplicationsToRecruiter, listRecruiterAssignedApplications,
   recruiterCanAccessApplication, getRecruiterApplication,
   getRecruiterApplicationResume, updateRecruiterApplicationStatus,
+  createPortalPasswordReset, resetPortalPassword,
   recordBroadcast, listBroadcastMessages, saveBroadcastTemplate, listBroadcastTemplates,
   setCommunicationPreference,
   recordPortalActivity, listPortalActivity, addPortalComment, listPortalComments,

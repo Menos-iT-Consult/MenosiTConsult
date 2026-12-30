@@ -37,6 +37,7 @@ export default function InternLoginPage() {
       {error && <p className="staff-form-error" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
+    <p className="staff-auth-foot"><a href="/intern/forgot-password">Forgot your password?</a></p>
     <p className="staff-auth-foot">Intern accounts are issued by Menos iT Consult.</p>
   </section></main>;
 }

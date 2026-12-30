@@ -66,6 +66,7 @@ export async function middleware(request) {
     if (!recruiterHostname) return new NextResponse(null, { status: 404 });
     const hasRecruiterSession = await signedCookieValid(request, RECRUITER_COOKIE_NAME, secret);
     if (pathname === '/recruiter/login' || pathname === '/recruiter/setup') return NextResponse.next();
+    if (pathname === '/recruiter/forgot-password' || pathname === '/recruiter/reset-password') return NextResponse.next();
     if (hasRecruiterSession) return NextResponse.next();
     return redirect(request, '/recruiter/login');
   }
@@ -84,6 +85,7 @@ export async function middleware(request) {
     if (!internHostname) return new NextResponse(null, { status: 404 });
     const hasInternSession = await signedCookieValid(request, INTERN_COOKIE_NAME, secret);
     if (pathname === '/intern/login' || pathname === '/intern/setup') return NextResponse.next();
+    if (pathname === '/intern/forgot-password' || pathname === '/intern/reset-password') return NextResponse.next();
     if (hasInternSession) return NextResponse.next();
     return redirect(request, '/intern/login');
   }
@@ -103,6 +105,7 @@ export async function middleware(request) {
     const hasStaffSession = await signedCookieValid(request, STAFF_COOKIE_NAME, secret);
     if (pathname === '/staff/login') return NextResponse.next();
     if (pathname === '/staff/setup') return NextResponse.next();
+    if (pathname === '/staff/forgot-password' || pathname === '/staff/reset-password') return NextResponse.next();
     if (hasStaffSession) return NextResponse.next();
     return redirect(request, '/staff/login');
   }

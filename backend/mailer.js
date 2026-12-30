@@ -753,6 +753,28 @@ async function sendRecruiterPortalInvitationEmail({ to, name, setupUrl, transpor
 }
 }
 
+async function sendPortalPasswordResetEmail({ to, name, resetUrl, portalLabel, transporter = getTransporter() }) {
+  if (!transporter) return { ok: false, error: 'Main-site SMTP is not configured.' };
+  try {
+    await transporter.sendMail({
+      from: `"Menos iT Consult" <${getMainFromAddress()}>`,
+      to,
+      subject: `Reset your Menos iT Consult ${portalLabel} password`,
+      text: `Hello ${name},\n\nUse this one-time link to reset your ${portalLabel} portal password. It expires in 1 hour:\n${resetUrl}\n\nIf you did not request this reset, ignore this email.`,
+      html: brandedBroadcastHtml({
+        subject: 'Reset your password',
+        message: `Use the button below to reset your ${portalLabel} portal password. This one-time link expires in 1 hour.`,
+        name,
+        portalUrl: resetUrl,
+      }),
+    });
+    return { ok: true, error: '' };
+  } catch (error) {
+    console.error('Portal password reset email error:', error);
+    return { ok: false, error: error?.message || String(error) };
+  }
+}
+
 async function sendApplicantInterviewScheduledEmail({
     to,
     name,
@@ -881,6 +903,7 @@ module.exports = {
   sendStaffPortalNotificationEmail,
   sendBrandedBroadcastEmail,
   sendRecruiterPortalInvitationEmail,
+  sendPortalPasswordResetEmail,
   sendApplicantInterviewScheduledEmail,
   sendApplicantInterviewReminderEmail,
 };
