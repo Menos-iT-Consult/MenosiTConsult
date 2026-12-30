@@ -759,6 +759,111 @@ html[data-staff-theme="dark"] .staff-portal-root select {
   font: inherit;
 }
 
+.custom-select,
+.custom-input,
+.custom-textarea {
+  display: block;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+.custom-select select,
+.custom-input input,
+.custom-textarea textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1.5px solid #d6e1ea;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .035);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+.custom-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+}
+
+.custom-select-chevron {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-58%);
+  color: #0878ae;
+  pointer-events: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.custom-input-search input {
+  padding-left: 38px;
+}
+
+.custom-input-search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #0878ae;
+  pointer-events: none;
+  font-size: 18px;
+}
+
+.custom-select select:hover,
+.custom-input input:hover,
+.custom-textarea textarea:hover {
+  border-color: #9ebbd0;
+}
+
+.custom-select select:focus,
+.custom-input input:focus,
+.custom-textarea textarea:focus {
+  border-color: #0878ae;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(8, 120, 174, .12);
+}
+
+.staff-portal-root input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.staff-portal-root textarea,
+.staff-portal-root select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1.5px solid #d6e1ea;
+  border-radius: 10px;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .035);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+.staff-portal-root select {
+  padding-right: 38px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #0878ae 50%),
+    linear-gradient(135deg, #0878ae 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) calc(50% - 2px),
+    calc(100% - 13px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.staff-portal-root input[type="search"] {
+  padding-left: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230878ae' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E");
+  background-position: 12px 50%;
+  background-repeat: no-repeat;
+}
+
+.staff-portal-root input:focus,
+.staff-portal-root textarea:focus,
+.staff-portal-root select:focus {
+  border-color: #0878ae;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(8, 120, 174, .12);
+}
+
 .staff-tool-form input:focus,
 .staff-tool-form textarea:focus,
 .staff-tool-form select:focus,
