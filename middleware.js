@@ -5,6 +5,7 @@ const { isAcademyHostname, shouldRewriteAcademyRoot } = require('./lib/academy-s
 const { isStaffHostname } = require('./lib/staff-site-url');
 const { isInternHostname } = require('./lib/intern-site-url');
 const { isRecruiterHostname } = require('./lib/recruiter-site-url');
+const { isAdminHostname } = require('./lib/admin-site-url');
 
 /**
  * Auth gate for /admin.
@@ -56,6 +57,41 @@ export async function middleware(request) {
   const staffHostname = isStaffHostname(requestHostname);
   const internHostname = isInternHostname(requestHostname);
   const recruiterHostname = isRecruiterHostname(requestHostname);
+  const adminHostname = isAdminHostname(requestHostname);
+
+  if (adminHostname && pathname === '/') {
+    const hasAdminSession = await signedCookieValid(request, COOKIE_NAME, secret);
+    return rewrite(request, hasAdminSession ? '/admin' : '/admin/login');
+  }
+
+  if (adminHostname && pathname === '/login') {
+    return rewrite(request, '/admin/login');
+  }
+
+  if (adminHostname && pathname === '/admin/login') {
+    return NextResponse.next();
+  }
+
+  if (adminHostname && pathname === '/admin') {
+    const hasAdminSession = await signedCookieValid(request, COOKIE_NAME, secret);
+    if (hasAdminSession) return NextResponse.next();
+    return redirect(request, '/admin/login');
+  }
+
+  if (adminHostname && pathname.startsWith('/admin/')) {
+    const hasAdminSession = await signedCookieValid(request, COOKIE_NAME, secret);
+    if (pathname === '/admin/login') return NextResponse.next();
+    if (hasAdminSession) return NextResponse.next();
+    return redirect(request, '/admin/login');
+  }
+
+  if (adminHostname && pathname.startsWith('/api/')) {
+    return NextResponse.next();
+  }
+
+  if (adminHostname) {
+    return new NextResponse(null, { status: 404 });
+  }
 
   if (recruiterHostname && pathname === '/') {
     const hasRecruiterSession = await signedCookieValid(request, RECRUITER_COOKIE_NAME, secret);

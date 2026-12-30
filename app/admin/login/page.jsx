@@ -19,7 +19,10 @@ export default function AdminLoginPage() {
     fetch('/api/auth/me', { credentials: 'same-origin' })
       .then((r) => r.json())
       .then((d) => {
-        if (alive && d && d.loggedIn) router.replace('/admin');
+        if (alive && d && d.loggedIn) {
+          const onAdminHost = window.location.hostname === 'admin.menositconsult.com' || window.location.hostname === 'admin.localhost';
+          router.replace(onAdminHost ? '/' : '/admin');
+        }
       })
       .catch(() => {
         /* server unreachable — let the user try anyway */
@@ -42,7 +45,7 @@ export default function AdminLoginPage() {
       });
       const data = await res.json();
       if (data.success) {
-        router.push('/admin');
+        router.push(window.location.hostname === 'admin.menositconsult.com' || window.location.hostname === 'admin.localhost' ? '/' : '/admin');
       } else {
         setError(data.error || 'Invalid username or password.');
         setBusy(false);

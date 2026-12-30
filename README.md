@@ -482,7 +482,7 @@ node migrate.js
 2. Clone the repo and run `npm install` at the project root
 3. Set `POSTGRES_URL`, `ACADEMY_DATABASE_URL`, `SESSION_SECRET`, SMTP vars,
    `ACADEMY_MNOTIFY_API_KEY`, `ACADEMY_MNOTIFY_SENDER`, `ADMIN_PASSWORD`,
-   `ACADEMY_ADMIN_EMAIL` and `ACADEMY_ADMIN_PASSWORD`
+   `ACADEMY_ADMIN_EMAIL` and `ACADEMY_ADMIN_PASSWORD`.
 4. Build and run the Next.js app behind Nginx/PM2:
    ```bash
    npm run build

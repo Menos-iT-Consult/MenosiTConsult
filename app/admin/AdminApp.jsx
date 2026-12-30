@@ -118,9 +118,9 @@ const NAV_ICONS = {
 
 const NAV_ITEMS = ['dashboard', 'blogs', 'messages', 'newsletter', 'testimonials', 'team', 'projects', 'careers', 'staff', 'interns', 'recruiters', 'broadcast', 'settings'];
 
-export default function AdminApp() {
+export default function AdminApp({ initialSection = 'dashboard' }) {
   const [authState, setAuthState] = useState('checking');
-  const [section, setSection] = useState('dashboard');
+  const [section, setSection] = useState(NAV_ITEMS.includes(initialSection) ? initialSection : 'dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [messages, setMessages] = useState([]);
@@ -130,6 +130,10 @@ export default function AdminApp() {
   useEffect(() => {
     checkAuth().then((ok) => setAuthState(ok ? 'in' : 'out'));
   }, []);
+
+  useEffect(() => {
+    if (NAV_ITEMS.includes(initialSection)) setSection(initialSection);
+  }, [initialSection]);
 
   const openMessage = useCallback(
     async (id) => {
@@ -171,6 +175,13 @@ export default function AdminApp() {
   function showSection(name) {
     setSection(name);
     setSidebarOpen(false);
+    const adminHost = window.location.hostname === 'admin.menositconsult.com' || window.location.hostname === 'admin.localhost';
+    const nextPath = name === 'dashboard'
+      ? (adminHost ? '/' : '/admin')
+      : (adminHost ? `/admin/${name}` : `/admin/${name}`);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
   }
 
   if (authState === 'checking') {
@@ -203,7 +214,7 @@ export default function AdminApp() {
             {NAV_ITEMS.map((name) => (
               <a
                 key={name}
-                href="#"
+                href={`#${name}`}
                 className={section === name ? 'nav-item active' : 'nav-item'}
                 data-section={name}
                 onClick={(e) => {

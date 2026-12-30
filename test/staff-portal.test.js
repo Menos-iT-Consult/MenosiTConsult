@@ -11,6 +11,7 @@ const {
 const { isStaffHostname, getStaffSiteUrl } = require('../lib/staff-site-url');
 const { isInternHostname, getInternSiteUrl } = require('../lib/intern-site-url');
 const { isRecruiterHostname, getRecruiterSiteUrl } = require('../lib/recruiter-site-url');
+const { isAdminHostname, getAdminSiteUrl } = require('../lib/admin-site-url');
 const {
   validateStaffAnnouncement,
   validateStaffCalendarEvent,
@@ -235,5 +236,24 @@ test('recruiter host routing remains tied to its canonical hostname when an alte
     else process.env.NODE_ENV = previousNodeEnv;
     if (previousRecruiterUrl === undefined) delete process.env.RECRUITER_SITE_URL;
     else process.env.RECRUITER_SITE_URL = previousRecruiterUrl;
+  }
+});
+
+test('admin host routing recognizes its canonical and local development hosts', () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousAdminUrl = process.env.ADMIN_SITE_URL;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.ADMIN_SITE_URL;
+    assert.equal(isAdminHostname('admin.menositconsult.com'), true);
+    assert.equal(isAdminHostname('recruiter.menositconsult.com'), false);
+    process.env.NODE_ENV = 'development';
+    assert.equal(isAdminHostname('admin.localhost:3000'), true);
+    assert.equal(getAdminSiteUrl({ url: 'http://localhost:3000/admin' }), 'http://admin.localhost:3000');
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousAdminUrl === undefined) delete process.env.ADMIN_SITE_URL;
+    else process.env.ADMIN_SITE_URL = previousAdminUrl;
   }
 });
