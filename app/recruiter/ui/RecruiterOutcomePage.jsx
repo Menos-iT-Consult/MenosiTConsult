@@ -54,9 +54,9 @@ export default function RecruiterOutcomePage({ outcome }) {
         <aside className="staff-sidebar">
           <p className="staff-sidebar-heading">Recruitment</p>
           <nav className="staff-tool-nav" aria-label="Recruiter outcome tools">
-            <a href="/recruiter/portal">Assigned applicants</a>
-            <a href="/recruiter/passed" className={outcome === 'passed' ? 'is-active' : ''}>Passed applicants</a>
-            <a href="/recruiter/failed" className={outcome === 'failed' ? 'is-active' : ''}>Failed applicants</a>
+            <a href="/recruiter/portal"><span className="staff-nav-icon" aria-hidden="true">▦</span><span>Assigned applicants</span></a>
+            <a href="/recruiter/passed" className={outcome === 'passed' ? 'is-active' : ''}><span className="staff-nav-icon" aria-hidden="true">✓</span><span>Passed applicants</span><span className="staff-nav-count">{outcome === 'passed' ? applications.length : ''}</span></a>
+            <a href="/recruiter/failed" className={outcome === 'failed' ? 'is-active' : ''}><span className="staff-nav-icon" aria-hidden="true">×</span><span>Failed applicants</span><span className="staff-nav-count">{outcome === 'failed' ? applications.length : ''}</span></a>
           </nav>
         </aside>
         <section className="staff-dashboard-content">

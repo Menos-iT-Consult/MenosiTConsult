@@ -337,7 +337,10 @@ html[data-staff-theme="dark"] .staff-portal-root select {
   gap: 5px;
 }
 
-.staff-tool-nav button {
+.staff-tool-nav button,
+.staff-tool-nav a {
+  display: flex;
+  align-items: center;
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
@@ -352,15 +355,43 @@ html[data-staff-theme="dark"] .staff-portal-root select {
   cursor: pointer;
 }
 
-.staff-tool-nav button:hover {
+.staff-tool-nav button:hover,
+.staff-tool-nav a:hover {
   background: #f3f8fb;
   color: #0878ae;
 }
 
-.staff-tool-nav button.is-active {
+.staff-tool-nav button.is-active,
+.staff-tool-nav a.is-active {
   background: #e5f4fb;
   color: #0878ae;
   box-shadow: inset 3px 0 #0878ae;
+}
+
+.staff-tool-nav .staff-nav-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  margin-right: 9px;
+  border-radius: 8px;
+  background: rgba(8, 120, 174, .09);
+  color: #0878ae;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.staff-tool-nav .staff-nav-count {
+  margin-left: auto;
+  min-width: 24px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #eef4f8;
+  color: #5d7488;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
 }
 
 .staff-sidebar-backdrop {

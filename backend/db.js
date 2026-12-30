@@ -361,6 +361,29 @@ async function initDb() {
     created_at timestamptz NOT NULL DEFAULT now()
   );`);
   await q('ALTER TABLE applicant_interviews ADD COLUMN IF NOT EXISTS reminder_sent_at timestamptz');
+  await q(`CREATE TABLE IF NOT EXISTS applicant_scorecards (
+    id text PRIMARY KEY,
+    application_id text NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
+    recruiter_id text NOT NULL REFERENCES recruiter_portal_accounts(id) ON DELETE CASCADE,
+    overall_score int NOT NULL CHECK (overall_score BETWEEN 1 AND 5),
+    communication_score int NOT NULL CHECK (communication_score BETWEEN 1 AND 5),
+    technical_score int NOT NULL CHECK (technical_score BETWEEN 1 AND 5),
+    culture_score int NOT NULL CHECK (culture_score BETWEEN 1 AND 5),
+    recommendation text NOT NULL CHECK (recommendation IN ('strong_hire','hire','hold','no_hire')),
+    feedback text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE(application_id,recruiter_id)
+  );`);
+  await q(`CREATE TABLE IF NOT EXISTS recruiter_tasks (
+    id text PRIMARY KEY,
+    recruiter_id text NOT NULL REFERENCES recruiter_portal_accounts(id) ON DELETE CASCADE,
+    application_id text REFERENCES career_applications(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    due_at timestamptz,
+    completed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );`);
   await q(`CREATE TABLE IF NOT EXISTS applicant_notes (
     id text PRIMARY KEY,
     application_id text NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
@@ -3836,7 +3859,16 @@ async function scheduleApplicantInterview({ id, applicationId, scheduledAt, inte
      VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
     [id, applicationId, scheduledAt, interviewer, location, notes]
   );
-  return rows[0];
+  const row = rows[0];
+  return row ? {
+    id: row.id,
+    applicationId: row.application_id,
+    scheduledAt: iso(row.scheduled_at),
+    interviewer: row.interviewer,
+    location: row.location,
+    notes: row.notes,
+    status: row.status,
+  } : null;
 }
 
 async function listApplicantInterviewReminders(windowStart, windowEnd) {
@@ -3870,6 +3902,76 @@ async function markApplicantInterviewReminderSent(id) {
     'UPDATE applicant_interviews SET reminder_sent_at=now() WHERE id=$1',
     [id]
   );
+}
+
+async function saveApplicantScorecard({ id, applicationId, recruiterId, overallScore, communicationScore, technicalScore, cultureScore, recommendation, feedback }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO applicant_scorecards
+       (id,application_id,recruiter_id,overall_score,communication_score,technical_score,culture_score,recommendation,feedback)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     ON CONFLICT (application_id,recruiter_id) DO UPDATE SET
+       overall_score=EXCLUDED.overall_score,
+       communication_score=EXCLUDED.communication_score,
+       technical_score=EXCLUDED.technical_score,
+       culture_score=EXCLUDED.culture_score,
+       recommendation=EXCLUDED.recommendation,
+       feedback=EXCLUDED.feedback,
+       created_at=now()
+     RETURNING *`,
+    [id, applicationId, recruiterId, overallScore, communicationScore, technicalScore, cultureScore, recommendation, feedback]
+  );
+  return rows[0];
+}
+
+async function listApplicantScorecards(recruiterId, applicationId = '') {
+  const { rows } = await needPool().query(
+    `SELECT scorecard.*, recruiter.name AS recruiter_name
+       FROM applicant_scorecards scorecard
+       JOIN recruiter_portal_accounts recruiter ON recruiter.id=scorecard.recruiter_id
+      WHERE scorecard.recruiter_id=$1 AND ($2='' OR scorecard.application_id=$2)
+      ORDER BY scorecard.created_at DESC`,
+    [recruiterId, applicationId]
+  );
+  return rows.map((row) => ({
+    id: row.id, applicationId: row.application_id, recruiterName: row.recruiter_name,
+    overallScore: row.overall_score, communicationScore: row.communication_score,
+    technicalScore: row.technical_score, cultureScore: row.culture_score,
+    recommendation: row.recommendation, feedback: row.feedback,
+  }));
+}
+
+async function listRecruiterTasks(recruiterId) {
+  const { rows } = await needPool().query(
+    `SELECT task.*, application.name AS applicant_name
+       FROM recruiter_tasks task
+       LEFT JOIN career_applications application ON application.id=task.application_id
+      WHERE task.recruiter_id=$1
+      ORDER BY task.completed_at NULLS FIRST, task.due_at NULLS LAST, task.created_at DESC`,
+    [recruiterId]
+  );
+  return rows.map((row) => ({
+    id: row.id, applicationId: row.application_id || '', applicantName: row.applicant_name || '',
+    title: row.title, description: row.description,
+    dueAt: row.due_at ? iso(row.due_at) : '', completedAt: row.completed_at ? iso(row.completed_at) : '',
+  }));
+}
+
+async function createRecruiterTask({ id, recruiterId, applicationId, title, description, dueAt }) {
+  const { rows } = await needPool().query(
+    `INSERT INTO recruiter_tasks (id,recruiter_id,application_id,title,description,due_at)
+     VALUES ($1,$2,NULLIF($3,''),$4,$5,NULLIF($6,'')::timestamptz) RETURNING *`,
+    [id, recruiterId, applicationId || '', title, description, dueAt || '']
+  );
+  return rows[0];
+}
+
+async function completeRecruiterTask(recruiterId, taskId) {
+  const { rows } = await needPool().query(
+    `UPDATE recruiter_tasks SET completed_at=COALESCE(completed_at,now())
+      WHERE id=$2 AND recruiter_id=$1 RETURNING id`,
+    [recruiterId, taskId]
+  );
+  return Boolean(rows[0]);
 }
 
 async function listApplicantInterviews(applicationId = '') {
@@ -4222,6 +4324,8 @@ module.exports = {
   deleteCareerApplication, purgeExpiredCareerApplications,
   scheduleApplicantInterview, listApplicantInterviews, addApplicantNote, listApplicantNotes,
   listApplicantInterviewReminders, markApplicantInterviewReminderSent,
+  saveApplicantScorecard, listApplicantScorecards, listRecruiterTasks,
+  createRecruiterTask, completeRecruiterTask,
   getTeamMembers, getTeamMember, createTeamMember, updateTeamMember, deleteTeamMember, setTeamMemberStatus,
   saveImage, saveImageRef, getImage,
   getSettings, getSetting, setSetting, upsertSettings,
