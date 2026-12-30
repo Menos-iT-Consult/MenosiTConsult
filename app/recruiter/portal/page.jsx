@@ -45,6 +45,13 @@ export default function RecruiterPortalPage() {
   useEffect(() => { load(); }, []);
 
   useEffect(() => {
+    const applicationId = new URLSearchParams(window.location.search).get('application');
+    if (!applicationId || applications.length === 0) return;
+    const application = applications.find((item) => item.id === applicationId);
+    if (application) openApplicant(application);
+  }, [applications]);
+
+  useEffect(() => {
     if (!menuOpen) return undefined;
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') setMenuOpen(false);
@@ -157,10 +164,21 @@ export default function RecruiterPortalPage() {
       <aside id="recruiter-portal-navigation" className={`staff-sidebar${menuOpen ? ' is-open' : ''}`}>
         <p className="staff-sidebar-heading">Recruitment</p>
         <nav className="staff-tool-nav" aria-label="Recruiter portal tools">
-          <a href="#recruiter-applicants" onClick={() => setMenuOpen(false)}>Assigned applicants</a>
-          {selected && <a href="#recruiter-applicant-detail" onClick={() => setMenuOpen(false)}>Applicant detail</a>}
-          {selected && <a href="#recruiter-interviews" onClick={() => setMenuOpen(false)}>Interview schedule</a>}
-          {selected && <a href="#recruiter-notes" onClick={() => setMenuOpen(false)}>Recruiter notes</a>}
+          <a href="/recruiter/portal" className="is-active" onClick={() => setMenuOpen(false)}>Assigned applicants</a>
+          <a href="/recruiter/passed" onClick={() => setMenuOpen(false)}>Passed applicants</a>
+          <a href="/recruiter/failed" onClick={() => setMenuOpen(false)}>Failed applicants</a>
+          {selected && <button type="button" onClick={() => {
+            document.getElementById('recruiter-applicant-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setMenuOpen(false);
+          }}>Applicant detail</button>}
+          {selected && <button type="button" onClick={() => {
+            document.getElementById('recruiter-interviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setMenuOpen(false);
+          }}>Interview schedule</button>}
+          {selected && <button type="button" onClick={() => {
+            document.getElementById('recruiter-notes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setMenuOpen(false);
+          }}>Recruiter notes</button>}
         </nav>
       </aside>
       <section className="staff-dashboard-content">
