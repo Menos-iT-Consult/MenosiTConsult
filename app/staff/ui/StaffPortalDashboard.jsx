@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StaffTaskTools } from './StaffTaskTools';
 import StaffPasswordInput from './StaffPasswordInput';
+import SidebarIcon from '../../components/SidebarIcon';
 
 const TABS = [
   ['tasks', 'My tasks'],
@@ -18,6 +19,22 @@ const TABS = [
   ['feedback', 'Feedback & polls'],
   ['profile', 'My profile'],
 ];
+
+const TAB_ICONS = {
+  tasks: 'tasks',
+  notifications: 'announcements',
+  announcements: 'announcements',
+  calendar: 'interview',
+  leave: 'checkins',
+  documents: 'notes',
+  directory: 'assigned',
+  knowledge: 'learning',
+  requests: 'notes',
+  goals: 'scorecard',
+  feedback: 'passed',
+  profile: 'profile',
+  team: 'assigned',
+};
 
 async function requestJson(url, options) {
   const response = await fetch(url, { credentials: 'same-origin', ...options });
@@ -701,7 +718,8 @@ export default function StaffPortalDashboard() {
                   setMenuOpen(false);
                 }}
               >
-                {label}
+                <span className="staff-nav-icon"><SidebarIcon name={TAB_ICONS[id] || 'dashboard'} /></span>
+                <span>{label}</span>
                 {id === 'notifications' && unreadNotifications > 0 && <span className="staff-nav-badge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
               </button>
             ))}

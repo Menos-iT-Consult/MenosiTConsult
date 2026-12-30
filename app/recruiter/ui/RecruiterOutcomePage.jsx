@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import SidebarIcon from '../../components/SidebarIcon';
 
 async function readJson(url) {
   const response = await fetch(url, { credentials: 'same-origin' });
@@ -42,7 +43,7 @@ export default function RecruiterOutcomePage({ outcome }) {
   const label = outcome === 'passed' ? 'Passed applicants' : 'Failed applicants';
 
   return (
-    <main className="staff-dashboard">
+    <main className="staff-dashboard recruiter-shell">
       <header className="staff-dashboard-header">
         <a className="staff-brand" href="/recruiter/portal">
           <img src="/assets/logo-black.png" alt="" />
@@ -54,9 +55,9 @@ export default function RecruiterOutcomePage({ outcome }) {
         <aside className="staff-sidebar">
           <p className="staff-sidebar-heading">Recruitment</p>
           <nav className="staff-tool-nav" aria-label="Recruiter outcome tools">
-            <a href="/recruiter/portal"><span className="staff-nav-icon" aria-hidden="true">▦</span><span>Assigned applicants</span></a>
-            <a href="/recruiter/passed" className={outcome === 'passed' ? 'is-active' : ''}><span className="staff-nav-icon" aria-hidden="true">✓</span><span>Passed applicants</span><span className="staff-nav-count">{outcome === 'passed' ? applications.length : ''}</span></a>
-            <a href="/recruiter/failed" className={outcome === 'failed' ? 'is-active' : ''}><span className="staff-nav-icon" aria-hidden="true">×</span><span>Failed applicants</span><span className="staff-nav-count">{outcome === 'failed' ? applications.length : ''}</span></a>
+            <a href="/recruiter/portal"><span className="staff-nav-icon"><SidebarIcon name="assigned" /></span><span>Assigned applicants</span></a>
+            <a href="/recruiter/passed" className={outcome === 'passed' ? 'is-active' : ''}><span className="staff-nav-icon"><SidebarIcon name="passed" /></span><span>Passed applicants</span><span className="staff-nav-count">{outcome === 'passed' ? applications.length : ''}</span></a>
+            <a href="/recruiter/failed" className={outcome === 'failed' ? 'is-active' : ''}><span className="staff-nav-icon"><SidebarIcon name="failed" /></span><span>Failed applicants</span><span className="staff-nav-count">{outcome === 'failed' ? applications.length : ''}</span></a>
           </nav>
         </aside>
         <section className="staff-dashboard-content">
@@ -70,7 +71,7 @@ export default function RecruiterOutcomePage({ outcome }) {
           </div>
           {error && <p className="staff-form-error staff-inline-error" role="alert">{error}</p>}
           {loading ? <div className="staff-empty">Loading applicants…</div> : (
-            <section className="staff-tool-card">
+            <section className="recruiter-tool-card">
               <label className="staff-filter-search">
                 Search applicants
                 <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, email, or role" />

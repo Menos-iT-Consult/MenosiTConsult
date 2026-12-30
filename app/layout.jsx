@@ -33,8 +33,9 @@ export const metadata = {
     : {}),
   icons: {
     icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
       { url: '/assets/favicon.png', type: 'image/png' },
-      { url: '/assets/favicon.svg', type: 'image/svg+xml' },
+      { url: '/assets/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
     ],
     apple: '/assets/apple-touch-icon.png',
   },

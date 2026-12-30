@@ -1,0 +1,312 @@
+.recruiter-shell {
+  --recruiter-navy: #10253a;
+  --recruiter-blue: #0878ae;
+  --recruiter-blue-dark: #075f89;
+  --recruiter-surface: #ffffff;
+  --recruiter-muted: #66788a;
+  --recruiter-border: #dde7ef;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(8, 120, 174, .08), transparent 34%),
+    #f4f7fa;
+  color: var(--recruiter-navy);
+}
+
+.recruiter-shell .staff-dashboard-header {
+  min-height: 72px;
+  background: rgba(255,255,255,.96);
+  border-bottom: 1px solid var(--recruiter-border);
+  box-shadow: 0 4px 18px rgba(16,37,58,.05);
+}
+
+.recruiter-shell .staff-dashboard-layout {
+  grid-template-columns: 248px minmax(0,1fr);
+  gap: 28px;
+  width: min(100% - 32px, 1380px);
+  margin: 0 auto;
+}
+
+.recruiter-shell .staff-sidebar {
+  top: 88px;
+  max-height: calc(100vh - 112px);
+  margin-top: 28px;
+  padding: 18px 12px;
+  border: 1px solid var(--recruiter-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(16,37,58,.07);
+}
+
+.recruiter-shell .staff-sidebar-heading {
+  margin: 2px 12px 14px;
+  color: #7b8d9d;
+  letter-spacing: .16em;
+}
+
+.recruiter-shell .staff-tool-nav {
+  gap: 7px;
+}
+
+.recruiter-shell .staff-tool-nav a,
+.recruiter-shell .staff-tool-nav button {
+  min-height: 46px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  color: #50667a;
+  text-decoration: none;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+
+.recruiter-shell .staff-tool-nav a:hover,
+.recruiter-shell .staff-tool-nav button:hover {
+  transform: translateX(2px);
+  background: #edf7fc;
+  color: var(--recruiter-blue);
+}
+
+.recruiter-shell .staff-tool-nav a.is-active,
+.recruiter-shell .staff-tool-nav button.is-active {
+  background: #10253a;
+  color: #fff;
+  box-shadow: none;
+}
+
+.recruiter-shell .staff-tool-nav a.is-active .staff-nav-icon,
+.recruiter-shell .staff-tool-nav button.is-active .staff-nav-icon {
+  background: rgba(255,255,255,.12);
+  color: #fff;
+}
+
+.recruiter-shell .staff-tool-nav a.is-active .staff-nav-count,
+.recruiter-shell .staff-tool-nav button.is-active .staff-nav-count {
+  background: rgba(255,255,255,.14);
+  color: #fff;
+}
+
+.recruiter-shell .staff-dashboard-content {
+  padding: 28px 0 64px;
+}
+
+.recruiter-shell .staff-welcome {
+  align-items: flex-end;
+  margin-bottom: 22px;
+  padding: 26px;
+  border: 1px solid var(--recruiter-border);
+  border-radius: 18px;
+  background:
+    linear-gradient(120deg, rgba(16,37,58,.97), rgba(8,120,174,.92)),
+    #10253a;
+  color: #fff;
+  box-shadow: 0 14px 35px rgba(16,37,58,.14);
+}
+
+.recruiter-shell .staff-welcome h1,
+.recruiter-shell .staff-welcome p {
+  color: #fff;
+}
+
+.recruiter-shell .staff-welcome .staff-eyebrow {
+  color: #aadcf5;
+}
+
+.recruiter-shell .staff-task-count {
+  min-width: 132px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.11);
+  color: #fff;
+}
+
+.recruiter-shell .staff-task-count strong,
+.recruiter-shell .staff-task-count span {
+  color: #fff;
+}
+
+.recruiter-shell .recruiter-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, .78fr) minmax(0, 1.22fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.recruiter-shell .recruiter-applicant-list,
+.recruiter-shell .recruiter-detail-card,
+.recruiter-shell .recruiter-tool-card {
+  border: 1px solid var(--recruiter-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(16,37,58,.07);
+}
+
+.recruiter-shell .recruiter-applicant-list {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 112px);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr);
+}
+
+.recruiter-shell .recruiter-applicant-list > .staff-tool-list {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+}
+
+.recruiter-shell .recruiter-applicant-list-header {
+  padding: 18px 18px 12px;
+}
+
+.recruiter-shell .recruiter-applicant-list-header h2,
+.recruiter-shell .recruiter-detail-card h2,
+.recruiter-shell .recruiter-tool-card h2 {
+  margin: 0;
+  color: var(--recruiter-navy);
+  font-size: 18px;
+}
+
+.recruiter-shell .recruiter-applicant-card {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #e5edf3;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.recruiter-shell .recruiter-applicant-card:hover,
+.recruiter-shell .recruiter-applicant-card.is-selected {
+  border-color: #8fcce8;
+  box-shadow: 0 8px 22px rgba(8,120,174,.11);
+  transform: translateY(-1px);
+}
+
+.recruiter-shell .recruiter-applicant-card.is-selected {
+  background: #f2f9fc;
+}
+
+.recruiter-shell .recruiter-detail-card {
+  min-width: 0;
+  padding: 22px;
+}
+
+.recruiter-shell .recruiter-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--recruiter-border);
+}
+
+.recruiter-shell .recruiter-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.recruiter-shell .recruiter-detail-meta div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--recruiter-border);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.recruiter-shell .recruiter-detail-meta span {
+  display: block;
+  margin-bottom: 4px;
+  color: #7b8d9d;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.recruiter-shell .recruiter-detail-meta strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--recruiter-navy);
+  font-size: 13px;
+}
+
+.recruiter-shell .recruiter-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--recruiter-border);
+}
+
+.recruiter-shell .recruiter-section h3 {
+  margin: 0 0 12px;
+  color: var(--recruiter-navy);
+  font-size: 15px;
+}
+
+.recruiter-shell .recruiter-two-column {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 18px;
+}
+
+.recruiter-shell .recruiter-tool-card {
+  padding: 18px;
+}
+
+.recruiter-shell .recruiter-score-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 12px;
+}
+
+@media (max-width: 980px) {
+  .recruiter-shell .staff-dashboard-layout {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .recruiter-shell .staff-sidebar {
+    top: 68px;
+  }
+
+  .recruiter-shell .recruiter-workspace-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .recruiter-shell .recruiter-applicant-list {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .recruiter-shell .staff-dashboard-layout {
+    width: 100%;
+  }
+
+  .recruiter-shell .staff-dashboard-content {
+    padding: 18px 14px 48px;
+  }
+
+  .recruiter-shell .staff-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .recruiter-shell .staff-task-count {
+    width: 100%;
+  }
+
+  .recruiter-shell .recruiter-detail-meta,
+  .recruiter-shell .recruiter-two-column,
+  .recruiter-shell .recruiter-score-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .recruiter-shell .recruiter-detail-card,
+  .recruiter-shell .recruiter-tool-card {
+    padding: 16px;
+  }
+}

@@ -1,4 +1,5 @@
 import '../staff/staff.css';
+import './recruiter.css';
 
 export const metadata = {
   title: { absolute: 'Recruiter Portal — Menos iT Consult' },

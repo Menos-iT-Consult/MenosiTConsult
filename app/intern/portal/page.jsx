@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import SidebarIcon from '../../components/SidebarIcon';
 
 async function readJson(url, options) {
   const response = await fetch(url, { credentials: 'same-origin', ...options });
@@ -107,11 +108,11 @@ export default function InternPortalPage() {
       <aside id="intern-portal-navigation" className={`staff-sidebar${menuOpen ? ' is-open' : ''}`}>
         <p className="staff-sidebar-heading">My workspace</p>
         <nav className="staff-tool-nav" aria-label="Intern portal">
-          <button type="button" className={tab === 'tasks' ? 'is-active' : ''} onClick={() => { setTab('tasks'); setMenuOpen(false); }}>My assignments</button>
-          <button type="button" className={tab === 'announcements' ? 'is-active' : ''} onClick={() => { setTab('announcements'); setMenuOpen(false); }}>Announcements</button>
-          <button type="button" className={tab === 'learning' ? 'is-active' : ''} onClick={() => { setTab('learning'); setMenuOpen(false); }}>Learning plan</button>
-          <button type="button" className={tab === 'checkins' ? 'is-active' : ''} onClick={() => { setTab('checkins'); setMenuOpen(false); }}>Check-ins</button>
-          <button type="button" className={tab === 'profile' ? 'is-active' : ''} onClick={() => { setTab('profile'); setMenuOpen(false); }}>My profile</button>
+          <button type="button" className={tab === 'tasks' ? 'is-active' : ''} onClick={() => { setTab('tasks'); setMenuOpen(false); }}><span className="staff-nav-icon"><SidebarIcon name="tasks" /></span><span>My assignments</span></button>
+          <button type="button" className={tab === 'announcements' ? 'is-active' : ''} onClick={() => { setTab('announcements'); setMenuOpen(false); }}><span className="staff-nav-icon"><SidebarIcon name="announcements" /></span><span>Announcements</span></button>
+          <button type="button" className={tab === 'learning' ? 'is-active' : ''} onClick={() => { setTab('learning'); setMenuOpen(false); }}><span className="staff-nav-icon"><SidebarIcon name="learning" /></span><span>Learning plan</span></button>
+          <button type="button" className={tab === 'checkins' ? 'is-active' : ''} onClick={() => { setTab('checkins'); setMenuOpen(false); }}><span className="staff-nav-icon"><SidebarIcon name="checkins" /></span><span>Check-ins</span></button>
+          <button type="button" className={tab === 'profile' ? 'is-active' : ''} onClick={() => { setTab('profile'); setMenuOpen(false); }}><span className="staff-nav-icon"><SidebarIcon name="profile" /></span><span>My profile</span></button>
         </nav>
       </aside>
       <section className="staff-dashboard-content">
