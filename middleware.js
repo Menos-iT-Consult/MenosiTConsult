@@ -45,6 +45,8 @@ const ACADEMY_API_HANDLER_PATHS = new Set([
   '/api/academy/payments/rushpay/callback',
   '/api/academy/programs',
   '/api/academy/register',
+  '/api/academy/invoices',
+  '/api/academy/timetable',
   '/api/academy/site-settings',
   '/api/academy/submissions',
   '/api/academy/timetable',
