@@ -86,25 +86,35 @@ export async function POST(request) {
       if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
       const externalRef = createExternalReference();
       const origin = new URL(request.url).origin;
-      const rushpay = await createRushPayPayment({
-        amount: String(invoice.amount),
-        externalRef,
-        description: `MITA Academy: ${invoice.title || 'Invoice'}`,
-        returnUrl: `${origin}/academy/fees?payment=rushpay&reference=${encodeURIComponent(externalRef)}`,
-        callbackUrl: `${origin}/api/academy/payments/rushpay/callback`,
-      });
-      const widget = await createRushPayWidgetSession({ paymentReference: rushpay.paymentReference });
-      await academy.createRushPayPaymentAttempt(student.id, invoiceId, {
-        externalRef,
-        paymentReference: rushpay.paymentReference,
-        amount: invoice.amount,
-      });
-      return NextResponse.json({
-        gateway: 'rushpay',
-        paymentReference: rushpay.paymentReference,
-        widgetSessionToken: widget.widgetSessionToken,
-        message: 'RushPay checkout is ready.',
-      });
+      try {
+        const rushpay = await createRushPayPayment({
+          amount: String(invoice.amount),
+          externalRef,
+          description: `MITA Academy: ${invoice.title || 'Invoice'}`,
+          returnUrl: `${origin}/academy/fees?payment=rushpay&reference=${encodeURIComponent(externalRef)}`,
+          callbackUrl: `${origin}/api/academy/payments/rushpay/callback`,
+        });
+        const widget = await createRushPayWidgetSession({ paymentReference: rushpay.paymentReference });
+        await academy.createRushPayPaymentAttempt(student.id, invoiceId, {
+          externalRef,
+          paymentReference: rushpay.paymentReference,
+          amount: invoice.amount,
+        });
+        return NextResponse.json({
+          gateway: 'rushpay',
+          paymentReference: rushpay.paymentReference,
+          widgetSessionToken: widget.widgetSessionToken,
+          message: 'RushPay checkout is ready.',
+        });
+      } catch (rushpayError) {
+        if (rushpayError.code === 'RUSHPAY_NOT_CONFIGURED') {
+          return NextResponse.json({ error: rushpayError.message }, { status: 503 });
+        }
+        console.error('RushPay checkout creation error:', rushpayError);
+        return NextResponse.json({
+          error: rushpayError.message || 'Could not start RushPay checkout.',
+        }, { status: 502 });
+      }
     }
 
     const configurationError = getAcademyMoolreConfigurationError();
