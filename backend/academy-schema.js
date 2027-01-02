@@ -259,6 +259,24 @@ async function ensureAcademySchema(query) {
     event_id text PRIMARY KEY,
     received_at timestamptz DEFAULT now()
   );`);
+  await query(`CREATE TABLE IF NOT EXISTS academy_rushpay_payment_attempts (
+    id text PRIMARY KEY,
+    student_id text NOT NULL,
+    invoice_id text NOT NULL,
+    external_ref text NOT NULL UNIQUE,
+    payment_reference text NOT NULL UNIQUE,
+    amount numeric NOT NULL,
+    status text NOT NULL DEFAULT 'pending',
+    widget_session_token text,
+    transaction_id text,
+    failure_reason text,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(),
+    completed_at timestamptz
+  );`);
+  await query(`CREATE UNIQUE INDEX IF NOT EXISTS academy_rushpay_one_active_attempt_per_invoice
+    ON academy_rushpay_payment_attempts (invoice_id)
+    WHERE status IN ('pending','processing');`);
   await query(`CREATE TABLE IF NOT EXISTS academy_staff (
     id text PRIMARY KEY,
     name text, email text UNIQUE,

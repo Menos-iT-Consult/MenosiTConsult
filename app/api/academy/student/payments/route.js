@@ -14,6 +14,12 @@ const {
   requestMoolrePayment,
 } = require('../../../../../lib/academy-moolre');
 const { noDbErrorResponse } = require('../../../../../lib/api-helpers');
+const academySettings = require('../../../../../lib/academy-site-settings');
+const {
+  getAcademyRushPayConfigurationError,
+  createRushPayPayment,
+  createRushPayWidgetSession,
+} = require('../../../../../lib/academy-rushpay');
 
 const UNKNOWN_OUTCOME_CODES = new Set([
   'PY01', 'PY02', 'TR01', 'TR02', 'TP11', 'TP18',
@@ -46,7 +52,9 @@ export async function GET(request) {
       academy.listInvoices({ studentId: student.id }),
       academy.listStudentPayments(student.id),
     ]);
-    return NextResponse.json({ invoices, ...payments }, {
+    const gatewaySetting = await academy.getAcademySetting('site_contact');
+    const gateway = academySettings.normalizeAcademySiteSettings(gatewaySetting).paymentGateway;
+    return NextResponse.json({ invoices, ...payments, paymentGateway: gateway }, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (error) {
@@ -66,10 +74,41 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Provide a valid payment request.' }, { status: 400 });
     }
 
-    const configurationError = getAcademyMoolreConfigurationError();
-    if (configurationError) {
-      return NextResponse.json({ error: configurationError }, { status: 503 });
+    const gatewaySetting = await academy.getAcademySetting('site_contact');
+    const gateway = academySettings.normalizeAcademySiteSettings(gatewaySetting).paymentGateway;
+    if (gateway === 'rushpay') {
+      const invoiceId = typeof body.invoiceId === 'string' ? body.invoiceId.trim() : '';
+      const invoice = invoiceId ? await academy.getInvoice(invoiceId) : null;
+      if (!invoice || invoice.student_id !== student.id || invoice.paid) {
+        return NextResponse.json({ error: 'Invoice not found, already paid, or not assigned to your account.' }, { status: 404 });
+      }
+      const configurationError = getAcademyRushPayConfigurationError();
+      if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
+      const externalRef = createExternalReference();
+      const origin = new URL(request.url).origin;
+      const rushpay = await createRushPayPayment({
+        amount: String(invoice.amount),
+        externalRef,
+        description: `MITA Academy: ${invoice.title || 'Invoice'}`,
+        returnUrl: `${origin}/academy/fees?payment=rushpay&reference=${encodeURIComponent(externalRef)}`,
+        callbackUrl: `${origin}/api/academy/payments/rushpay/callback`,
+      });
+      const widget = await createRushPayWidgetSession({ paymentReference: rushpay.paymentReference });
+      await academy.createRushPayPaymentAttempt(student.id, invoiceId, {
+        externalRef,
+        paymentReference: rushpay.paymentReference,
+        amount: invoice.amount,
+      });
+      return NextResponse.json({
+        gateway: 'rushpay',
+        paymentReference: rushpay.paymentReference,
+        widgetSessionToken: widget.widgetSessionToken,
+        message: 'RushPay checkout is ready.',
+      });
     }
+
+    const configurationError = getAcademyMoolreConfigurationError();
+    if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
 
     const otpAttempt = typeof body.attemptId === 'string' && body.attemptId.trim();
     let attempt;

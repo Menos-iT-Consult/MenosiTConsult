@@ -13,11 +13,12 @@ export async function GET(request) {
     if (status && !['pending', 'approved', 'rejected'].includes(status)) {
       return NextResponse.json({ error: 'Invalid payment review status.' }, { status: 400 });
     }
-    const [submissions, moolreAttempts] = await Promise.all([
+    const [submissions, moolreAttempts, rushpayAttempts] = await Promise.all([
       academy.listAdminPaymentSubmissions(status),
       academy.listAdminMoolrePaymentAttempts(),
+      academy.listAdminRushPayPaymentAttempts(),
     ]);
-    return NextResponse.json({ submissions, moolreAttempts }, {
+    return NextResponse.json({ submissions, moolreAttempts, rushpayAttempts }, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (error) {

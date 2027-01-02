@@ -3387,7 +3387,7 @@ async function listStudentPayments(studentId) {
         AND created_at <= now() - ($1 * interval '1 millisecond')`,
     [MOOLRE_ATTEMPT_TIMEOUT_MS, studentId]
   );
-  const [submissions, payments, moolreAttempts] = await Promise.all([
+  const [submissions, payments, moolreAttempts, rushpayAttempts] = await Promise.all([
     q(
       `SELECT submission.*, invoice.title AS invoice_title,
               invoice.amount AS invoice_amount, invoice.due_date
@@ -3421,12 +3421,94 @@ async function listStudentPayments(studentId) {
         LIMIT 50`,
       [studentId]
     ),
+    q(
+      `SELECT attempt.id, attempt.invoice_id, attempt.external_ref,
+              attempt.payment_reference, attempt.amount, attempt.status,
+              attempt.transaction_id, attempt.failure_reason,
+              attempt.created_at, attempt.updated_at, attempt.completed_at,
+              invoice.title AS invoice_title
+         FROM academy_rushpay_payment_attempts attempt
+         JOIN academy_invoices invoice ON invoice.id=attempt.invoice_id
+        WHERE attempt.student_id=$1
+        ORDER BY attempt.created_at DESC
+        LIMIT 50`,
+      [studentId]
+    ),
   ]);
   return {
     submissions: submissions.rows,
     payments: payments.rows,
     moolreAttempts: moolreAttempts.rows,
+    rushpayAttempts: rushpayAttempts.rows,
   };
+}
+
+async function createRushPayPaymentAttempt(studentId, invoiceId, { externalRef, paymentReference, amount }) {
+  const { rows } = await q(
+    `INSERT INTO academy_rushpay_payment_attempts
+       (id, student_id, invoice_id, external_ref, payment_reference, amount, status)
+     VALUES ($1,$2,$3,$4,$5,$6,'pending')
+     ON CONFLICT (invoice_id) WHERE status IN ('pending','processing') DO UPDATE
+       SET updated_at=now()
+     RETURNING *`,
+    [newId('rushpay-attempt'), studentId, invoiceId, externalRef, paymentReference, amount]
+  );
+  return rows[0] || null;
+}
+
+async function getStudentRushPayPaymentAttempt(studentId, paymentReference) {
+  const { rows } = await q(
+    `SELECT attempt.*, invoice.title AS invoice_title
+       FROM academy_rushpay_payment_attempts attempt
+       JOIN academy_invoices invoice ON invoice.id=attempt.invoice_id
+      WHERE attempt.student_id=$1 AND attempt.payment_reference=$2
+      LIMIT 1`,
+    [studentId, paymentReference]
+  );
+  return rows[0] || null;
+}
+
+async function completeRushPayPayment({ externalRef, paymentReference, transactionId, amount, payerName }) {
+  return transaction(async (client) => {
+    const { rows: attempts } = await client.query(
+      `SELECT * FROM academy_rushpay_payment_attempts
+        WHERE (external_ref=$1 OR payment_reference=$2) AND payment_reference=$2
+        FOR UPDATE`,
+      [externalRef || paymentReference, paymentReference]
+    );
+    const attempt = attempts[0];
+    if (!attempt) return { result: 'unknown_attempt' };
+    if (attempt.status === 'succeeded') return { result: 'already_succeeded' };
+    const { rows: invoices } = await client.query(
+      `SELECT id, amount, paid FROM academy_invoices WHERE id=$1 AND student_id=$2 FOR UPDATE`,
+      [attempt.invoice_id, attempt.student_id]
+    );
+    const invoice = invoices[0];
+    if (!invoice) return { result: 'invoice_missing' };
+    await client.query(
+      `INSERT INTO academy_payments
+         (id,student_id,invoice_id,amount,method,reference,note,provider_transaction_id,payer_name,third_party_reference)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [
+        newId('acpy'), attempt.student_id, attempt.invoice_id, attempt.amount,
+        'RushPay Checkout', attempt.external_ref,
+        'Collected through RushPay Checkout.',
+        transactionId || paymentReference,
+        payerName || null,
+        paymentReference,
+      ]
+    );
+    await client.query(
+      `UPDATE academy_rushpay_payment_attempts
+          SET status='succeeded', transaction_id=$2, completed_at=now(), updated_at=now()
+        WHERE id=$1`,
+      [attempt.id, transactionId || paymentReference]
+    );
+    if (!invoice.paid) {
+      await client.query(`UPDATE academy_invoices SET paid=true,status='paid' WHERE id=$1`, [invoice.id]);
+    }
+    return { result: 'succeeded', invoicePaid: true };
+  });
 }
 
 async function listAdminMoolrePaymentAttempts() {
@@ -3441,6 +3523,20 @@ async function listAdminMoolrePaymentAttempts() {
        FROM academy_moolre_payment_attempts attempt
        JOIN academy_invoices invoice ON invoice.id = attempt.invoice_id
        JOIN academy_students student ON student.id = attempt.student_id
+      ORDER BY attempt.created_at DESC
+      LIMIT 100`
+  );
+  return rows;
+}
+
+async function listAdminRushPayPaymentAttempts() {
+  const { rows } = await q(
+    `SELECT attempt.*, student.student_id AS student_number,
+            student.first_name, student.last_name, student.email,
+            invoice.title AS invoice_title
+       FROM academy_rushpay_payment_attempts attempt
+       JOIN academy_invoices invoice ON invoice.id=attempt.invoice_id
+       JOIN academy_students student ON student.id=attempt.student_id
       ORDER BY attempt.created_at DESC
       LIMIT 100`
   );
@@ -4429,6 +4525,10 @@ module.exports = {
   listInvoices, getInvoice, createInvoice, createAutomaticTuitionInvoice, updateInvoice, deleteInvoice,
   listStudentPayments,
   listAdminMoolrePaymentAttempts,
+  listAdminRushPayPaymentAttempts,
+  createRushPayPaymentAttempt,
+  getStudentRushPayPaymentAttempt,
+  completeRushPayPayment,
   getStudentMoolrePaymentAttempt, createMoolrePaymentAttempt,
   updateMoolrePaymentAttempt, processMoolrePaymentOutcome,
   listAdminPaymentSubmissions, reviewStudentPaymentSubmission, getStudentPaymentReceipt,

@@ -20,6 +20,7 @@ export default function AcademyPaymentReviewPage() {
   const router = useRouter();
   const [submissions, setSubmissions] = useState([]);
   const [moolreAttempts, setMoolreAttempts] = useState([]);
+  const [rushpayAttempts, setRushpayAttempts] = useState([]);
   const [students, setStudents] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [studentSearch, setStudentSearch] = useState('');
@@ -96,6 +97,7 @@ export default function AcademyPaymentReviewPage() {
       if (!response.ok) throw new Error(result.error || 'Could not load payment submissions.');
       setSubmissions(result.submissions || []);
       setMoolreAttempts(result.moolreAttempts || []);
+      setRushpayAttempts(result.rushpayAttempts || []);
     } catch (loadError) {
       setError(loadError.message || 'Could not load payment submissions.');
     } finally {
@@ -382,6 +384,17 @@ export default function AcademyPaymentReviewPage() {
             ))}
           </div>
         ) : <div className="ap-card ap-empty"><p>No Moolre payment requests yet.</p></div>}
+      </section>
+      <section className="ap-section">
+        <div className="ap-card-heading"><div><h2>RushPay activity</h2><p className="ap-muted">Recent RushPay checkout sessions and confirmed transactions.</p></div></div>
+        {loading ? <p>Loading RushPay activity…</p> : rushpayAttempts.length ? (
+          <div className="ap-stack">{rushpayAttempts.map((attempt) => (
+            <article className="ap-card" key={attempt.id}>
+              <div className="ap-card-heading"><div><h3>{attempt.invoice_title || 'Academy fee'} · {amount(attempt.amount)}</h3><p className="ap-muted">{attempt.first_name} {attempt.last_name} · {attempt.student_number} · {attempt.email}</p></div><span className={`ap-chip ${attempt.status === 'succeeded' ? 'ap-chip-active' : attempt.status === 'failed' ? 'ap-chip-pending' : 'ap-chip-neutral'}`}>{attempt.status}</span></div>
+              <dl className="ap-defs"><div className="ap-def"><dt>Payment reference</dt><dd>{attempt.payment_reference}</dd></div><div className="ap-def"><dt>MITA reference</dt><dd>{attempt.external_ref}</dd></div>{attempt.transaction_id && <div className="ap-def"><dt>RushPay transaction</dt><dd>{attempt.transaction_id}</dd></div>}<div className="ap-def"><dt>Started</dt><dd>{displayDate(attempt.created_at)}</dd></div>{attempt.completed_at && <div className="ap-def"><dt>Completed</dt><dd>{displayDate(attempt.completed_at)}</dd></div>}</dl>
+            </article>
+          ))}</div>
+        ) : <div className="ap-card ap-empty"><p>No RushPay payment requests yet.</p></div>}
       </section>
       {loading ? <p>Loading payment submissions…</p> : submissions.length ? (
         <div className="ap-stack">

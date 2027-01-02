@@ -42,6 +42,7 @@ const ACADEMY_API_HANDLER_PATHS = new Set([
   '/api/academy/enrollments',
   '/api/academy/grades',
   '/api/academy/payments/moolre/callback',
+  '/api/academy/payments/rushpay/callback',
   '/api/academy/programs',
   '/api/academy/register',
   '/api/academy/site-settings',

@@ -136,6 +136,25 @@ export default function AcademySiteSettingsPage() {
           </div>
         </section>
 
+        <section className="ap-card ap-section">
+          <h2>Payment gateway</h2>
+          <p className="ap-card-sub">Choose which provider students use to pay Academy invoices.</p>
+          <div className="ap-form-grid">
+            <div className="ap-field">
+              <label htmlFor="academy-payment-gateway">Active gateway</label>
+              <select
+                id="academy-payment-gateway"
+                className="ap-input"
+                value={settings.paymentGateway}
+                onChange={(event) => update('paymentGateway', event.target.value)}
+              >
+                <option value="moolre">Moolre Mobile Money</option>
+                <option value="rushpay">RushPay Checkout</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
         <button className="ap-button ap-button-primary" type="submit" disabled={loading || saving}>
           {saving ? 'Saving…' : 'Save site settings'}
         </button>

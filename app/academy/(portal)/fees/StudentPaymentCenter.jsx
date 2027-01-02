@@ -53,6 +53,8 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
   const [submissions, setSubmissions] = useState([]);
   const [payments, setPayments] = useState([]);
   const [moolreAttempts, setMoolreAttempts] = useState([]);
+  const [paymentGateway, setPaymentGateway] = useState('moolre');
+  const [rushpayReady, setRushpayReady] = useState(null);
   const [invoiceId, setInvoiceId] = useState('');
   const [network, setNetwork] = useState('MTN');
   const [momoNumber, setMomoNumber] = useState(student?.phone || '');
@@ -86,6 +88,7 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
       setSubmissions(result.submissions || []);
       setPayments(result.payments || []);
       setMoolreAttempts(result.moolreAttempts || []);
+      setPaymentGateway(result.paymentGateway || 'moolre');
     } catch (loadError) {
       setError(loadError.message || 'Could not load payment history.');
     } finally {
@@ -131,6 +134,12 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
         if (result.attempt) await load(true);
         throw new Error(result.error || 'Could not start the Mobile Money payment.');
       }
+      if (result.gateway === 'rushpay') {
+        setRushpayReady(result);
+        setNotice('RushPay checkout is ready.');
+        await load(true);
+        return;
+      }
       setNotice(result.message || 'Check your phone for the Mobile Money prompt.');
       await load(true);
     } catch (startError) {
@@ -138,6 +147,27 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
     } finally {
       setSaving('');
     }
+
+    useEffect(() => {
+      if (!rushpayReady) return undefined;
+      const script = document.createElement('script');
+      script.src = 'https://core.rushpay.cash/widget/payment-widget-v2.js';
+      script.async = true;
+      script.onload = () => {
+        if (!window.RushPayV2) return;
+        window.RushPayV2.openModal({
+          widgetSessionToken: rushpayReady.widgetSessionToken,
+          paymentReference: rushpayReady.paymentReference,
+          callbackUrl: `${window.location.origin}/api/academy/payments/rushpay/callback`,
+          onSuccess: () => {
+            setNotice('RushPay payment received. Refreshing invoice status…');
+            load(true);
+          },
+        });
+      };
+      document.body.appendChild(script);
+      return () => script.remove();
+    }, [rushpayReady, load]);
   }
 
   async function submitOtp(event, attempt) {
@@ -176,8 +206,9 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
       <div className="ap-card">
         <h2>Pay an invoice</h2>
         <p className="ap-muted">
-          Moolre will send a payment prompt to {hasValidMomoNumber ? maskPhone(momoNumber) : 'the Ghanaian Mobile Money number you enter'}.
-          Approve it on your phone; the invoice is marked paid only after Moolre confirms the transaction.
+          {paymentGateway === 'rushpay'
+            ? 'RushPay checkout will open securely for this payment. The invoice is marked paid only after RushPay confirms the transaction.'
+            : `Moolre will send a payment prompt to ${hasValidMomoNumber ? maskPhone(momoNumber) : 'the Ghanaian Mobile Money number you enter'}. Approve it on your phone; the invoice is marked paid only after Moolre confirms the transaction.`}
         </p>
         {error && <div className="ap-error" role="alert">{error}</div>}
         {notice && <div className="ap-success" role="status">{notice}</div>}
@@ -197,14 +228,14 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
                 ))}
               </select>
             </label>
-            <label>Mobile Money network
+            {paymentGateway === 'moolre' && <label>Mobile Money network
               <select className="ap-select" value={network} onChange={(event) => setNetwork(event.target.value)}>
                 <option value="MTN">MTN Mobile Money</option>
                 <option value="TELECEL">Telecel Cash</option>
                 <option value="AT">AT Money</option>
               </select>
-            </label>
-            <label htmlFor="momo-number">Mobile Money number
+            </label>}
+            {paymentGateway === 'moolre' && <label htmlFor="momo-number">Mobile Money number
               <input
                 id="momo-number"
                 className="ap-input"
@@ -216,17 +247,17 @@ export default function StudentPaymentCenter({ invoices, student, onInvoiceChang
                 onChange={(event) => setMomoNumber(event.target.value)}
                 required
               />
-            </label>
-            <p className="ap-muted">Enter the Ghanaian number that should receive the payment prompt. You can use a number different from the one on your profile.</p>
-            {momoNumber && !hasValidMomoNumber && (
+            </label>}
+            {paymentGateway === 'moolre' && <p className="ap-muted">Enter the Ghanaian number that should receive the payment prompt. You can use a number different from the one on your profile.</p>}
+            {paymentGateway === 'moolre' && momoNumber && !hasValidMomoNumber && (
               <p className="ap-notice">Enter a valid Ghanaian Mobile Money number, such as 024 123 4567.</p>
             )}
             <button
               className="ap-button ap-button-primary"
               type="submit"
-              disabled={saving === 'start' || !hasValidMomoNumber}
+              disabled={saving === 'start' || (paymentGateway === 'moolre' && !hasValidMomoNumber)}
             >
-              {saving === 'start' ? 'Starting prompt…' : 'Pay with Mobile Money'}
+              {saving === 'start' ? 'Starting checkout…' : paymentGateway === 'rushpay' ? 'Pay with RushPay' : 'Pay with Mobile Money'}
             </button>
           </form>
         ) : (
